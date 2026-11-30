@@ -61,10 +61,10 @@ var readRegistry = datautils.Map[string, readSpec]{
 		timeField:     "created",
 	},
 	objectSharedLinks: {
-		responseKey:   "links",
-		continuePath:  "/2/sharing/list_shared_links",
-		idField:       "id",
-		timeField:     "server_modified",
+		responseKey:  "links",
+		continuePath: "/2/sharing/list_shared_links",
+		idField:      "id",
+		timeField:    "server_modified",
 	},
 	objectSharedFolders: {
 		responseKey:   "entries",
