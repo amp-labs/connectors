@@ -14,6 +14,8 @@ var sinceParamMap = map[string]string{ //nolint:gochecknoglobals
 	"transactions":      "from_date",
 	"reimbursements":    "updated_after",
 	"vendors":           "from_updated_at",
+	"vendors/credits":   "from_created_at",
+	"funds":             "created_after",
 	"bills":             "from_created_at",
 	"bills/drafts":      "from_created_at",
 	"receipts":          "created_after",
