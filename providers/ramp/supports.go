@@ -6,6 +6,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/components"
+	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/providers/ramp/metadata"
 )
 
@@ -39,11 +40,18 @@ var writeObjects = []string{ //nolint:gochecknoglobals
 	"bills",
 	"purchase-orders",
 	"users",
-	"cards",
+	// Ramp replaced PATCH /cards/{id} with POST and PATCH on /cards/physical. Virtual cards stay
+	// read-only: they can only be created through /cards/vault, which returns sensitive card details.
+	"cards/physical",
 	"spend-programs",
 	"item-receipts",
 	"receipts",
 }
+
+// updateOnlyObjects lists write objects that Ramp lets you update but not create.
+// Users can only be created through POST /users/deferred, an asynchronous invite that returns
+// a task ID rather than a user, so the connector supports user updates only.
+var updateOnlyObjects = datautils.NewSet("users") //nolint:gochecknoglobals
 
 func supportedOperations() components.EndpointRegistryInput {
 	readSupport := metadata.Schemas.ObjectNames().GetList(common.ModuleRoot)
