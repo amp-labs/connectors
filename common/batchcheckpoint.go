@@ -90,7 +90,7 @@ type batchCheckpoints struct {
 }
 
 func newBatchCheckpoints(
-	ctx context.Context, reqs []BatchRequest, fullURLs []string, ttl time.Duration,
+	ctx context.Context, reqs []BatchRequest, ttl time.Duration,
 ) *batchCheckpoints {
 	store, ok := batchCheckpointStoreFrom(ctx)
 	if !ok {
@@ -99,7 +99,7 @@ func newBatchCheckpoints(
 
 	keys := make([]string, len(reqs))
 	for i, req := range reqs {
-		keys[i] = batchRequestKey(req.Method, fullURLs[i], req.Headers, req.Body)
+		keys[i] = batchRequestKey(req.Method, req.URL, req.Headers, req.Body)
 	}
 
 	return &batchCheckpoints{

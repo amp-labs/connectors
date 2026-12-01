@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -31,6 +32,9 @@ var (
 
 	// ErrUnsupportedBatchMethod is returned when a request in a batch uses a method DoBatch can't send.
 	ErrUnsupportedBatchMethod = errors.New("unsupported HTTP method in request batch")
+
+	// ErrBatchURLNotAbsolute is returned when a request in a batch has a URL without a scheme and host.
+	ErrBatchURLNotAbsolute = errors.New("request URL in a request batch must be absolute")
 )
 
 // BatchRequest is one HTTP request in a request batch: the list of requests passed to one DoBatch
@@ -40,7 +44,7 @@ type BatchRequest struct {
 	// Method is the HTTP method: GET, POST, PUT, PATCH or DELETE.
 	Method string
 
-	// URL is the request URL. It may be relative to the client's base URL.
+	// URL is the full request URL, with scheme and host. The client's Base is not applied.
 	URL string
 
 	// Body is the raw request body. Leave it empty for GET and DELETE.
@@ -251,19 +255,14 @@ func (h *HTTPClient) doBatch( //nolint:funlen,cyclop
 	options := newBatchOptions(opts)
 	batchID := uuid.Must(uuid.NewRandom()).String()
 
-	fullURLs := make([]string, len(reqs))
-
 	for i, req := range reqs {
 		if !isBatchMethod(req.Method) {
 			return nil, fmt.Errorf("%w: %q (request %d)", ErrUnsupportedBatchMethod, req.Method, i)
 		}
 
-		fullURL, err := h.getURL(req.URL)
-		if err != nil {
-			return nil, fmt.Errorf("request %d: %w", i, err)
+		if !isAbsoluteURL(req.URL) {
+			return nil, fmt.Errorf("%w: %q (request %d)", ErrBatchURLNotAbsolute, req.URL, i)
 		}
-
-		fullURLs[i] = fullURL
 	}
 
 	results := make([]batchResult, len(reqs))
@@ -271,7 +270,7 @@ func (h *HTTPClient) doBatch( //nolint:funlen,cyclop
 		return results, nil
 	}
 
-	checkpoints := newBatchCheckpoints(ctx, reqs, fullURLs, options.checkpointTTL)
+	checkpoints := newBatchCheckpoints(ctx, reqs, options.checkpointTTL)
 	reused := checkpoints.restore(ctx, results)
 
 	jobs := make([]simultaneously.Job, 0, len(reqs)-reused)
@@ -294,11 +293,14 @@ func (h *HTTPClient) doBatch( //nolint:funlen,cyclop
 
 			sent.Add(1)
 
-			result, stops := h.sendBatchRequest(jobCtx, reqs[index], fullURLs[index])
+			result, stops := h.sendBatchRequest(jobCtx, reqs[index])
 			results[index] = result
 
 			switch {
 			case stops:
+				// This request was rate limited or got no response. No new request is started after
+				// this; the requests already in flight finish, checkpoints.finish saves the ones that
+				// succeeded, and doBatch returns this error so the host can wait and try again.
 				stop.set(result.err)
 			case result.err == nil:
 				checkpoints.add(ctx, index, result.response, result.body)
@@ -349,10 +351,8 @@ func (h *HTTPClient) doBatch( //nolint:funlen,cyclop
 }
 
 // sendBatchRequest sends one request of a batch, and reports whether its failure stops the batch.
-func (h *HTTPClient) sendBatchRequest(
-	ctx context.Context, batchReq BatchRequest, fullURL string,
-) (batchResult, bool) {
-	req, err := makeBatchHTTPRequest(ctx, batchReq, fullURL)
+func (h *HTTPClient) sendBatchRequest(ctx context.Context, batchReq BatchRequest) (batchResult, bool) {
+	req, err := makeBatchHTTPRequest(ctx, batchReq)
 	if err != nil {
 		return batchResult{err: err}, false
 	}
@@ -363,22 +363,22 @@ func (h *HTTPClient) sendBatchRequest(
 	if logging.IsVerboseLogging(ctx) {
 		// The body is not passed, because makePostRequest may have encoded it differently;
 		// the request carries what is actually sent.
-		logRequestWithBody(logging.VerboseLogger(ctx), req, method, correlationID, fullURL, nil)
+		logRequestWithBody(logging.VerboseLogger(ctx), req, method, correlationID, batchReq.URL, nil)
 	} else {
-		logRequestWithoutBody(logging.Logger(ctx), req, method, correlationID, fullURL)
+		logRequestWithoutBody(logging.Logger(ctx), req, method, correlationID, batchReq.URL)
 	}
 
 	rsp, body, err := h.sendRequest(req) //nolint:bodyclose // sendRequest reads and closes the body.
 
 	if logging.IsVerboseLogging(ctx) {
-		logResponseWithBody(logging.VerboseLogger(ctx), rsp, method, correlationID, fullURL, body)
+		logResponseWithBody(logging.VerboseLogger(ctx), rsp, method, correlationID, batchReq.URL, body)
 	} else {
-		logResponseWithoutBody(logging.Logger(ctx), rsp, method, correlationID, fullURL)
+		logResponseWithoutBody(logging.Logger(ctx), rsp, method, correlationID, batchReq.URL)
 	}
 
 	if err != nil {
 		logging.Logger(ctx).Error("HTTP request failed",
-			"method", method, "url", fullURL,
+			"method", method, "url", batchReq.URL,
 			"correlationId", correlationID, "error", err)
 
 		return batchResult{err: err}, stopsBatch(rsp, err)
@@ -388,21 +388,28 @@ func (h *HTTPClient) sendBatchRequest(
 }
 
 // makeBatchHTTPRequest builds the request the same way the single-request methods do.
-func makeBatchHTTPRequest(ctx context.Context, req BatchRequest, fullURL string) (*http.Request, error) {
+func makeBatchHTTPRequest(ctx context.Context, req BatchRequest) (*http.Request, error) {
 	switch req.Method {
 	case http.MethodGet:
-		return MakeGetRequest(ctx, fullURL, req.Headers)
+		return MakeGetRequest(ctx, req.URL, req.Headers)
 	case http.MethodPost:
-		return makePostRequest(ctx, fullURL, req.Headers, req.Body)
+		return makePostRequest(ctx, req.URL, req.Headers, req.Body)
 	case http.MethodPut:
-		return makePutRequest(ctx, fullURL, req.Headers, req.Body)
+		return makePutRequest(ctx, req.URL, req.Headers, req.Body)
 	case http.MethodPatch:
-		return makePatchRequest(ctx, fullURL, req.Headers, req.Body)
+		return makePatchRequest(ctx, req.URL, req.Headers, req.Body)
 	case http.MethodDelete:
-		return makeDeleteRequest(ctx, fullURL, req.Headers)
+		return makeDeleteRequest(ctx, req.URL, req.Headers)
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnsupportedBatchMethod, req.Method)
 	}
+}
+
+// isAbsoluteURL reports whether rawURL has a scheme and a host.
+func isAbsoluteURL(rawURL string) bool {
+	parsed, err := url.Parse(rawURL)
+
+	return err == nil && parsed.IsAbs() && parsed.Host != ""
 }
 
 func isBatchMethod(method string) bool {

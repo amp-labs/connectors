@@ -174,15 +174,15 @@ func (s *batchTestServer) jsonClient() *JSONHTTPClient {
 
 func (s *batchTestServer) rawClient() *HTTPClient {
 	return &HTTPClient{
-		Base:   s.URL,
 		Client: &mockAuthClient{doFunc: s.Client().Do},
 	}
 }
 
-func itemRequests(count int) []BatchRequest {
+// itemRequests returns GET requests for items 0 to count-1 under baseURL.
+func itemRequests(baseURL string, count int) []BatchRequest {
 	reqs := make([]BatchRequest, count)
 	for i := range reqs {
-		reqs[i] = BatchRequest{Method: http.MethodGet, URL: fmt.Sprintf("/items/%d", i)}
+		reqs[i] = BatchRequest{Method: http.MethodGet, URL: fmt.Sprintf("%s/items/%d", baseURL, i)}
 	}
 
 	return reqs
@@ -207,7 +207,7 @@ func TestDoBatchReturnsResultsInRequestOrder(t *testing.T) {
 	t.Parallel()
 
 	server := newBatchTestServer(t)
-	reqs := itemRequests(20)
+	reqs := itemRequests(server.URL, 20)
 
 	responses, err := server.jsonClient().DoBatch(t.Context(), reqs)
 	require.NoError(t, err)
@@ -235,8 +235,8 @@ func TestDoBatchSendsBodies(t *testing.T) {
 
 	server := newBatchTestServer(t)
 	reqs := []BatchRequest{
-		{Method: http.MethodPost, URL: "/items", Body: []byte("first")},
-		{Method: http.MethodPost, URL: "/items", Body: []byte("second")},
+		{Method: http.MethodPost, URL: server.URL + "/items", Body: []byte("first")},
+		{Method: http.MethodPost, URL: server.URL + "/items", Body: []byte("second")},
 	}
 
 	responses, err := server.jsonClient().DoBatch(t.Context(), reqs)
@@ -250,11 +250,31 @@ func TestDoBatchRejectsUnsupportedMethods(t *testing.T) {
 	t.Parallel()
 
 	server := newBatchTestServer(t)
-	reqs := append(itemRequests(2), BatchRequest{Method: http.MethodHead, URL: "/items/9"})
+	reqs := append(itemRequests(server.URL, 2), BatchRequest{Method: http.MethodHead, URL: server.URL + "/items/9"})
 
 	responses, err := server.jsonClient().DoBatch(t.Context(), reqs)
 	require.ErrorIs(t, err, ErrUnsupportedBatchMethod)
 	assert.Nil(t, responses)
+	assert.Zero(t, server.totalHits(), "nothing is sent when the batch is invalid")
+}
+
+func TestDoBatchRejectsRelativeURLs(t *testing.T) {
+	t.Parallel()
+
+	server := newBatchTestServer(t)
+
+	// The client's Base is not applied to batch requests, even when it is set.
+	client := server.rawClient()
+	client.Base = server.URL
+
+	for _, relative := range []string{"/items/9", "items/9", "//example.com/items/9"} {
+		reqs := append(itemRequests(server.URL, 2), BatchRequest{Method: http.MethodGet, URL: relative})
+
+		responses, err := client.DoBatch(t.Context(), reqs)
+		require.ErrorIs(t, err, ErrBatchURLNotAbsolute, relative)
+		assert.Nil(t, responses, relative)
+	}
+
 	assert.Zero(t, server.totalHits(), "nothing is sent when the batch is invalid")
 }
 
@@ -287,7 +307,7 @@ func TestDoBatchConcurrency(t *testing.T) {
 			server := newBatchTestServer(t)
 			server.delay = 20 * time.Millisecond
 
-			_, err := server.jsonClient().DoBatch(t.Context(), itemRequests(16), tt.opts...)
+			_, err := server.jsonClient().DoBatch(t.Context(), itemRequests(server.URL, 16), tt.opts...)
 			require.NoError(t, err)
 
 			assert.LessOrEqual(t, server.maxInFlight.Load(), tt.want)
@@ -310,7 +330,7 @@ func TestDoBatchRequestErrorDoesNotStopTheBatch(t *testing.T) {
 		return true
 	}
 
-	responses, err := server.jsonClient().DoBatch(t.Context(), itemRequests(8), WithBatchConcurrency(1))
+	responses, err := server.jsonClient().DoBatch(t.Context(), itemRequests(server.URL, 8), WithBatchConcurrency(1))
 	require.NoError(t, err)
 
 	for i, rsp := range responses {
@@ -345,7 +365,7 @@ func TestDoBatchStopsOnTooManyRequestsAndResumes(t *testing.T) {
 
 	store := newMemoryCheckpointStore()
 	ctx := WithBatchCheckpointStore(t.Context(), store)
-	reqs := itemRequests(10)
+	reqs := itemRequests(server.URL, 10)
 
 	// The first attempt stops at the 429 and keeps what it finished.
 	responses, err := server.jsonClient().DoBatch(ctx, reqs, WithBatchConcurrency(1))
@@ -395,7 +415,6 @@ func TestDoBatchStopsWhenARequestGetsNoResponse(t *testing.T) {
 	var sent atomic.Int64
 
 	client := &JSONHTTPClient{HTTPClient: &HTTPClient{
-		Base: server.URL,
 		Client: &mockAuthClient{doFunc: func(req *http.Request) (*http.Response, error) {
 			sent.Add(1)
 
@@ -407,7 +426,7 @@ func TestDoBatchStopsWhenARequestGetsNoResponse(t *testing.T) {
 		}},
 	}}
 
-	responses, err := client.DoBatch(t.Context(), itemRequests(6), WithBatchConcurrency(1))
+	responses, err := client.DoBatch(t.Context(), itemRequests(server.URL, 6), WithBatchConcurrency(1))
 	require.ErrorIs(t, err, errNetwork)
 	require.ErrorIs(t, responses[2].Err, errNetwork)
 	require.ErrorIs(t, responses[3].Err, ErrBatchRequestNotSent)
@@ -436,7 +455,7 @@ func TestDoBatchSavesCompletedResponsesWhenCanceled(t *testing.T) {
 	store := newMemoryCheckpointStore()
 
 	responses, err := server.jsonClient().DoBatch(
-		WithBatchCheckpointStore(ctx, store), itemRequests(6), WithBatchConcurrency(1))
+		WithBatchCheckpointStore(ctx, store), itemRequests(server.URL, 6), WithBatchConcurrency(1))
 	require.ErrorIs(t, err, context.Canceled)
 	require.Len(t, responses, 6)
 
@@ -468,7 +487,7 @@ func TestDoBatchSavesPeriodically(t *testing.T) {
 
 	ctx := WithBatchCheckpointStore(t.Context(), store)
 
-	_, err := server.jsonClient().DoBatch(ctx, itemRequests(2), WithBatchConcurrency(1))
+	_, err := server.jsonClient().DoBatch(ctx, itemRequests(server.URL, 2), WithBatchConcurrency(1))
 	require.NoError(t, err)
 
 	assert.Equal(t, []int{1, 1}, store.saveSizes(), "the first response was saved before the batch ended")
@@ -484,14 +503,8 @@ func TestBatchCheckpointsSaveWhenBufferIsFull(t *testing.T) {
 		t.Parallel()
 
 		store := newMemoryCheckpointStore()
-		reqs := itemRequests(batchCheckpointMaxResponses)
-		urls := make([]string, len(reqs))
-
-		for i, req := range reqs {
-			urls[i] = "https://example.com" + req.URL
-		}
-
-		checkpoints := newBatchCheckpoints(WithBatchCheckpointStore(ctx, store), reqs, urls, time.Minute)
+		reqs := itemRequests("https://example.com", batchCheckpointMaxResponses)
+		checkpoints := newBatchCheckpoints(WithBatchCheckpointStore(ctx, store), reqs, time.Minute)
 
 		for i := range batchCheckpointMaxResponses - 1 {
 			checkpoints.add(ctx, i, rsp, []byte(`{}`))
@@ -507,9 +520,8 @@ func TestBatchCheckpointsSaveWhenBufferIsFull(t *testing.T) {
 		t.Parallel()
 
 		store := newMemoryCheckpointStore()
-		reqs := itemRequests(2)
-		urls := []string{"https://example.com/items/0", "https://example.com/items/1"}
-		checkpoints := newBatchCheckpoints(WithBatchCheckpointStore(ctx, store), reqs, urls, time.Minute)
+		reqs := itemRequests("https://example.com", 2)
+		checkpoints := newBatchCheckpoints(WithBatchCheckpointStore(ctx, store), reqs, time.Minute)
 
 		checkpoints.add(ctx, 0, rsp, make([]byte, batchCheckpointMaxBytes))
 		assert.Equal(t, []int{1}, store.saveSizes())
@@ -560,7 +572,7 @@ func TestDoBatchCheckpointTTL(t *testing.T) {
 				ctxStore = storeWithDefaultTTL{memoryCheckpointStore: store, defaultTTL: tt.storeTTL}
 			}
 
-			_, err := server.jsonClient().DoBatch(WithBatchCheckpointStore(t.Context(), ctxStore), itemRequests(3),
+			_, err := server.jsonClient().DoBatch(WithBatchCheckpointStore(t.Context(), ctxStore), itemRequests(server.URL, 3),
 				tt.opts...)
 			require.NoError(t, err)
 
@@ -584,7 +596,7 @@ func TestDoBatchWorksWhenTheStoreFails(t *testing.T) {
 	store.loadErr = errors.New("load failed")
 	store.saveErr = errors.New("save failed")
 
-	responses, err := server.jsonClient().DoBatch(WithBatchCheckpointStore(t.Context(), store), itemRequests(4))
+	responses, err := server.jsonClient().DoBatch(WithBatchCheckpointStore(t.Context(), store), itemRequests(server.URL, 4))
 	require.NoError(t, err)
 
 	for i, rsp := range responses {
@@ -598,7 +610,7 @@ func TestDoBatchRawResponses(t *testing.T) {
 	server := newBatchTestServer(t)
 	store := newMemoryCheckpointStore()
 	ctx := WithBatchCheckpointStore(t.Context(), store)
-	reqs := itemRequests(3)
+	reqs := itemRequests(server.URL, 3)
 
 	for range 2 { // The second round is served from the store.
 		responses, err := server.rawClient().DoBatch(ctx, reqs)
