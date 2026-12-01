@@ -88,7 +88,7 @@ func TestMakeSOQLRawFilterIsGroupedAfterTimeWindow(t *testing.T) {
 	}, defaultTimestampColumn)
 	assert.NilError(t, err)
 
-	assert.Equal(t, soql.String(), "SELECT Id,Name FROM Account WHERE "+
+	assert.Equal(t, soql.String(), "SELECT Name,Id FROM Account WHERE "+
 		"SystemModstamp > 2024-01-15T00:00:00Z AND SystemModstamp <= 2024-06-15T00:00:00Z AND "+
 		"(IsDeleted = true OR IsDeleted = false)")
 }
