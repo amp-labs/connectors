@@ -45,7 +45,8 @@ var writeObjects = []string{ //nolint:gochecknoglobals
 	"cards/physical",
 	"spend-programs",
 	"item-receipts",
-	"receipts",
+	// receipts is read-only: POST /receipts takes a multipart/form-data file upload, while the
+	// writer sends JSON.
 }
 
 // updateOnlyObjects lists write objects that Ramp lets you update but not create.

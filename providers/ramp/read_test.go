@@ -19,6 +19,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 	responseTransactions := testutils.DataFromFile(t, "read/transactions/response.json")
 	responseFunds := testutils.DataFromFile(t, "read/funds/response.json")
 	responseCards := testutils.DataFromFile(t, "read/cards/response.json")
+	responseUnifiedRequests := testutils.DataFromFile(t, "read/unified-requests/response.json")
 	responseEmpty := testutils.DataFromFile(t, "read/empty-response.json")
 	responseErrorUnauthorized := testutils.DataFromFile(t, "errors/unauthorized.json")
 	responseErrorBadRequest := testutils.DataFromFile(t, "errors/bad-request.json")
@@ -250,6 +251,38 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 					Raw: map[string]any{
 						"id":          "c9d8e7f6-a5b4-4c3d-9e2f-1a0b9c8d7e6f",
 						"is_physical": false,
+					},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			// Ramp's spec documents unified-requests as a top-level array rather than a data envelope.
+			Name: "Read unified requests returned as a top-level array",
+			Input: common.ReadParams{
+				ObjectName: "unified-requests",
+				Fields:     connectors.Fields("id", "display_request_number"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/developer/v1/unified-requests"),
+					mockcond.QueryParam("page_size", "100"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseUnifiedRequests),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{
+						"id":                     "e4d3c2b1-a098-4f76-8e5d-4c3b2a190807",
+						"display_request_number": "REQ-1042",
+					},
+					Raw: map[string]any{
+						"created_at": "2026-11-02T09:15:00+00:00",
 					},
 				}},
 				NextPage: "",

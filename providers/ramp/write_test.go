@@ -173,6 +173,16 @@ func TestWrite(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: []error{common.ErrOperationNotSupportedForObject},
 		},
 		{
+			// Ramp takes receipts as a multipart/form-data upload, which the JSON writer cannot send.
+			Name: "Receipts are not supported for write",
+			Input: common.WriteParams{
+				ObjectName: "receipts",
+				RecordData: map[string]any{"transaction_id": "0b2bce4e-28f9-4d3c-8d3b-3c46d2d32e11"},
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{common.ErrOperationNotSupportedForObject},
+		},
+		{
 			Name: "Create physical card",
 			Input: common.WriteParams{
 				ObjectName: "cards/physical",
