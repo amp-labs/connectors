@@ -2,9 +2,13 @@ package core
 
 import (
 	"fmt"
+	"net/http"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 )
 
 // nolint:lll
@@ -143,4 +147,79 @@ func BuildSOQLEqCondition(fieldName string, value any) string {
 	default:
 		return fmt.Sprintf("%s = %v", fieldName, v)
 	}
+}
+
+// CheckQueryParamSoql is a mock condition used by the Salesforce tests.
+// This utility simplifies SOQL query param verification ignoring the order of the fields in the FROM clause.
+func CheckQueryParamSoql(template string, expectedFields ...string) mockcond.CustomCondition {
+	if strings.Count(template, "%v") != 1 {
+		return func(http.ResponseWriter, *http.Request) bool {
+			return false
+		}
+	}
+
+	prefix, suffix, _ := strings.Cut(template, "%v")
+
+	sortedExpectedFields := append([]string(nil), expectedFields...)
+	sort.Strings(sortedExpectedFields)
+
+	return func(_ http.ResponseWriter, r *http.Request) bool {
+		if r == nil || r.URL == nil {
+			return false
+		}
+
+		query := r.URL.Query().Get("q")
+		if !strings.HasPrefix(query, prefix) || !strings.HasSuffix(query, suffix) {
+			return false
+		}
+
+		selectorEnd := len(query) - len(suffix)
+		if selectorEnd < len(prefix) {
+			return false
+		}
+
+		actualFields := splitSOQLFields(query[len(prefix):selectorEnd])
+		if len(actualFields) != len(sortedExpectedFields) {
+			return false
+		}
+
+		sort.Strings(actualFields)
+
+		for i, field := range actualFields {
+			if field != sortedExpectedFields[i] {
+				return false
+			}
+		}
+
+		return true
+	}
+}
+
+func splitSOQLFields(selector string) []string {
+	fields := make([]string, 0)
+	start := 0
+	depth := 0
+
+	for idx, char := range selector {
+		switch char {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth < 0 {
+				return nil
+			}
+		case ',':
+			if depth == 0 {
+				fields = append(fields, strings.TrimSpace(selector[start:idx]))
+				start = idx + 1
+			}
+		}
+	}
+
+	if depth != 0 {
+		return nil
+	}
+
+	return append(fields, strings.TrimSpace(selector[start:]))
 }

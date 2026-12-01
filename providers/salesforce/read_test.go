@@ -1,9 +1,7 @@
 package salesforce
 
 import (
-	"fmt"
 	"net/http"
-	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +9,7 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/amp-labs/connectors/providers"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	"github.com/amp-labs/connectors/test/utils/mockutils"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
@@ -92,7 +91,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.QueryParam("q", "SELECT Id,City FROM leads"),
+					crm.CheckQueryParamSoql("SELECT %v FROM leads", "Id", "City"),
 				},
 				Then: mockserver.Response(http.StatusOK, responseLeadsFirstPage),
 			}.Server(),
@@ -114,8 +113,8 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.Permute(
-						queryParam("SELECT %v FROM contacts"),
+					crm.CheckQueryParamSoql(
+						"SELECT %v FROM contacts",
 						"Id", "AssistantName", "Department",
 					),
 				},
@@ -152,9 +151,9 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.Permute(
+					crm.CheckQueryParamSoql(
 						// Id and AccountId are always added when needed; order may vary.
-						queryParam("SELECT %v FROM opportunity"),
+						"SELECT %v FROM opportunity",
 						"Id", "Name", "Amount", "StageName", "AccountId",
 					),
 				},
@@ -222,9 +221,9 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.Permute(
+					crm.CheckQueryParamSoql(
 						// Id is always added; OpportunityContactRoles subquery order may vary.
-						queryParam("SELECT %v FROM opportunity"),
+						"SELECT %v FROM opportunity",
 						"Id", "Name", "Amount", "StageName", "(SELECT FIELDS(STANDARD) FROM OpportunityContactRoles)",
 					),
 				},
@@ -306,8 +305,10 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.QueryParam("q",
-						"SELECT Id,City FROM leads WHERE SystemModstamp > 2024-01-02T03:04:05Z ORDER BY Id LIMIT 2"),
+					crm.CheckQueryParamSoql(
+						"SELECT %v FROM leads WHERE SystemModstamp > 2024-01-02T03:04:05Z ORDER BY Id LIMIT 2",
+						"Id", "City",
+					),
 				},
 				Then: mockserver.ResponseString(http.StatusOK, `{
 					"totalSize": 2,
@@ -338,8 +339,10 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.QueryParam("q",
-						"SELECT Id,City FROM leads WHERE Id > '00Q000000000002AAA' ORDER BY Id LIMIT 2"),
+					crm.CheckQueryParamSoql(
+						"SELECT %v FROM leads WHERE Id > '00Q000000000002AAA' ORDER BY Id LIMIT 2",
+						"Id", "City",
+					),
 				},
 				Then: mockserver.ResponseString(http.StatusOK, `{
 					"totalSize": 1,
@@ -368,7 +371,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.QueryParam("q", "SELECT Id,City FROM leads ORDER BY Id LIMIT 3"),
+					crm.CheckQueryParamSoql("SELECT %v FROM leads ORDER BY Id LIMIT 3", "Id", "City"),
 				},
 				Then: mockserver.ResponseString(http.StatusOK, `{
 					"totalSize": 3,
@@ -696,20 +699,12 @@ func constructTestConnectorGeneral(serverURL string, module common.ModuleID) (*C
 	connector.SetBaseURL(mockutils.ReplaceURLOrigin(connector.moduleInfo.BaseURL, serverURL))
 
 	if connector.crmAdapter != nil {
-		connector.crmAdapter.SetUnitTestBaseURL(mockutils.ReplaceURLOrigin(connector.HTTPClient().Base, serverURL))
+		connector.crmAdapter.SetUnitTestMockServerBaseUrl(serverURL)
 	}
 
 	if connector.pardotAdapter != nil {
-		connector.pardotAdapter.SetUnitTestBaseURL(mockutils.ReplaceURLOrigin(connector.HTTPClient().Base, serverURL))
+		connector.pardotAdapter.SetUnitTestMockServerBaseUrl(serverURL)
 	}
 
 	return connector, nil
-}
-
-func queryParam(templateString string) func(fields []string) mockcond.Condition {
-	return func(fields []string) mockcond.Condition {
-		selector := strings.Join(fields, ",")
-
-		return mockcond.QueryParam("q", fmt.Sprintf(templateString, selector))
-	}
 }
