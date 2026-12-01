@@ -68,10 +68,19 @@ jobs:
 
           go install github.com/daixiang0/gci@latest
 
+          # typos comes from our copy of its release in the ampersand-ci-tools
+          # bucket (amp-labs/cloud-infra, ci_tools.tf), because downloads from
+          # GitHub's releases fail now and then. To change the version, upload
+          # the new release file there and set TYPOS_SHA256 to the SHA-256
+          # digest GitHub shows for that release asset.
           TYPOS_VERSION="v1.48.0"
+          TYPOS_SHA256="72a930c9a94fc3914aa56835c5b859c892a797d40c1c42638b98d93f16ff519c"
+          TYPOS_FILE="typos-${TYPOS_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          curl -sSfL --retry 3 -o "/tmp/${TYPOS_FILE}" \
+            "https://storage.googleapis.com/ampersand-ci-tools/typos/${TYPOS_VERSION}/${TYPOS_FILE}"
+          echo "${TYPOS_SHA256}  /tmp/${TYPOS_FILE}" | sha256sum -c -
           mkdir -p /tmp/typos-install
-          curl -sSfL "https://github.com/crate-ci/typos/releases/download/${TYPOS_VERSION}/typos-${TYPOS_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
-            | tar -xz -C /tmp/typos-install
+          tar -xzf "/tmp/${TYPOS_FILE}" -C /tmp/typos-install
           install /tmp/typos-install/typos "$(go env GOPATH)/bin/typos"
 
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
