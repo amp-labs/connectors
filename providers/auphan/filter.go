@@ -1,18 +1,21 @@
 package auphan
 
 import (
+	"encoding/json"
+	"fmt"
 	"maps"
+	"net/http"
 	"time"
 
 	"github.com/amp-labs/connectors/common"
 )
 
-// reportWindowDays is how many days one call of a read without Since covers.
+// reportWindowDays is the most days one report call covers.
 //
 // Auphan stops a report that needs more than 128 MB of memory (VALIDATION_ERROR). A read without
 // Since asks for the whole history, and in one call that went over the limit for a store's sales.
-// So a read without Since walks the history in windows, one window per page, like the BigQuery
-// connector's backfill.
+// So a long read walks its range in windows, one window per page, like the BigQuery connector's
+// backfill. A read of 30 days or less, like a daily incremental read, is still one call.
 const reportWindowDays = 30
 
 // reportWindow is the part of a read's date range that one report call reads.
@@ -27,41 +30,55 @@ type reportWindow struct {
 	nextPage string
 }
 
+// firstWindowStart is where a read starts: Since, or 2000-01-01 without Since.
+func (c *Connector) firstWindowStart(params common.ReadParams) time.Time {
+	// Auphan reads a missing date_from as the start of today, so a read without Since starts at
+	// 2000-01-01 to get the whole history. It is a date on the store's clock.
+	if params.Since.IsZero() {
+		return time.Date(2000, time.January, 1, 0, 0, 0, 0, c.location)
+	}
+
+	return c.storeTime(params.Since)
+}
+
 // currentReportWindow finds the date range this call of a dated report reads.
 func (c *Connector) currentReportWindow(params common.ReadParams) (reportWindow, error) {
-	// A read with Since is an incremental read, which covers a short range. It is read in one call,
-	// from Since to Until. Without Until, Auphan reads through today.
-	if !params.Since.IsZero() {
-		window := reportWindow{from: c.storeTime(params.Since)}
-		if !params.Until.IsZero() {
-			window.to = c.storeTime(params.Until)
-		}
-
-		return window, nil
-	}
-
-	// A read without Since gets the whole history. Auphan reads a missing date_from as the start of
-	// today, so the first window starts at 2000-01-01, a date on the store's clock.
-	from := time.Date(2000, time.January, 1, 0, 0, 0, 0, c.location)
-
-	// After the first call, NextPage holds where this window starts.
-	if params.NextPage != "" {
-		start, err := time.Parse(time.RFC3339, params.NextPage.String())
-		if err != nil {
-			return reportWindow{}, err
-		}
-
-		from = c.storeTime(start)
-	}
-
-	// The next window starts reportWindowDays later, at midnight on the store's clock.
-	nextStart := from.AddDate(0, 0, reportWindowDays)
+	first := c.firstWindowStart(params)
 
 	// The read stops at Until, or now when there is no Until.
 	end := time.Now()
 	if !params.Until.IsZero() {
 		end = params.Until
 	}
+
+	// Without Since the read starts at 2000-01-01, so an earlier Until leaves nothing to read.
+	// It is the same mistake as Since after Until.
+	if !params.Until.IsZero() && params.Until.Before(first) {
+		return reportWindow{}, fmt.Errorf("%w: Until %s is before the first report date %s",
+			common.ErrSinceUntilChronOrder, params.Until.Format(time.RFC3339), first.Format(time.RFC3339))
+	}
+
+	from := first
+
+	// After the first call, NextPage holds where this window starts.
+	if params.NextPage != "" {
+		start, err := time.Parse(time.RFC3339, params.NextPage.String())
+		if err != nil {
+			return reportWindow{}, fmt.Errorf("%w: %q: %w", common.ErrNextPageInvalid, params.NextPage, err)
+		}
+
+		// A token this connector made is a window start inside the read's range. Anything else
+		// would read days the read never asked for.
+		if start.Before(first) || !start.Before(end) {
+			return reportWindow{}, fmt.Errorf("%w: %q is outside the read's date range",
+				common.ErrNextPageInvalid, params.NextPage)
+		}
+
+		from = c.storeTime(start)
+	}
+
+	// The next window starts reportWindowDays later, at the same time on the store's clock.
+	nextStart := from.AddDate(0, 0, reportWindowDays)
 
 	// The read ends inside this window, so this is the last call.
 	if !nextStart.Before(end) {
@@ -110,9 +127,21 @@ func (c *Connector) reportFilters(params common.ReadParams, report reportPayload
 }
 
 // reportNextPage is where the next call of a report read starts, or "" when the read is done.
-func (c *Connector) reportNextPage(params common.ReadParams) (string, error) {
+func (c *Connector) reportNextPage(params common.ReadParams, request *http.Request) (string, error) {
 	// A report without a date range is read whole, in one call.
 	if objectCategoryReport[params.ObjectName].dateLayout == "" {
+		return "", nil
+	}
+
+	// A call that sent no date_to read through today, so the read is done. This looks at the
+	// request that was sent instead of working the window out again: if midnight passed while
+	// Auphan was answering, a fresh look at the clock could see one more window and read it twice.
+	sentDateTo, err := requestSentDateTo(request)
+	if err != nil {
+		return "", err
+	}
+
+	if !sentDateTo {
 		return "", nil
 	}
 
@@ -122,4 +151,28 @@ func (c *Connector) reportNextPage(params common.ReadParams) (string, error) {
 	}
 
 	return window.nextPage, nil
+}
+
+// requestSentDateTo tells whether a report request sent date_to in its filters.
+func requestSentDateTo(request *http.Request) (bool, error) {
+	body, err := request.GetBody()
+	if err != nil {
+		return false, err
+	}
+	defer body.Close()
+
+	var sent struct {
+		Params struct {
+			Filters map[string]any `json:"filters"`
+		} `json:"params"`
+	}
+
+	err = json.NewDecoder(body).Decode(&sent)
+	if err != nil {
+		return false, err
+	}
+
+	_, ok := sent.Params.Filters["date_to"]
+
+	return ok, nil
 }

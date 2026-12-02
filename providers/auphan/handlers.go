@@ -167,7 +167,7 @@ func (c *Connector) parseReadResponse(
 	}
 
 	if objectCategoryReport.Has(params.ObjectName) {
-		return c.parseReportResponse(params, response)
+		return c.parseReportResponse(params, request, response)
 	}
 
 	list, ok := objectCategoryList[params.ObjectName]
@@ -190,6 +190,7 @@ func (c *Connector) parseReadResponse(
 // still have to be read.
 func (c *Connector) parseReportResponse(
 	params common.ReadParams,
+	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ReadResult, error) {
 	body, ok := response.Body()
@@ -215,8 +216,8 @@ func (c *Connector) parseReportResponse(
 		rows = []common.ReadResultRow{}
 	}
 
-	// The next page is the next window. It comes from params, not from the response.
-	nextWindow, err := c.reportNextPage(params)
+	// The next page is the next window. It comes from params and the request, not from the response.
+	nextWindow, err := c.reportNextPage(params, request)
 	if err != nil {
 		return nil, err
 	}
