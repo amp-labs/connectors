@@ -36,10 +36,10 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ObjectMetadata, error) {
-	objectMetadata := common.ObjectMetadata{
-		FieldsMap:   make(map[string]string),
-		DisplayName: naming.CapitalizeFirstLetterEveryWord(objectName),
-	}
+	objectMetadata := common.NewObjectMetadata(
+		naming.CapitalizeFirstLetterEveryWord(objectName),
+		make(common.FieldsMetadata),
+	)
 
 	data, err := common.UnmarshalJSON[responseObject](response)
 	if err != nil {
@@ -51,11 +51,12 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 	}
 
 	for field := range data.Items[0] {
-		// TODO fix deprecated
-		objectMetadata.FieldsMap[field] = field // nolint:staticcheck
+		objectMetadata.AddFieldMetadata(field, common.FieldMetadata{
+			DisplayName: field,
+		})
 	}
 
-	return &objectMetadata, nil
+	return objectMetadata, nil
 }
 
 func matchObjectNameToEndpointPath(objectName string) (urlPath string) {
