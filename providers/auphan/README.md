@@ -56,7 +56,8 @@ Each report's settings live in `objectCategoryReport` in `support.go`. To add a 
   the same request body. Auphan returns columns in the report's own order whatever order is sent.
   Auphan requires at least one column. Some reports fail on some columns (`shifts` returns
   `INTERNAL_ERROR` for its first columns but not for others).
-- **Dates:** `Since` is sent as `date_from` and `Until` as `date_to`. Auphan reads a missing
+- **Dates:** `Since` is where the read starts and `Until` where it ends (see one store day per call
+  below for how the range is split). Auphan reads a missing
   `date_from` as the start of today (checked live), so without `Since` the read starts at
   2000-01-01 to get the whole history. A missing `date_to` is left to Auphan, which reads through today:
 
@@ -67,9 +68,15 @@ Each report's settings live in `objectCategoryReport` in `support.go`. To add a 
   | `Until` only | `date_from` 2000-01-01, `date_to` | 2000-01-01 through `Until` |
   | neither | `date_from` 2000-01-01 | everything through the end of today |
 
-- **No range cap:** every dated report was read live from 2000-01-01 to today in one call, without errors and in
-  under 6 s. The largest was `invoice_logs`, at 78k rows and 1 MB. This store's data only starts on 2026-09-24, so years
-  of real data have not been tested.
+- **One store day per call:** Auphan stops a report that needs more than 128 MB of memory with
+  `VALIDATION_ERROR` ("This report needs more memory than the server allows"). A production store's
+  whole `sales` history in one call hit that (20,469 source rows, 112 MB). So a dated report is read
+  one store day per call: each call reads from where the read is to the end of that day (midnight in
+  the `timezone`), and `NextPage` is the next day's midnight. The last call stops at `Until`, or
+  sends no `date_to` when there is no `Until`. An empty day does not end the read. A read that fits
+  in one store day (the usual incremental read) is still one call.
+- **A read without `Since` is slow:** it walks every day from 2000-01-01, about 9,800 calls. An
+  install's sample read (one record, no `Since`) only makes the first call, for 2000-01-01.
 - **Timezone:** times are converted to the `timezone` metadata (an IANA name like
   `America/Los_Angeles`) before sending. It defaults to UTC, so it should be set to the store's zone:
   it decides which store day an incremental read covers.
@@ -77,8 +84,8 @@ Each report's settings live in `objectCategoryReport` in `support.go`. To add a 
 - Values come back as strings (`"1411.96"`, `"36"`, `"Nov 05, 2026"`). They are returned as received
   and never converted to float, because this is accounting data.
 - Reports have no paging of their own. A top-level `result_limit` or `page` is ignored, and
-  `filters.result_limit` is rejected with `UNKNOWN_FILTER` (checked live). One call returns the whole
-  range, so a read is always done after one call.
+  `filters.result_limit` is rejected with `UNKNOWN_FILTER` (checked live). One call returns its whole
+  range, so the connector's only paging is the store day split above. `PageSize` is not used for reports.
 
 ### Paired rows in the summary layout
 

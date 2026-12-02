@@ -30,13 +30,22 @@ func TestReadReportFilters(t *testing.T) { //nolint:funlen
 	marchMid := time.Date(2000, 3, 15, 0, 0, 0, 0, time.UTC)
 	done := &common.ReadResult{Rows: 0, Data: []common.ReadResultRow{}, Done: true}
 
+	// A read longer than one store day is not done after the first call, even when that day is
+	// empty (every response here is empty): NextPage is the next day.
+	nextPage := func(day string) *common.ReadResult {
+		return &common.ReadResult{Rows: 0, Data: []common.ReadResultRow{}, NextPage: common.NextPageToken(day)}
+	}
+
+	// Today, so a read without Until ends on its first call. Seconds only, as Auphan dates have no fraction.
+	today := time.Now().UTC().Truncate(time.Second)
+
 	tests := []struct {
 		testconn.TestCaseRead
 
 		metadata map[string]string
 	}{
 		{
-			Name: "Since and Until are sent as the date range, in one call",
+			Name: "A range longer than a day is read one store day per call",
 			Input: common.ReadParams{
 				ObjectName: "payments", Fields: connectors.Fields("payment"),
 				Since: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), Until: marchMid,
@@ -44,34 +53,53 @@ func TestReadReportFilters(t *testing.T) { //nolint:funlen
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.Body(reportBody(`{"selection": "close_date",
-					"date_from": "2000-01-01 00:00:00", "date_to": "2000-03-15 00:00:00"}`)),
+					"date_from": "2000-01-01 00:00:00", "date_to": "2000-01-01 23:59:59"}`)),
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
+			}.Server(),
+			Expected: nextPage("2000-01-02T00:00:00Z"),
+		},
+		{
+			Name: "A later call starts at NextPage, and the last day stops at Until",
+			Input: common.ReadParams{
+				ObjectName: "payments", Fields: connectors.Fields("payment"),
+				Since: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), Until: marchMid,
+				NextPage: "2000-03-14T00:00:00Z",
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.Body(reportBody(`{"selection": "close_date",
+					"date_from": "2000-03-14 00:00:00", "date_to": "2000-03-15 00:00:00"}`)),
 				Then: mockserver.Response(http.StatusOK, responseEmpty),
 			}.Server(),
 			Expected: done,
 		},
 		{
-			Name: "Without Until no date_to is sent, so Auphan reads through today",
+			Name: "Without Until the last call sends no date_to, so Auphan reads through today",
 			Input: common.ReadParams{
-				ObjectName: "payments", Fields: connectors.Fields("payment"), Since: marchMid,
+				ObjectName: "payments", Fields: connectors.Fields("payment"), Since: today,
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
-				If:    mockcond.Body(reportBody(`{"selection": "close_date", "date_from": "2000-03-15 00:00:00"}`)),
-				Then:  mockserver.Response(http.StatusOK, responseEmpty),
+				If: mockcond.Body(reportBody(`{"selection": "close_date", "date_from": "` +
+					today.Format(time.DateTime) + `"}`)),
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
 			}.Server(),
 			Expected: done,
 		},
 		{
-			Name: "Without Since the read starts at 2000-01-01, so the whole history is read",
+			// An install's 1 record sample read has no Since. Reading the whole history in one call
+			// went over Auphan's 128 MB report limit for sales, so it starts with the first day only.
+			Name: "Without Since the read starts at 2000-01-01, one day per call",
 			Input: common.ReadParams{
-				ObjectName: "payments", Fields: connectors.Fields("payment"),
+				ObjectName: "payments", Fields: connectors.Fields("payment"), PageSize: 1,
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
-				If:    mockcond.Body(reportBody(`{"selection": "close_date", "date_from": "2000-01-01 00:00:00"}`)),
-				Then:  mockserver.Response(http.StatusOK, responseEmpty),
+				If: mockcond.Body(reportBody(`{"selection": "close_date",
+					"date_from": "2000-01-01 00:00:00", "date_to": "2000-01-01 23:59:59"}`)),
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
 			}.Server(),
-			Expected: done,
+			Expected: nextPage("2000-01-02T00:00:00Z"),
 		},
 		{
 			Name: "A report's required filters are sent, and it gets no selection when it has none",
@@ -128,17 +156,17 @@ func TestReadReportFilters(t *testing.T) { //nolint:funlen
 			Expected: done,
 		},
 		{
-			Name: "The 2000-01-01 default is not shifted by the store timezone",
+			Name: "The 2000-01-01 default and the next day are on the store's clock",
 			Input: common.ReadParams{
 				ObjectName: "salerules", Fields: connectors.Fields("salerule_name"), Until: marchMid,
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.Body(`{"store_id": 73921, "params": {"type": "salerules", "columns": ["salerule_name"],
-					"filters": {"date_from": "2000-01-01", "date_to": "2000-03-14"}}}`),
+					"filters": {"date_from": "2000-01-01", "date_to": "2000-01-01"}}}`),
 				Then: mockserver.Response(http.StatusOK, responseEmpty),
 			}.Server(),
-			Expected: done,
+			Expected: nextPage("2000-01-02T00:00:00-08:00"),
 			metadata: map[string]string{"timezone": "America/Los_Angeles"},
 		},
 		{
@@ -165,10 +193,11 @@ func TestReadReportFilters(t *testing.T) { //nolint:funlen
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
-				If:    mockcond.Body(reportBody(`{"selection": "close_date", "date_from": "2026-11-05 05:00:00"}`)),
-				Then:  mockserver.Response(http.StatusOK, responseEmpty),
+				If: mockcond.Body(reportBody(`{"selection": "close_date",
+					"date_from": "2026-11-05 05:00:00", "date_to": "2026-11-05 23:59:59"}`)),
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
 			}.Server(),
-			Expected: done,
+			Expected: nextPage("2026-11-06T00:00:00Z"),
 		},
 		{
 			Name: "Since after Until is rejected",
