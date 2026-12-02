@@ -172,6 +172,21 @@ func TestReadReportFilters(t *testing.T) { //nolint:funlen
 			Expected: done,
 		},
 		{
+			// With the windows starting at 10:00, both calls would send the day they meet on.
+			Name: "A date only report with Since partway through a day starts its windows at midnight",
+			Input: common.ReadParams{
+				ObjectName: "salerules", Fields: connectors.Fields("salerule_name"),
+				Since: time.Date(2000, 1, 1, 10, 0, 0, 0, time.UTC), Until: marchMid,
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.Body(`{"store_id": 73921, "params": {"type": "salerules", "columns": ["salerule_name"],
+					"filters": {"date_from": "2000-01-01", "date_to": "2000-01-30"}}}`),
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
+			}.Server(),
+			Expected: nextPage("2000-01-31T00:00:00Z"),
+		},
+		{
 			Name: "A report without a date range gets no dates, even with Since",
 			Input: common.ReadParams{
 				ObjectName: "usergroups", Fields: connectors.Fields("name"), Since: marchMid,

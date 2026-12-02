@@ -38,7 +38,16 @@ func (c *Connector) firstWindowStart(params common.ReadParams) time.Time {
 		return time.Date(2000, time.January, 1, 0, 0, 0, 0, c.location)
 	}
 
-	return c.storeTime(params.Since)
+	since := c.storeTime(params.Since)
+
+	// A date only report (salerules) sends Since's day without the time, so the first call already reads
+	// that whole day. The windows start at that day's midnight too, so they meet at midnight. If they met
+	// partway through a day, that day would be sent in two calls and its rows returned twice.
+	if objectCategoryReport[params.ObjectName].dateLayout == time.DateOnly {
+		return time.Date(since.Year(), since.Month(), since.Day(), 0, 0, 0, 0, c.location)
+	}
+
+	return since
 }
 
 // currentReportWindow finds the date range this call of a dated report reads.

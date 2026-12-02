@@ -73,9 +73,11 @@ Each report's settings live in `objectCategoryReport` in `support.go`. To add a 
   whole `sales` history in one call hit that (20,469 source rows, 112 MB). So a read walks its range
   one window per page, like the BigQuery connector's backfill: each call covers 30 days from the
   start of the read on the store's clock, and `NextPage` is where the next window starts. The last
-  window stops at `Until`, or sends no `date_to` when there is no `Until`. An empty window does not
-  end the read. This also keeps a scheduled read that fell behind (a long `Since`) under the limit.
-  From 2000-01-01 to today that is about 330 calls. An install's sample read (one record, no `Since`)
+  window stops at `Until`, or sends no `date_to` when there is no `Until`. `salerules` sends dates
+  without a time, so its windows start at midnight of `Since`'s day: windows that met partway
+  through a day would send that day in two calls. An empty window does not end the read. This also
+  keeps a scheduled read that fell behind (a long `Since`) under the limit. From 2000-01-01 to today
+  that is about 330 calls. An install's sample read (one record, no `Since`)
   only makes the first call, for January 2000.
 - A `NextPage` that is not a window start inside the read's range is rejected with
   `common.ErrNextPageInvalid`. An `Until` before the read's start (before `Since`, or before
