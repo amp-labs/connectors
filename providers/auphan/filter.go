@@ -7,12 +7,15 @@ import (
 	"github.com/amp-labs/connectors/common"
 )
 
-// reportWindow is the part of a read's date range that one report call reads.
+// reportWindowDays is how many days one call of a read without Since covers.
 //
-// Auphan stops a report that needs more than 128 MB of memory (VALIDATION_ERROR). Reading a long
-// range in one call can hit that: a store's whole sales history did. So a dated report is read one
-// store day per page. Each call reads from where the read is to the end of that store day, and
-// NextPage says where the next day starts.
+// Auphan stops a report that needs more than 128 MB of memory (VALIDATION_ERROR). A read without
+// Since asks for the whole history, and in one call that went over the limit for a store's sales.
+// So a read without Since walks the history in windows, one window per page, like the BigQuery
+// connector's backfill.
+const reportWindowDays = 30
+
+// reportWindow is the part of a read's date range that one report call reads.
 type reportWindow struct {
 	from time.Time
 
@@ -24,16 +27,24 @@ type reportWindow struct {
 	nextPage string
 }
 
-// currentReportWindow finds the store day this call of a dated report reads.
+// currentReportWindow finds the date range this call of a dated report reads.
 func (c *Connector) currentReportWindow(params common.ReadParams) (reportWindow, error) {
-	// Auphan reads a missing date_from as the start of today, so a read without Since starts at
-	// 2000-01-01 to get the whole history. It is a date on the store's clock.
-	from := time.Date(2000, time.January, 1, 0, 0, 0, 0, c.location)
+	// A read with Since is an incremental read, which covers a short range. It is read in one call,
+	// from Since to Until. Without Until, Auphan reads through today.
 	if !params.Since.IsZero() {
-		from = c.storeTime(params.Since)
+		window := reportWindow{from: c.storeTime(params.Since)}
+		if !params.Until.IsZero() {
+			window.to = c.storeTime(params.Until)
+		}
+
+		return window, nil
 	}
 
-	// After the first call, NextPage holds where this call starts.
+	// A read without Since gets the whole history. Auphan reads a missing date_from as the start of
+	// today, so the first window starts at 2000-01-01, a date on the store's clock.
+	from := time.Date(2000, time.January, 1, 0, 0, 0, 0, c.location)
+
+	// After the first call, NextPage holds where this window starts.
 	if params.NextPage != "" {
 		start, err := time.Parse(time.RFC3339, params.NextPage.String())
 		if err != nil {
@@ -43,8 +54,8 @@ func (c *Connector) currentReportWindow(params common.ReadParams) (reportWindow,
 		from = c.storeTime(start)
 	}
 
-	// The next call starts at the midnight after from, on the store's clock.
-	nextDay := time.Date(from.Year(), from.Month(), from.Day()+1, 0, 0, 0, 0, c.location)
+	// The next window starts reportWindowDays later, at midnight on the store's clock.
+	nextStart := from.AddDate(0, 0, reportWindowDays)
 
 	// The read stops at Until, or now when there is no Until.
 	end := time.Now()
@@ -52,8 +63,8 @@ func (c *Connector) currentReportWindow(params common.ReadParams) (reportWindow,
 		end = params.Until
 	}
 
-	// The read ends before the next day starts, so this is the last call.
-	if !nextDay.Before(end) {
+	// The read ends inside this window, so this is the last call.
+	if !nextStart.Before(end) {
 		window := reportWindow{from: from}
 
 		// Without Until no date_to is sent, so Auphan reads through today.
@@ -66,14 +77,14 @@ func (c *Connector) currentReportWindow(params common.ReadParams) (reportWindow,
 
 	return reportWindow{
 		from: from,
-		// date_to includes the second it names, so stop one second before the next day.
-		to:       nextDay.Add(-time.Second),
-		nextPage: nextDay.Format(time.RFC3339),
+		// date_to includes the second it names, so stop one second before the next window.
+		to:       nextStart.Add(-time.Second),
+		nextPage: nextStart.Format(time.RFC3339),
 	}, nil
 }
 
 // reportFilters builds the "filters" object of a report request: the report's always-sent filters,
-// then date_from and date_to for the store day this call reads.
+// then date_from and date_to for the range this call reads.
 func (c *Connector) reportFilters(params common.ReadParams, report reportPayload) (map[string]any, error) {
 	filters := map[string]any{}
 	maps.Copy(filters, report.filters)

@@ -185,8 +185,9 @@ func (c *Connector) parseReadResponse(
 }
 
 // parseReportResponse reads the records of one report call. It does not use common.ParseResult,
-// because that ends a read at the first empty page. A report is read one store day per call, and a
-// day with no sales is empty, but the days after it still have to be read.
+// because that ends a read at the first empty page. A read without Since walks the history one
+// window per page, and the early windows (from 2000-01-01) are empty, but the windows after them
+// still have to be read.
 func (c *Connector) parseReportResponse(
 	params common.ReadParams,
 	response *common.JSONHTTPResponse,
@@ -209,13 +210,13 @@ func (c *Connector) parseReportResponse(
 		return nil, err
 	}
 
-	// An empty day still returns an empty list, not nil, like common.ParseResult does.
+	// An empty window still returns an empty list, not nil, like common.ParseResult does.
 	if rows == nil {
 		rows = []common.ReadResultRow{}
 	}
 
-	// The next page is the next store day. It comes from params, not from the response.
-	nextDay, err := c.reportNextPage(params)
+	// The next page is the next window. It comes from params, not from the response.
+	nextWindow, err := c.reportNextPage(params)
 	if err != nil {
 		return nil, err
 	}
@@ -223,8 +224,8 @@ func (c *Connector) parseReportResponse(
 	return &common.ReadResult{
 		Rows:     int64(len(rows)),
 		Data:     rows,
-		NextPage: common.NextPageToken(nextDay),
-		Done:     nextDay == "",
+		NextPage: common.NextPageToken(nextWindow),
+		Done:     nextWindow == "",
 	}, nil
 }
 
