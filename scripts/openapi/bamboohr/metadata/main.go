@@ -34,11 +34,8 @@ type manualObject struct {
 //
 //nolint:gochecknoglobals
 var supportedObjects = map[string]string{
-	"/api/v1/employees/directory":               "employees/directory",
-	"/api/v1/meta/users":                        "meta/users",
 	"/api/v1/employees":                         "employees",
 	"/api/v1/time-off/requests":                 "time-off/requests",
-	"/api/v1/whos-out":                          "whos-out",
 	"/api/v1/applicant_tracking/jobs":           "applicant_tracking/jobs",
 	"/api/v1/applicant_tracking/applications":   "applicant_tracking/applications",
 	"/api/v1/applicant_tracking/locations":      "applicant_tracking/locations",
@@ -49,7 +46,6 @@ var supportedObjects = map[string]string{
 	"/api/v1/meta/tables":                       "meta/tables",
 	"/api/v1/meta/time_off/policies":            "meta/time_off/policies",
 	"/api/v1/company_information":               "company_information",
-	"/api/v1/webhooks":                          "webhooks",
 	"/api/v1/time-tracking/projects":            "time-tracking/projects",
 	"/api/v1/hris/custom-fields":                "hris/custom-fields",
 	"/api/v1/hris/custom-tables":                "hris/custom-tables",
@@ -72,11 +68,8 @@ var supportedObjects = map[string]string{
 
 //nolint:gochecknoglobals
 var displayNameOverrides = map[string]string{
-	"employees/directory":               "Employees Directory",
-	"meta/users":                        "Users",
 	"employees":                         "Employees",
 	"time-off/requests":                 "Time Off Requests",
-	"whos-out":                          "Who's Out",
 	"applicant_tracking/jobs":           "Job Openings",
 	"applicant_tracking/applications":   "Applications",
 	"applicant_tracking/locations":      "Locations",
@@ -110,9 +103,7 @@ var displayNameOverrides = map[string]string{
 //nolint:gochecknoglobals
 var objectNameToResponseField = datautils.NewDefaultMap(map[string]string{
 	"employees":                         "data",
-	"employees/directory":               "employees",
 	"time-off/requests":                 "data",
-	"whos-out":                          "data",
 	"holidays":                          "data",
 	"scheduling/schedules":              "data",
 	"scheduling/shifts":                 "data",

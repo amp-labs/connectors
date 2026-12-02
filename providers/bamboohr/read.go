@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
@@ -23,9 +22,6 @@ const (
 
 	cursorPageLimitKey = "page[limit]"
 	cursorPageAfterKey = "page[after]"
-
-	dateFormat                    = "2006-01-02"
-	defaultWhosOutWindowDaysAhead = 14
 )
 
 // buildReadRequest assembles a GET for a supported read object.
@@ -33,9 +29,7 @@ const (
 // Incremental read is not supported: ReadParams.Since and ReadParams.Until are ignored.
 // BambooHR list endpoints do not offer a shared updated-since (or equivalent) query
 // parameter across the objects we read, and there is no consistent last-modified
-// timestamp field to apply connector-side time filtering. The whos-out object
-// requires start/end dates on the request; those come from the current date and a
-// fixed forward window (see addDefaultWhosOutDateRange), not from Since/Until.
+// timestamp field to apply connector-side time filtering.
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
 	if err := params.ValidateParams(true); err != nil {
 		return nil, err
@@ -83,10 +77,6 @@ func (c *Connector) buildReadURL(params common.ReadParams) (*urlbuilder.URL, err
 func addPaginationParams(endpointURL *urlbuilder.URL, params common.ReadParams) {
 	pageSize := readhelper.PageSizeWithDefaultStr(params, defaultPageSize)
 
-	if params.ObjectName == objectWhosOut {
-		addDefaultWhosOutDateRange(endpointURL)
-	}
-
 	if pageNumberReadObjects.Has(params.ObjectName) {
 		endpointURL.WithQueryParam(pageKey, "1")
 
@@ -100,13 +90,6 @@ func addPaginationParams(endpointURL *urlbuilder.URL, params common.ReadParams) 
 	if cursorReadObjects.Has(params.ObjectName) {
 		endpointURL.WithQueryParam(cursorPageLimitKey, pageSize)
 	}
-}
-
-func addDefaultWhosOutDateRange(endpointURL *urlbuilder.URL) {
-	start := time.Now().UTC()
-
-	endpointURL.WithQueryParam("start", start.Format(dateFormat))
-	endpointURL.WithQueryParam("end", start.AddDate(0, 0, defaultWhosOutWindowDaysAhead).Format(dateFormat))
 }
 
 func (c *Connector) parseReadResponse(
@@ -143,7 +126,7 @@ func nodeRecordsForRead(c *Connector, objectName string) common.NodeRecordsFunc 
 
 func keyedObjectRead(objectName string) bool {
 	switch objectName {
-	case objectMetaUsers, objectTrainingCategory, objectTrainingType:
+	case objectTrainingCategory, objectTrainingType:
 		return true
 	default:
 		return false
@@ -152,7 +135,7 @@ func keyedObjectRead(objectName string) bool {
 
 // keyedObjectRecordNodes returns a NodeRecordsFunc for read responses whose body is a
 // JSON object keyed by record id, not a wrapper with an array field. BambooHR uses this
-// shape for meta/users and training category/type lists. Each object value becomes one
+// shape for training category/type lists. Each object value becomes one
 // record node; iteration order is undefined.
 func keyedObjectRecordNodes() common.NodeRecordsFunc {
 	return func(node *ajson.Node) ([]*ajson.Node, error) {

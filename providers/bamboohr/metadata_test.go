@@ -16,46 +16,14 @@ func TestListObjectMetadata(t *testing.T) {
 		{
 			Name: "Successful metadata for core HR objects",
 			Input: []string{
-				"employees/directory",
-				"meta/users",
 				"employees",
 				"time-off/requests",
-				"whos-out",
+				"time-tracking/projects",
 			},
 			Server:     mockserver.Dummy(),
 			Comparator: testconn.ComparatorSubsetMetadata,
 			Expected: &common.ListObjectMetadataResult{
 				Result: map[string]common.ObjectMetadata{
-					"employees/directory": {
-						DisplayName: "Employees Directory",
-						Fields: map[string]common.FieldMetadata{
-							"id": {
-								DisplayName:  "Id",
-								ValueType:    "string",
-								ProviderType: "string",
-							},
-							"firstName": {
-								DisplayName:  "First Name",
-								ValueType:    "string",
-								ProviderType: "string",
-							},
-						},
-					},
-					"meta/users": {
-						DisplayName: "Users",
-						Fields: map[string]common.FieldMetadata{
-							"id": {
-								DisplayName:  "Id",
-								ValueType:    "int",
-								ProviderType: "integer",
-							},
-							"email": {
-								DisplayName:  "Email",
-								ValueType:    "string",
-								ProviderType: "string",
-							},
-						},
-					},
 					"employees": {
 						DisplayName: "Employees",
 						Fields: map[string]common.FieldMetadata{
@@ -76,13 +44,13 @@ func TestListObjectMetadata(t *testing.T) {
 							},
 						},
 					},
-					"whos-out": {
-						DisplayName: "Who's Out",
+					"time-tracking/projects": {
+						DisplayName: "Time Tracking Projects",
 						Fields: map[string]common.FieldMetadata{
 							"id": {
 								DisplayName:  "id",
-								ValueType:    "string",
-								ProviderType: "string",
+								ValueType:    "int",
+								ProviderType: "integer",
 							},
 						},
 					},

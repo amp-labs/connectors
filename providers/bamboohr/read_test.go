@@ -15,11 +15,8 @@ import (
 func TestRead(t *testing.T) { //nolint:funlen
 	t.Parallel()
 
-	responseEmployeesDirectory := testutils.DataFromFile(t, "read/employees-directory.json")
-	responseMetaUsers := testutils.DataFromFile(t, "read/meta-users.json")
 	responseTimeOffRequestsPage1 := testutils.DataFromFile(t, "read/time-off-requests-page1.json")
 	responseTimeOffRequestsPage2 := testutils.DataFromFile(t, "read/time-off-requests-page2.json")
-	responseWhosOut := testutils.DataFromFile(t, "read/whos-out.json")
 	responseEmployeesPage1 := testutils.DataFromFile(t, "read/employees-page1.json")
 	responseEmptyData := testutils.DataFromFile(t, "read/empty-data.json")
 
@@ -31,7 +28,7 @@ func TestRead(t *testing.T) { //nolint:funlen
 		},
 		{
 			Name:         "At least one field is requested",
-			Input:        common.ReadParams{ObjectName: objectEmployeesDirectory},
+			Input:        common.ReadParams{ObjectName: "employees", Fields: nil},
 			Server:       mockserver.Dummy(),
 			ExpectedErrs: []error{common.ErrMissingFields},
 		},
@@ -43,7 +40,7 @@ func TestRead(t *testing.T) { //nolint:funlen
 		},
 		{
 			Name:  "Zero records response",
-			Input: common.ReadParams{ObjectName: objectTimeOffRequests, Fields: connectors.Fields("id", "status")},
+			Input: common.ReadParams{ObjectName: "time-off/requests", Fields: connectors.Fields("id", "status")},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
@@ -58,72 +55,9 @@ func TestRead(t *testing.T) { //nolint:funlen
 			ExpectedErrs: nil,
 		},
 		{
-			Name:  "Read employees directory",
-			Input: common.ReadParams{ObjectName: objectEmployeesDirectory, Fields: connectors.Fields("id", "firstName", "lastName")},
-			Server: mockserver.Conditional{
-				Setup: mockserver.ContentJSON(),
-				If: mockcond.And{
-					mockcond.MethodGET(),
-					mockcond.Path("/api/v1/employees/directory"),
-				},
-				Then: mockserver.Response(http.StatusOK, responseEmployeesDirectory),
-			}.Server(),
-			Comparator: testconn.ComparatorSubsetRead,
-			Expected: &common.ReadResult{
-				Rows: 2,
-				Data: []common.ReadResultRow{{
-					Fields: map[string]any{
-						"id":        "123",
-						"firstname": "Ava",
-						"lastname":  "Nguyen",
-					},
-					Raw: map[string]any{
-						"id":        "123",
-						"firstName": "Ava",
-						"lastName":  "Nguyen",
-						"jobTitle":  "Engineering Manager",
-					},
-					Id: "123",
-				}},
-				NextPage: "",
-				Done:     true,
-			},
-		},
-		{
-			Name:  "Read meta users from keyed object response",
-			Input: common.ReadParams{ObjectName: objectMetaUsers, Fields: connectors.Fields("id", "email", "status")},
-			Server: mockserver.Conditional{
-				Setup: mockserver.ContentJSON(),
-				If: mockcond.And{
-					mockcond.MethodGET(),
-					mockcond.Path("/api/v1/meta/users"),
-				},
-				Then: mockserver.Response(http.StatusOK, responseMetaUsers),
-			}.Server(),
-			Comparator: testconn.ComparatorSubsetReadSorted,
-			Expected: &common.ReadResult{
-				Rows: 2,
-				Data: []common.ReadResultRow{{
-					Fields: map[string]any{
-						"id":     float64(1001),
-						"email":  "ava@example.com",
-						"status": "enabled",
-					},
-					Raw: map[string]any{
-						"id":         float64(1001),
-						"employeeId": float64(123),
-						"email":      "ava@example.com",
-					},
-					Id: "1001",
-				}},
-				NextPage: "",
-				Done:     true,
-			},
-		},
-		{
 			Name: "Read time off requests first page",
 			Input: common.ReadParams{
-				ObjectName: objectTimeOffRequests,
+				ObjectName: "time-off/requests",
 				Fields:     connectors.Fields("id", "employeeId", "status"),
 				PageSize:   1,
 			},
@@ -159,7 +93,7 @@ func TestRead(t *testing.T) { //nolint:funlen
 		{
 			Name: "Read time off requests second page using NextPage",
 			Input: common.ReadParams{
-				ObjectName: objectTimeOffRequests,
+				ObjectName: "time-off/requests",
 				Fields:     connectors.Fields("id", "status"),
 				NextPage:   testconn.URLTestServer + "/api/v1/time-off/requests?page=2&pageSize=1",
 			},
@@ -192,42 +126,9 @@ func TestRead(t *testing.T) { //nolint:funlen
 			},
 		},
 		{
-			Name:  "Read who is out",
-			Input: common.ReadParams{ObjectName: objectWhosOut, Fields: connectors.Fields("id", "type", "name")},
-			Server: mockserver.Conditional{
-				Setup: mockserver.ContentJSON(),
-				If: mockcond.And{
-					mockcond.MethodGET(),
-					mockcond.Path("/api/v1/whos-out"),
-					mockcond.QueryParam("page", "1"),
-					mockcond.QueryParam("pageSize", "100"),
-				},
-				Then: mockserver.Response(http.StatusOK, responseWhosOut),
-			}.Server(),
-			Comparator: testconn.ComparatorSubsetRead,
-			Expected: &common.ReadResult{
-				Rows: 2,
-				Data: []common.ReadResultRow{{
-					Fields: map[string]any{
-						"id":   "7001",
-						"type": "timeOff",
-						"name": "Ava Nguyen",
-					},
-					Raw: map[string]any{
-						"id":         "7001",
-						"employeeId": float64(123),
-						"name":       "Ava Nguyen",
-					},
-					Id: "7001",
-				}},
-				NextPage: "",
-				Done:     true,
-			},
-		},
-		{
 			Name: "Read employees cursor page",
 			Input: common.ReadParams{
-				ObjectName: objectEmployees,
+				ObjectName: "employees",
 				Fields:     connectors.Fields("employeeId", "firstName", "status"),
 				PageSize:   1,
 			},

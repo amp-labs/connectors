@@ -1011,78 +1011,6 @@
             }
           }
         },
-        "employees/directory": {
-          "displayName": "Employees Directory",
-          "path": "/employees/directory",
-          "responseKey": "employees",
-          "fields": {
-            "canUploadPhoto": {
-              "displayName": "Can Upload Photo",
-              "valueType": "int",
-              "providerType": "integer"
-            },
-            "department": {
-              "displayName": "Department",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "displayName": {
-              "displayName": "Display Name",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "division": {
-              "displayName": "Division",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "firstName": {
-              "displayName": "First Name",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "id": {
-              "displayName": "Id",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "jobTitle": {
-              "displayName": "Job Title",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "lastName": {
-              "displayName": "Last Name",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "location": {
-              "displayName": "Location",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "mobilePhone": {
-              "displayName": "Mobile Phone",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "supervisor": {
-              "displayName": "Supervisor",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "workEmail": {
-              "displayName": "Work Email",
-              "valueType": "string",
-              "providerType": "email"
-            },
-            "workPhone": {
-              "displayName": "Work Phone",
-              "valueType": "string",
-              "providerType": "string"
-            }
-          }
-        },
         "holidays": {
           "displayName": "Holidays",
           "path": "/holidays",
@@ -1515,58 +1443,6 @@
                 {
                   "value": "manual",
                   "displayValue": "manual"
-                }
-              ]
-            }
-          }
-        },
-        "meta/users": {
-          "displayName": "Users",
-          "path": "/meta/users",
-          "responseKey": "",
-          "fields": {
-            "email": {
-              "displayName": "Email",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "employeeId": {
-              "displayName": "Employee Id",
-              "valueType": "int",
-              "providerType": "integer"
-            },
-            "firstName": {
-              "displayName": "First Name",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "id": {
-              "displayName": "Id",
-              "valueType": "int",
-              "providerType": "integer"
-            },
-            "lastLogin": {
-              "displayName": "Last Login",
-              "valueType": "string",
-              "providerType": "date-time"
-            },
-            "lastName": {
-              "displayName": "Last Name",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "status": {
-              "displayName": "Status",
-              "valueType": "singleSelect",
-              "providerType": "string",
-              "values": [
-                {
-                  "value": "enabled",
-                  "displayValue": "enabled"
-                },
-                {
-                  "value": "disabled",
-                  "displayValue": "disabled"
                 }
               ]
             }
@@ -2534,69 +2410,6 @@
               "displayName": "Required",
               "valueType": "boolean",
               "providerType": "boolean"
-            }
-          }
-        },
-        "webhooks": {
-          "displayName": "Webhookslists",
-          "path": "/webhooks",
-          "responseKey": "webhooks",
-          "fields": {
-            "created": {
-              "displayName": "created",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "id": {
-              "displayName": "id",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "lastSent": {
-              "displayName": "lastSent",
-              "valueType": "other"
-            },
-            "name": {
-              "displayName": "name",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "url": {
-              "displayName": "url",
-              "valueType": "string",
-              "providerType": "string"
-            }
-          }
-        },
-        "whos-out": {
-          "displayName": "Who's Out",
-          "path": "/whos-out",
-          "responseKey": "data",
-          "fields": {
-            "employeeId": {
-              "displayName": "employeeId",
-              "valueType": "int",
-              "providerType": "integer"
-            },
-            "end": {
-              "displayName": "end",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "id": {
-              "displayName": "id",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "start": {
-              "displayName": "start",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "timeOffTypeId": {
-              "displayName": "timeOffTypeId",
-              "valueType": "int",
-              "providerType": "integer"
             }
           }
         }

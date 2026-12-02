@@ -13,7 +13,6 @@ const (
 	objectCalendarEvents                 = "calendar-events"
 	objectCompensationPlanningCycles     = "compensation/planning_cycles"
 	objectEmployees                      = "employees"
-	objectEmployeesDirectory             = "employees/directory"
 	objectHolidays                       = "holidays"
 	objectHRISCustomFields               = "hris/custom-fields"
 	objectHRISCustomTables               = "hris/custom-tables"
@@ -22,7 +21,6 @@ const (
 	objectMetaLists                      = "meta/lists"
 	objectMetaTables                     = "meta/tables"
 	objectMetaTimeOffPolicies            = "meta/time_off/policies"
-	objectMetaUsers                      = "meta/users"
 	objectNewHirePackets                 = "new-hire-packets"
 	objectSchedulingSchedules            = "scheduling/schedules"
 	objectSchedulingShifts               = "scheduling/shifts"
@@ -35,8 +33,6 @@ const (
 	objectTimeTrackingShiftDifferentials = "time-tracking/shift-differentials"
 	objectTrainingCategory               = "training/category"
 	objectTrainingType                   = "training/type"
-	objectWebhooks                       = "webhooks"
-	objectWhosOut                        = "whos-out"
 )
 
 //nolint:gochecknoglobals
@@ -48,7 +44,6 @@ var supportedReadObjects = datautils.NewStringSet(
 	objectApplicantTrackingStatuses,
 	objectCalendarEvents,
 	objectEmployees,
-	objectEmployeesDirectory,
 	objectHRISCustomFields,
 	objectHRISCustomTables,
 	objectHRISOrgLocations,
@@ -56,12 +51,9 @@ var supportedReadObjects = datautils.NewStringSet(
 	objectMetaLists,
 	objectMetaTables,
 	objectMetaTimeOffPolicies,
-	objectMetaUsers,
 	objectNewHirePackets,
 	objectTimeOffRequests,
 	objectTimeTrackingProjects,
-	objectWebhooks,
-	objectWhosOut,
 	objectHolidays,
 	objectSchedulingSchedules,
 	objectSchedulingShifts,
@@ -85,7 +77,6 @@ var pageNumberReadObjects = datautils.NewStringSet(
 	objectNewHirePackets,
 	objectTimeOffRequests,
 	objectTimeTrackingProjects,
-	objectWhosOut,
 	objectHolidays,
 	objectSchedulingSchedules,
 	objectSchedulingShifts,
@@ -104,7 +95,6 @@ var pageSizeReadObjects = datautils.NewStringSet(
 	objectNewHirePackets,
 	objectTimeOffRequests,
 	objectTimeTrackingProjects,
-	objectWhosOut,
 	objectHolidays,
 	objectSchedulingSchedules,
 	objectSchedulingShifts,
