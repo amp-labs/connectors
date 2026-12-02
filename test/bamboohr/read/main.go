@@ -39,10 +39,7 @@ func main() {
 	}
 
 	for _, params := range tests {
-		if !testscenario.CheckRead(ctx, conn, params) {
-			slog.Error("Read failed", "object", params.ObjectName)
-
-			return
-		}
+		slog.Info("Read", "object", params.ObjectName)
+		testscenario.ReadThroughPages(ctx, conn, params)
 	}
 }
