@@ -1,0 +1,12 @@
+{
+  "next_cursor": null,
+  "items": [
+    {
+      "id": "cuuser_cl5m6n7o8p9q0r1s2t3u4v5w",
+      "first_name": "Alan",
+      "last_name": "Turing",
+      "email": "alan@example.com",
+      "status": "ACTIVE"
+    }
+  ]
+}
