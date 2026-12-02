@@ -136,7 +136,10 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 }
 
 func (c *Connector) buildReportRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
-	filters := c.reportFilters(params, objectCategoryReport[params.ObjectName])
+	filters, err := c.reportFilters(params, objectCategoryReport[params.ObjectName])
+	if err != nil {
+		return nil, err
+	}
 
 	// Fields is a set, so its order changes from call to call. Sorting only keeps the request body
 	// the same for the same fields; Auphan returns columns in the report's own order either way.
@@ -164,14 +167,7 @@ func (c *Connector) parseReadResponse(
 	}
 
 	if objectCategoryReport.Has(params.ObjectName) {
-		return common.ParseResult(
-			response,
-			extractReportRecords,
-			reportNextPage,
-			// Report records are totals grouped by dimensions, so they have no ID.
-			readhelper.MakeMarshaledDataFuncWithId(mergeReportRecord, readhelper.IdFieldQuery{}),
-			params.Fields,
-		)
+		return c.parseReportResponse(params, request, response)
 	}
 
 	list, ok := objectCategoryList[params.ObjectName]
@@ -186,6 +182,52 @@ func (c *Connector) parseReadResponse(
 		readhelper.MakeGetMarshaledDataWithId(list.idField),
 		params.Fields,
 	)
+}
+
+// parseReportResponse reads the records of one report call. It does not use common.ParseResult,
+// because that ends a read at the first empty page. A read without Since walks the history one
+// window per page, and the early windows (from 2000-01-01) are empty, but the windows after them
+// still have to be read.
+func (c *Connector) parseReportResponse(
+	params common.ReadParams,
+	request *http.Request,
+	response *common.JSONHTTPResponse,
+) (*common.ReadResult, error) {
+	body, ok := response.Body()
+	if !ok {
+		return nil, common.ErrEmptyJSONHTTPResponse
+	}
+
+	records, err := extractReportRecords(body)
+	if err != nil {
+		return nil, err
+	}
+
+	// Report records are totals grouped by dimensions, so they have no ID.
+	marshal := readhelper.MakeMarshaledDataFuncWithId(mergeReportRecord, readhelper.IdFieldQuery{})
+
+	rows, err := marshal(records, params.Fields.List())
+	if err != nil {
+		return nil, err
+	}
+
+	// An empty window still returns an empty list, not nil, like common.ParseResult does.
+	if rows == nil {
+		rows = []common.ReadResultRow{}
+	}
+
+	// The next page is the next window. It comes from params and the request, not from the response.
+	nextWindow, err := c.reportNextPage(params, request)
+	if err != nil {
+		return nil, err
+	}
+
+	return &common.ReadResult{
+		Rows:     int64(len(rows)),
+		Data:     rows,
+		NextPage: common.NextPageToken(nextWindow),
+		Done:     nextWindow == "",
+	}, nil
 }
 
 // newRequest builds a POST to {base}/{endpoint} with the {"store_id", "params"} body every call uses.
