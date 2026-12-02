@@ -31,6 +31,26 @@ func TestRead(t *testing.T) { // nolint:funlen,gocognit,cyclop
 			ExpectedErrs: []error{common.ErrMissingFields},
 		},
 		{
+			Name:  "Timeout sent as 422 is retryable",
+			Input: common.ReadParams{ObjectName: "sequences", Fields: connectors.Fields("id")},
+			Server: mockserver.Fixed{
+				Setup: mockserver.ContentJSON(),
+				Always: mockserver.ResponseString(http.StatusUnprocessableEntity,
+					`{"error":"Something's wrong with your API request. Connection timed out"}`),
+			}.Server(),
+			ExpectedErrs: []error{common.ErrRetryable},
+		},
+		{
+			Name:  "Other 422 is a caller error",
+			Input: common.ReadParams{ObjectName: "sequences", Fields: connectors.Fields("id")},
+			Server: mockserver.Fixed{
+				Setup: mockserver.ContentJSON(),
+				Always: mockserver.ResponseString(http.StatusUnprocessableEntity,
+					`{"error":"Invalid parameter"}`),
+			}.Server(),
+			ExpectedErrs: []error{common.ErrCaller},
+		},
+		{
 			Name:  "Zero records response",
 			Input: common.ReadParams{ObjectName: "opportunity_stages", Fields: connectors.Fields("assistant")},
 			Server: mockserver.Fixed{
