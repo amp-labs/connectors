@@ -47,10 +47,10 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ObjectMetadata, error) {
-	objectMetadata := common.ObjectMetadata{
-		FieldsMap:   make(map[string]string),
-		DisplayName: naming.CapitalizeFirstLetterEveryWord(objectName),
-	}
+	objectMetadata := common.NewObjectMetadata(
+		naming.CapitalizeFirstLetterEveryWord(objectName),
+		make(common.FieldsMetadata),
+	)
 
 	// All supported objects return a response following the `dataResponse` schema,
 	// with the exception of the `account` object.
@@ -62,8 +62,9 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 		}
 
 		for fld := range *record {
-			// TODO fix deprecated
-			objectMetadata.FieldsMap[fld] = fld // nolint:staticcheck
+			objectMetadata.AddFieldMetadata(fld, common.FieldMetadata{
+				DisplayName: fld,
+			})
 		}
 	default:
 		records, err := common.UnmarshalJSON[dataResponse](response)
@@ -76,12 +77,13 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 		}
 
 		for fld := range records.Data[0] {
-			// TODO fix deprecated
-			objectMetadata.FieldsMap[fld] = fld // nolint:staticcheck
+			objectMetadata.AddFieldMetadata(fld, common.FieldMetadata{
+				DisplayName: fld,
+			})
 		}
 	}
 
-	return &objectMetadata, nil
+	return objectMetadata, nil
 }
 
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
