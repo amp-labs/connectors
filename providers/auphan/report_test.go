@@ -158,6 +158,20 @@ func TestReadReportFilters(t *testing.T) { //nolint:funlen
 			Expected: done,
 		},
 		{
+			Name: "Invoices sends the default status Auphan does not apply by itself",
+			Input: common.ReadParams{
+				ObjectName: "invoices", Fields: connectors.Fields("total"), Since: marchMid, Until: marchMid,
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.Body(`{"store_id": 73921, "params": {"type": "invoices", "columns": ["total"],
+					"filters": {"selection": "close_date", "status": [2],
+					"date_from": "2000-03-15 00:00:00", "date_to": "2000-03-15 00:00:00"}}}`),
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
+			}.Server(),
+			Expected: done,
+		},
+		{
 			Name: "A report on dates gets date-only bounds",
 			Input: common.ReadParams{
 				ObjectName: "salerules", Fields: connectors.Fields("salerule_name"),
