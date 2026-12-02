@@ -2,7 +2,7 @@ package bamboohr
 
 import "github.com/amp-labs/connectors/internal/datautils"
 
-// Object names for read routing (match schemas.json keys).
+// Object names for read routing (match objectsMetadata keys).
 const (
 	objectAlertConfigurations            = "alert-configurations"
 	objectApplicantTrackingApplications  = "applicant_tracking/applications"
@@ -108,3 +108,26 @@ var pageSizeReadObjects = datautils.NewStringSet(
 var cursorReadObjects = datautils.NewStringSet(
 	objectEmployees,
 )
+
+// readRecordsArrayKeys maps object name to the JSON field holding list records.
+// Empty string means the root response is the record or a keyed object (see keyedObjectRead).
+//
+//nolint:gochecknoglobals
+var readRecordsArrayKeys = datautils.NewDefaultMap(map[string]string{
+	objectEmployees:                      "data",
+	objectTimeOffRequests:                "data",
+	objectHolidays:                       "data",
+	objectSchedulingSchedules:            "data",
+	objectSchedulingShifts:               "data",
+	objectTimeTrackingBreakPolicies:      "data",
+	objectTimeTrackingClockEntries:       "data",
+	objectTimeTrackingConfigurations:     "data",
+	objectTimeTrackingHourEntries:        "data",
+	objectTimeTrackingShiftDifferentials: "data",
+}, func(string) string {
+	return ""
+})
+
+func readRecordsArrayKey(objectName string) string {
+	return readRecordsArrayKeys.Get(objectName)
+}

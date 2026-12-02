@@ -10,7 +10,7 @@ import (
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/amp-labs/connectors/providers/bamboohr/internal/core"
-	"github.com/amp-labs/connectors/providers/bamboohr/internal/metadata"
+	"github.com/amp-labs/connectors/providers/bamboohr/metadata"
 	"github.com/spyzhov/ajson"
 )
 
@@ -59,7 +59,7 @@ func (c *Connector) buildReadURL(params common.ReadParams) (*urlbuilder.URL, err
 		return urlbuilder.New(params.NextPage.String())
 	}
 
-	path, err := metadata.Schemas.FindURLPath(c.ProviderContext.Module(), params.ObjectName)
+	path, err := metadata.Catalog.ReadPath(params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +117,7 @@ func nodeRecordsForRead(c *Connector, objectName string) common.NodeRecordsFunc 
 		return keyedObjectRecordNodes()
 	}
 
-	recordsKey := metadata.Schemas.LookupArrayFieldName(c.ProviderContext.Module(), objectName)
+	recordsKey := readRecordsArrayKey(objectName)
 
 	return func(node *ajson.Node) ([]*ajson.Node, error) {
 		return jsonquery.New(node).ArrayOptional(recordsKey)
