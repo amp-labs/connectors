@@ -18,8 +18,8 @@ var incrementalObjects = datautils.NewSet( //nolint:gochecknoglobals
 	// User scoped objects.
 	core.ObjectNameMeetings.All,
 	core.ObjectNameMeetings.Self,
-	core.ObjectNameMeetingsReport.All,
-	core.ObjectNameMeetingsReport.Self,
+	core.ObjectNameMeetingInstances.All,
+	core.ObjectNameMeetingInstances.Self,
 	core.ObjectNameRecordings.All,
 	core.ObjectNameRecordings.Self,
 )
@@ -34,8 +34,8 @@ var mandatoryDateObjects = datautils.NewSet( //nolint:gochecknoglobals
 	"upcoming_events_report",
 	"users_report",
 	// User scoped objects.
-	core.ObjectNameMeetingsReport.All,
-	core.ObjectNameMeetingsReport.Self,
+	core.ObjectNameMeetingInstances.All,
+	core.ObjectNameMeetingInstances.Self,
 	core.ObjectNameRecordings.All,
 	core.ObjectNameRecordings.Self,
 )
@@ -66,8 +66,8 @@ var objectNameToResponseField = map[string]string{ // nolint: gochecknoglobals
 	core.ObjectNameMeetingTemplates.Self: "templates",
 	core.ObjectNameMeetings.All:          "meetings",
 	core.ObjectNameMeetings.Self:         "meetings",
-	core.ObjectNameMeetingsReport.All:    "meetings",
-	core.ObjectNameMeetingsReport.Self:   "meetings",
+	core.ObjectNameMeetingInstances.All:  "meetings",
+	core.ObjectNameMeetingInstances.Self: "meetings",
 	core.ObjectNameRecordings.All:        "meetings",
 	core.ObjectNameRecordings.Self:       "meetings",
 	core.ObjectNameTsp.All:               "tsp_accounts",
@@ -85,6 +85,9 @@ var objectNameToReadResponseIdentifier = datautils.NewDefaultMap(map[string]stri
 	"phones":                    "phone_id",
 	"recordings_report":         "date",
 	"telephone_report":          "phone_number",
+	// User scoped objects.
+	core.ObjectNameMeetingInstances.All:  "uuid",
+	core.ObjectNameMeetingInstances.Self: "uuid",
 }, func(objectName string) string {
 	return "id"
 })

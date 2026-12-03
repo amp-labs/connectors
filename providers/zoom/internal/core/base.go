@@ -1,11 +1,8 @@
 package core
 
 import (
-	"context"
 	"net/url"
-	"time"
 
-	"github.com/amp-labs/amp-common/utils"
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/interpreter"
 	"github.com/amp-labs/connectors/common/urlbuilder"
@@ -17,30 +14,10 @@ import (
 )
 
 const (
-	MaxReadConcurrency = 1
-	DefaultPageSize    = "300"
+	DefaultPageSize = "300"
 
 	apiVersion = "v2"
 )
-
-// Wait inserts a 500 ms delay between Zoom requests.
-//
-// TODO: Implement proper Zoom rate limiting.
-//
-// Zoom's lowest available rate-limit tier is the Basic (free) plan, which
-// allows up to 2 requests per second. As a result, requests cannot currently
-// be parallelized: all requests must be executed sequentially and throttled
-// with a 500 ms delay between calls to avoid exceeding the rate limit.
-//
-// This helper is currently called from multiple places in the codebase to
-// insert that delay. Replace these scattered calls with a centralized,
-// provider-aware rate limiter that supports configurable concurrency and
-// delay per provider/plan.
-//
-// Until then, this 500 ms wait is a temporary safeguard against Zoom rate limiting.
-func Wait(ctx context.Context) error {
-	return utils.SleepCtx(ctx, 500*time.Millisecond) // nolint:mnd
-}
 
 type Base struct {
 	// Basic connector
@@ -95,15 +72,14 @@ func (b Base) GetWriteURL(objectName string) (*urlbuilder.URL, error) {
 }
 
 // GetMeetingParticipantUrl returns the URL for listing meeting participants.
-// https://developers.zoom.us/docs/api/meetings/#tag/meetings/get/past_meetings/%7BmeetingId%7D/participants
-func (b Base) GetMeetingParticipantUrl(meetingId string) (*urlbuilder.URL, error) {
-	return urlbuilder.New(b.ProviderInfo().BaseURL, apiVersion, "past_meetings", meetingId, "participants")
-}
+// Either meeting id or meeting instance id could be used but connector uses only the instance id,
+// which must be encoded.
+//
+// See https://developers.zoom.us/docs/api/meetings/#tag/meetings/get/past_meetings/%7BmeetingId%7D/participants
+func (b Base) GetMeetingParticipantUrl(meetingInstanceId string) (*urlbuilder.URL, error) {
+	encodedId := url.QueryEscape(meetingInstanceId)
 
-// GetMeetingInstancesUrl returns the URL for retrieving a list of meeting instances.
-// https://developers.zoom.us/docs/api/meetings/#tag/meetings/get/past_meetings/%7BmeetingId%7D/instances
-func (b Base) GetMeetingInstancesUrl(meetingId string) (*urlbuilder.URL, error) {
-	return urlbuilder.New(b.ProviderInfo().BaseURL, apiVersion, "past_meetings", meetingId, "instances")
+	return urlbuilder.New(b.ProviderInfo().BaseURL, apiVersion, "past_meetings", encodedId, "participants")
 }
 
 // GetMeetingTranscriptUrl returns the API URL for retrieving a meeting instance's transcript.
@@ -123,6 +99,12 @@ func (b Base) GetMeetingSummaryUrl(meetingInstanceId string) (*urlbuilder.URL, e
 	encodedId := url.QueryEscape(meetingInstanceId)
 
 	return urlbuilder.New(b.ProviderInfo().BaseURL, apiVersion, "meetings", encodedId, "meeting_summary")
+}
+
+// GetUserSelfUrl returns the API url for getting a user description of self.
+// https://developers.zoom.us/docs/api/users/#tag/users/get/users/%7BuserId%7D
+func (b Base) GetUserSelfUrl() (*urlbuilder.URL, error) {
+	return urlbuilder.New(b.ProviderInfo().BaseURL, apiVersion, "users", "me")
 }
 
 var objectNameToWritePath = datautils.NewDefaultMap(map[string]string{ // nolint: gochecknoglobals
