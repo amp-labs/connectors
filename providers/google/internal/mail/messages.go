@@ -176,7 +176,7 @@ func (a *Adapter) fetchMessageRecord(ctx context.Context, messageId string) (*Me
 		return nil, err
 	}
 
-	resp, err := a.JSONHTTPClient().Get(ctx, url.String())
+	resp, err := a.getMessage(ctx, url.String())
 	if err != nil {
 		if httpErr, ok := errors.AsType[*common.HTTPError](err); ok && httpErr.Status == http.StatusNotFound {
 			return nil, fmt.Errorf("%w (id %s)", errMessageNotFound, messageId)
