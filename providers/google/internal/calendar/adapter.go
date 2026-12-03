@@ -27,6 +27,8 @@ type Adapter struct {
 }
 
 func NewAdapter(params common.ConnectorParams) (*Adapter, error) {
+	params.AuthenticatedClient = shared.RetryFailedPrecondition(params.AuthenticatedClient)
+
 	return components.Initialize(providers.Google, params, constructor)
 }
 
