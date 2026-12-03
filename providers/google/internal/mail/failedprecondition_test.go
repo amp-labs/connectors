@@ -7,16 +7,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amp-labs/amp-common/retry"
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testutils"
 )
 
-func init() { //nolint:gochecknoinits
-	failedPreconditionRetryDelay = time.Millisecond
+func init() {
+	getMessageBackoff = retry.ExpBackoff{Base: time.Millisecond, Max: time.Millisecond, Factor: 1}
 }
 
-func TestFetchMessageRetriesFailedPrecondition(t *testing.T) { //nolint:funlen
+func TestGetMessageRetriesFailedPrecondition(t *testing.T) { //nolint:funlen
 	t.Parallel()
 
 	responseMessageOK1 := testutils.DataFromFile(t, "records-by-ids/message-ok-1.json")
@@ -45,17 +46,17 @@ func TestFetchMessageRetriesFailedPrecondition(t *testing.T) { //nolint:funlen
 		},
 		{
 			name:          "failedPrecondition on every retry but the last, then the message loads",
-			failures:      failedPreconditionRetries,
+			failures:      getMessageAttempts - 1,
 			errorBody:     errorFailedPrecondition,
-			expectCalls:   failedPreconditionRetries + 1,
+			expectCalls:   getMessageAttempts,
 			expectRowIds:  []string{idOK1},
 			expectNoError: true,
 		},
 		{
 			name:        "failedPrecondition on every retry fails the message",
-			failures:    failedPreconditionRetries + 1,
+			failures:    getMessageAttempts,
 			errorBody:   errorFailedPrecondition,
-			expectCalls: failedPreconditionRetries + 1,
+			expectCalls: getMessageAttempts,
 			expectErr:   common.ErrCaller,
 		},
 		{
