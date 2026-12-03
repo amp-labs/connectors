@@ -31,8 +31,8 @@ github.com/OneOfOne/xxhash v1.2.8/go.mod h1:eZbhyaAYD41SGSSsnmcpxVoRiQ/MPUTjUdII
 github.com/PuerkitoBio/goquery v1.14.0 h1:kfHPaR71dOh6TD4SS4g2bjN1MTYx8nUdLzb1xcJbiTU=
 github.com/PuerkitoBio/goquery v1.14.0/go.mod h1:XUxFiysSccNd2XFo0qKyhEzGlshiP21eN+7JgWvXWQc=
 github.com/RaveNoX/go-jsoncommentstrip v1.0.0/go.mod h1:78ihd09MekBnJnxpICcwzCMzGrKSKYe4AqU6PDYYpjk=
-github.com/amp-labs/amp-common v0.0.0-20261127085628-e7663b9cf8e3 h1:AmlWqAZaOfOGAVKdvZR01GqQoknQj8kNeIZenjh3kZM=
-github.com/amp-labs/amp-common v0.0.0-20261127085628-e7663b9cf8e3/go.mod h1:Rn90wNH4Yjhm8Ls6523uV22crS2WWwGL8ZDzBlxTQIE=
+github.com/amp-labs/amp-common v0.0.0-20261203202215-ef3eaa0939c9 h1:rXpEFa0HH7ycaxY8hTF675mtXvIyL9+j+kQ7NbKXUMU=
+github.com/amp-labs/amp-common v0.0.0-20261203202215-ef3eaa0939c9/go.mod h1:Rn90wNH4Yjhm8Ls6523uV22crS2WWwGL8ZDzBlxTQIE=
 github.com/andybalholm/brotli v1.3.0 h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd6qY=
 github.com/andybalholm/brotli v1.3.0/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/andybalholm/cascadia v1.3.5 h1:RLjq12WJy58dN6eCIQrz0bAGZkztHWsEPFxP53Y7Ms8=
