@@ -177,6 +177,11 @@ func (a *Adapter) fetchMessageRecord(ctx context.Context, messageId string) (*Me
 	}
 
 	resp, err := a.JSONHTTPClient().Get(ctx, url.String())
+	// Gmail sometimes returns 400 failedPrecondition for a message that loads fine on another try.
+	if isFailedPrecondition(err) {
+		resp, err = a.retryFailedPrecondition(ctx, url.String(), messageId, err)
+	}
+
 	if err != nil {
 		if httpErr, ok := errors.AsType[*common.HTTPError](err); ok && httpErr.Status == http.StatusNotFound {
 			return nil, fmt.Errorf("%w (id %s)", errMessageNotFound, messageId)
