@@ -25,7 +25,7 @@ func init() {
 	failedPreconditionBackoff = retry.ExpBackoff{Base: time.Millisecond, Max: time.Millisecond, Factor: 1}
 }
 
-func TestRetryFailedPrecondition(t *testing.T) { //nolint:funlen
+func TestFailedPreconditionRetryClient(t *testing.T) { //nolint:funlen
 	t.Parallel()
 
 	tests := []struct {
@@ -106,7 +106,7 @@ func TestRetryFailedPrecondition(t *testing.T) { //nolint:funlen
 			}))
 			t.Cleanup(srv.Close)
 
-			client := RetryFailedPrecondition(srv.Client())
+			client := NewFailedPreconditionRetryClient(srv.Client())
 
 			req, err := http.NewRequestWithContext(t.Context(), tt.method, srv.URL, nil)
 			if err != nil {

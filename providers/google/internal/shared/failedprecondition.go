@@ -34,11 +34,12 @@ var failedPreconditionBackoff = retry.ExpBackoff{ //nolint:gochecknoglobals
 // sends the request again.
 var errFailedPreconditionResponse = errors.New("google: 400 failedPrecondition")
 
-// RetryFailedPrecondition wraps client so that a GET that Google answers with 400 failedPrecondition is
-// sent again, up to 3 more times. Google sometimes returns it for a request that succeeds on another
-// try (ENG-4518). After the last retry the 400 response is returned as is, so the caller's usual error
-// handling applies. Other methods are sent once, because a write may not be safe to repeat.
-func RetryFailedPrecondition(client common.AuthenticatedHTTPClient) common.AuthenticatedHTTPClient {
+// NewFailedPreconditionRetryClient wraps client so that a GET that Google answers with 400
+// failedPrecondition is sent again, up to 3 more times. Google sometimes returns it for a request that
+// succeeds on another try (ENG-4518). After the last retry the 400 response is returned as is, so the
+// caller's usual error handling applies. Other methods are sent once, because a write may not be safe
+// to repeat.
+func NewFailedPreconditionRetryClient(client common.AuthenticatedHTTPClient) common.AuthenticatedHTTPClient {
 	if client == nil {
 		return nil
 	}
@@ -114,17 +115,22 @@ func isFailedPreconditionResponse(resp *http.Response) (bool, error) {
 
 	resp.Body = io.NopCloser(bytes.NewReader(body))
 
+	return hasFailedPreconditionReason(body), nil
+}
+
+// hasFailedPreconditionReason reports whether body is a Google error with reason failedPrecondition.
+func hasFailedPreconditionReason(body []byte) bool {
 	var parsed googleErrorBody
 
 	if json.Unmarshal(body, &parsed) != nil {
-		return false, nil
+		return false
 	}
 
 	for _, e := range parsed.Error.Errors {
 		if e.Reason == "failedPrecondition" {
-			return true, nil
+			return true
 		}
 	}
 
-	return false, nil
+	return false
 }
