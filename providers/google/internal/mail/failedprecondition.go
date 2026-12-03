@@ -9,6 +9,7 @@ import (
 
 	"github.com/amp-labs/amp-common/retry"
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/common/logging"
 )
 
 const (
@@ -20,7 +21,7 @@ const (
 	getMessageBackoffFactor = 2
 )
 
-// getMessageBackoff spaces getMessage's retries: up to 1s, 2s and 4s, with full jitter. Tests shorten it.
+// getMessageBackoff spaces getMessage's retries: 1s, 2s and 4s. Tests shorten it.
 var getMessageBackoff = retry.ExpBackoff{ //nolint:gochecknoglobals
 	Base:   getMessageBaseDelay,
 	Max:    getMessageMaxDelay,
@@ -32,12 +33,27 @@ var getMessageBackoff = retry.ExpBackoff{ //nolint:gochecknoglobals
 func (a *Adapter) getMessage(ctx context.Context, url string) (*common.JSONHTTPResponse, error) {
 	return retry.DoValue(ctx, func(ctx context.Context) (*common.JSONHTTPResponse, error) {
 		resp, err := a.JSONHTTPClient().Get(ctx, url)
+
+		// Logs every retry and whether it succeeded, so prod shows how long a failedPrecondition lasts.
+		if attempt := retry.Attempt(ctx); attempt > 0 {
+			logging.Logger(ctx).Warn("gmail: retried messages.get after failedPrecondition",
+				"url", url,
+				"retry", attempt,
+				"stillFailedPrecondition", isFailedPrecondition(err),
+				"error", err,
+			)
+		}
+
 		if err != nil && !isFailedPrecondition(err) {
 			return nil, retry.Abort(err)
 		}
 
 		return resp, err
-	}, retry.WithAttempts(getMessageAttempts), retry.WithBackoff(getMessageBackoff))
+	},
+		retry.WithAttempts(getMessageAttempts),
+		retry.WithBackoff(getMessageBackoff),
+		retry.WithJitter(retry.WithoutJitter),
+	)
 }
 
 // isFailedPrecondition reports whether err is a Gmail 400 with reason failedPrecondition.
