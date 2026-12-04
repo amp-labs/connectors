@@ -51,10 +51,10 @@ func (c *Connector) parseMetadataResponse(
 ) (*common.ObjectMetadata, error) {
 	path := objectName
 
-	objectMetadata := common.ObjectMetadata{
-		FieldsMap:   make(map[string]string),
-		DisplayName: naming.CapitalizeFirstLetterEveryWord(objectName),
-	}
+	objectMetadata := common.NewObjectMetadata(
+		naming.CapitalizeFirstLetterEveryWord(objectName),
+		make(common.FieldsMetadata),
+	)
 
 	data, err := common.UnmarshalJSON[map[string]any](response)
 	if err != nil {
@@ -83,11 +83,12 @@ func (c *Connector) parseMetadataResponse(
 	}
 
 	for fld := range firstRecord {
-		// TODO fix deprecated
-		objectMetadata.FieldsMap[fld] = fld // nolint:staticcheck
+		objectMetadata.AddFieldMetadata(fld, common.FieldMetadata{
+			DisplayName: fld,
+		})
 	}
 
-	return &objectMetadata, nil
+	return objectMetadata, nil
 }
 
 func (c *Connector) constructReadURL(params common.ReadParams) (*urlbuilder.URL, error) {
