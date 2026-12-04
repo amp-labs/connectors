@@ -35,13 +35,13 @@ func (o UserScopedObject) Equals(objectName string) bool {
 
 // nolint:gochecknoglobals
 var (
-	ObjectNameMeetingTemplates = UserScopedObject{Self: "meeting_templates", All: "account_meeting_templates"}
-	ObjectNameMeetings         = UserScopedObject{Self: "meetings", All: "account_meetings"}
-	ObjectNameMeetingsReport   = UserScopedObject{Self: "meetings_report", All: "account_meetings_report"}
-	ObjectNameRecordings       = UserScopedObject{Self: "recordings", All: "account_recordings"}
-	ObjectNameTsp              = UserScopedObject{Self: "tsp", All: "account_tsp"}
-	ObjectNameUpcomingMeetings = UserScopedObject{Self: "upcoming_meetings", All: "account_upcoming_meetings"}
-	ObjectNameWebinars         = UserScopedObject{Self: "webinars", All: "account_webinars"}
+	ObjectNameMeetingTemplates = UserScopedObject{Self: "meeting_templates", All: "AMPERSAND-all_meeting_templates"}
+	ObjectNameMeetings         = UserScopedObject{Self: "meetings", All: "AMPERSAND-all_meetings"}
+	ObjectNameMeetingInstances = UserScopedObject{Self: "meeting_instances", All: "AMPERSAND-all_meeting_instances"}
+	ObjectNameRecordings       = UserScopedObject{Self: "recordings", All: "AMPERSAND-all_recordings"}
+	ObjectNameTsp              = UserScopedObject{Self: "tsp", All: "AMPERSAND-all_tsp"}
+	ObjectNameUpcomingMeetings = UserScopedObject{Self: "upcoming_meetings", All: "AMPERSAND-all_upcoming_meetings"}
+	ObjectNameWebinars         = UserScopedObject{Self: "webinars", All: "AMPERSAND-all_webinars"}
 
 	// ObjectCategoryAllUsers contains connector-defined object categories
 	// that aggregate records across all users in a Zoom account.
@@ -50,7 +50,7 @@ var (
 	ObjectCategoryAllUsers = datautils.NewSetFromList([]string{
 		ObjectNameMeetingTemplates.All,
 		ObjectNameMeetings.All,
-		ObjectNameMeetingsReport.All,
+		ObjectNameMeetingInstances.All,
 		ObjectNameRecordings.All,
 		ObjectNameTsp.All,
 		ObjectNameUpcomingMeetings.All,

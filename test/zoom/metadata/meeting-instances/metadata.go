@@ -19,7 +19,7 @@ func main() {
 
 	conn := connTest.GetZoomConnector(ctx)
 
-	metadata, err := conn.ListObjectMetadata(ctx, []string{"meetings"})
+	metadata, err := conn.ListObjectMetadata(ctx, []string{"meeting_instances"})
 	if err != nil {
 		utils.Fail("error listing metadata", "error", err)
 	}
