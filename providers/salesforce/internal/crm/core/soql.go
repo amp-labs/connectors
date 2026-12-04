@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 )
 
@@ -16,6 +17,8 @@ const (
 	// See `Limiting Result Rows` section on this webpage:
 	// https://developer.salesforce.com/docs/atlas.en-us.soql_sosl.meta/soql_sosl/sforce_api_calls_soql_select_fields.htm
 	identifiersLimitStr = "200"
+
+	SoqlSelectAllFields = "*"
 )
 
 // SOQLBuilder builder of Salesforce Object Query Language.
@@ -24,24 +27,46 @@ const (
 // Check the "SOQL and SOSL Reference" book:
 // https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_soql_sosl.pdf
 type SOQLBuilder struct {
-	fields  string
+	fields     []string
+	subqueries []string
+	selectAll  bool
+	isCount    bool
+
 	from    string
 	where   []string
 	orderBy string
-	limit   string
+
+	limit string
 }
 
+// SelectFields sets the direct fields to select from the queried object,
+// replacing any previously selected fields.
+// When the query is rendered, "*" selects FIELDS(ALL) instead of explicit direct fields.
+// Child-relationship subqueries are set via SelectSubqueries.
 func (s *SOQLBuilder) SelectFields(fields []string) *SOQLBuilder {
-	if slices.Contains(fields, "*") {
-		s.fields = "FIELDS(ALL)"
-		// if all fields are to be returned then we must limit to avoid error.
-		// Error example: `The SOQL FIELDS function must have a LIMIT of at most 200`
-		s.limit = identifiersLimitStr
+	s.fields = fields
 
-		return s
+	return s
+}
+
+// SelectSubqueries sets the child-relationship subqueries to include in the
+// SELECT clause, replacing any previously selected subqueries.
+func (s *SOQLBuilder) SelectSubqueries(queries []string) *SOQLBuilder {
+	s.subqueries = queries
+
+	return s
+}
+
+// AddCaseInsensitiveFields adds a direct field unless a case-insensitive match
+// already exists in the selected fields.
+// Use it to include connector-required fields, such as ID, without duplicating
+// fields already selected by the caller in SelectFields.
+func (s *SOQLBuilder) AddCaseInsensitiveFields(fields ...string) *SOQLBuilder {
+	for _, field := range fields {
+		if !containsField(s.fields, field) {
+			s.fields = append(s.fields, field)
+		}
 	}
-
-	s.fields = strings.Join(fields, ",")
 
 	return s
 }
@@ -96,13 +121,23 @@ func (s *SOQLBuilder) WithIDs(identifiers []string) *SOQLBuilder {
 
 // SelectCount sets the query to use COUNT() instead of field selection.
 func (s *SOQLBuilder) SelectCount() *SOQLBuilder {
-	s.fields = "COUNT()"
+	s.isCount = true
 
 	return s
 }
 
 func (s *SOQLBuilder) String() string {
-	query := fmt.Sprintf("SELECT %s FROM %s", s.fields, s.from)
+	query := fmt.Sprintf(
+		"SELECT %s FROM %s",
+		s.selectClause(),
+		s.from,
+	)
+
+	if s.selectAll {
+		// If all fields are to be returned then we must limit to avoid error.
+		// Error example: `The SOQL FIELDS function must have a LIMIT of at most 200`
+		s.limit = identifiersLimitStr
+	}
 
 	if len(s.where) != 0 {
 		query += " WHERE " + strings.Join(s.where, " AND ")
@@ -147,6 +182,40 @@ func BuildSOQLEqCondition(fieldName string, value any) string {
 	default:
 		return fmt.Sprintf("%s = %v", fieldName, v)
 	}
+}
+
+func (s *SOQLBuilder) selectClause() string {
+	if s.isCount {
+		return "COUNT()"
+	}
+
+	set := datautils.NewOrderedSet[string]()
+	if slices.Contains(s.fields, SoqlSelectAllFields) {
+		set.AddOne("FIELDS(ALL)")
+
+		s.selectAll = true
+	} else {
+		set.Add(s.fields)
+	}
+
+	for _, query := range s.subqueries {
+		set.AddOne("(" + query + ")")
+	}
+
+	return strings.Join(set.List(), ",")
+}
+
+// containsField checks if a field exists in the fields list (case-insensitive).
+// e.g. containsField(["Id", "Name", "AccountId"], "accountid") -> true.
+func containsField(fields []string, fieldName string) bool {
+	fieldLower := strings.ToLower(fieldName)
+	for _, field := range fields {
+		if strings.ToLower(field) == fieldLower {
+			return true
+		}
+	}
+
+	return false
 }
 
 // CheckQueryParamSoql is a mock condition used by the Salesforce tests.

@@ -16,6 +16,8 @@ import (
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 )
 
+const SoqlSelectAllFields = core.SoqlSelectAllFields
+
 // CheckQueryParamSoql is used by unit tests.
 func CheckQueryParamSoql(template string, expectedFields ...string) mockcond.CustomCondition {
 	return core.CheckQueryParamSoql(template, expectedFields...)
