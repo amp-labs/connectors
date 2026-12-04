@@ -2,29 +2,37 @@ package bamboohr
 
 import "github.com/amp-labs/connectors/internal/datautils"
 
-// Object names for read routing (match schemas.json keys).
+// Object names for read routing (match objectsMetadata keys).
 const (
-	objectApplicantTrackingApplications = "applicant_tracking_applications"
-	objectApplicantTrackingHiringLeads  = "applicant_tracking_hiring_leads"
-	objectApplicantTrackingJobs         = "applicant_tracking_jobs"
-	objectApplicantTrackingLocations    = "applicant_tracking_locations"
-	objectApplicantTrackingStatuses     = "applicant_tracking_statuses"
-	objectCalendarEvents                = "calendar_events"
-	objectEmployees                     = "employees"
-	objectEmployeesDirectory            = "employees_directory"
-	objectHRISCustomFields              = "hris_custom_fields"
-	objectHRISCustomTables              = "hris_custom_tables"
-	objectHRISOrgLocations              = "hris_org_locations"
-	objectMetaFields                    = "meta_fields"
-	objectMetaLists                     = "meta_lists"
-	objectMetaTables                    = "meta_tables"
-	objectMetaTimeOffPolicies           = "meta_time_off_policies"
-	objectMetaUsers                     = "meta_users"
-	objectNewHirePackets                = "new_hire_packets"
-	objectTimeOffRequests               = "time_off_requests"
-	objectTimeTrackingProjects          = "time_tracking_projects"
-	objectWebhooks                      = "webhooks"
-	objectWhosOut                       = "whos_out"
+	objectAlertConfigurations            = "alert-configurations"
+	objectApplicantTrackingApplications  = "applicant_tracking/applications"
+	objectApplicantTrackingHiringLeads   = "applicant_tracking/hiring_leads"
+	objectApplicantTrackingJobs          = "applicant_tracking/jobs"
+	objectApplicantTrackingLocations     = "applicant_tracking/locations"
+	objectApplicantTrackingStatuses      = "applicant_tracking/statuses"
+	objectCalendarEvents                 = "calendar-events"
+	objectCompensationPlanningCycles     = "compensation/planning_cycles"
+	objectEmployees                      = "employees"
+	objectHolidays                       = "holidays"
+	objectHRISCustomFields               = "hris/custom-fields"
+	objectHRISCustomTables               = "hris/custom-tables"
+	objectHRISOrgLocations               = "hris/org/locations"
+	objectMetaFields                     = "meta/fields"
+	objectMetaLists                      = "meta/lists"
+	objectMetaTables                     = "meta/tables"
+	objectMetaTimeOffPolicies            = "meta/time_off/policies"
+	objectNewHirePackets                 = "new-hire-packets"
+	objectSchedulingSchedules            = "scheduling/schedules"
+	objectSchedulingShifts               = "scheduling/shifts"
+	objectTimeOffRequests                = "time-off/requests"
+	objectTimeTrackingBreakPolicies      = "time-tracking/break-policies"
+	objectTimeTrackingClockEntries       = "time-tracking/clock-entries"
+	objectTimeTrackingConfigurations     = "time-tracking/configurations"
+	objectTimeTrackingHourEntries        = "time-tracking/hour-entries"
+	objectTimeTrackingProjects           = "time-tracking/projects"
+	objectTimeTrackingShiftDifferentials = "time-tracking/shift-differentials"
+	objectTrainingCategory               = "training/category"
+	objectTrainingType                   = "training/type"
 )
 
 //nolint:gochecknoglobals
@@ -36,7 +44,6 @@ var supportedReadObjects = datautils.NewStringSet(
 	objectApplicantTrackingStatuses,
 	objectCalendarEvents,
 	objectEmployees,
-	objectEmployeesDirectory,
 	objectHRISCustomFields,
 	objectHRISCustomTables,
 	objectHRISOrgLocations,
@@ -44,12 +51,20 @@ var supportedReadObjects = datautils.NewStringSet(
 	objectMetaLists,
 	objectMetaTables,
 	objectMetaTimeOffPolicies,
-	objectMetaUsers,
 	objectNewHirePackets,
 	objectTimeOffRequests,
 	objectTimeTrackingProjects,
-	objectWebhooks,
-	objectWhosOut,
+	objectHolidays,
+	objectSchedulingSchedules,
+	objectSchedulingShifts,
+	objectTimeTrackingBreakPolicies,
+	objectTimeTrackingClockEntries,
+	objectTimeTrackingConfigurations,
+	objectTimeTrackingHourEntries,
+	objectTimeTrackingShiftDifferentials,
+	objectTrainingCategory,
+	objectTrainingType,
+	objectAlertConfigurations,
 )
 
 //nolint:gochecknoglobals
@@ -62,7 +77,13 @@ var pageNumberReadObjects = datautils.NewStringSet(
 	objectNewHirePackets,
 	objectTimeOffRequests,
 	objectTimeTrackingProjects,
-	objectWhosOut,
+	objectHolidays,
+	objectSchedulingSchedules,
+	objectSchedulingShifts,
+	objectTimeTrackingClockEntries,
+	objectTimeTrackingConfigurations,
+	objectTimeTrackingHourEntries,
+	objectTimeTrackingShiftDifferentials,
 )
 
 //nolint:gochecknoglobals
@@ -74,10 +95,39 @@ var pageSizeReadObjects = datautils.NewStringSet(
 	objectNewHirePackets,
 	objectTimeOffRequests,
 	objectTimeTrackingProjects,
-	objectWhosOut,
+	objectHolidays,
+	objectSchedulingSchedules,
+	objectSchedulingShifts,
+	objectTimeTrackingClockEntries,
+	objectTimeTrackingConfigurations,
+	objectTimeTrackingHourEntries,
+	objectTimeTrackingShiftDifferentials,
 )
 
 //nolint:gochecknoglobals
 var cursorReadObjects = datautils.NewStringSet(
 	objectEmployees,
 )
+
+// readRecordsArrayKeys maps object name to the JSON field holding list records.
+// Empty string means the root response is the record or a keyed object (see keyedObjectRead).
+//
+//nolint:gochecknoglobals
+var readRecordsArrayKeys = datautils.NewDefaultMap(map[string]string{
+	objectEmployees:                      "data",
+	objectTimeOffRequests:                "data",
+	objectHolidays:                       "data",
+	objectSchedulingSchedules:            "data",
+	objectSchedulingShifts:               "data",
+	objectTimeTrackingBreakPolicies:      "data",
+	objectTimeTrackingClockEntries:       "data",
+	objectTimeTrackingConfigurations:     "data",
+	objectTimeTrackingHourEntries:        "data",
+	objectTimeTrackingShiftDifferentials: "data",
+}, func(string) string {
+	return ""
+})
+
+func readRecordsArrayKey(objectName string) string {
+	return readRecordsArrayKeys.Get(objectName)
+}
