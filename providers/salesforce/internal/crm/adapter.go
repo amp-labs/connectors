@@ -13,7 +13,13 @@ import (
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/metadata"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/search"
+	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 )
+
+// CheckQueryParamSoql is used by unit tests.
+func CheckQueryParamSoql(template string, expectedFields ...string) mockcond.CustomCondition {
+	return core.CheckQueryParamSoql(template, expectedFields...)
+}
 
 // Adapter handles CRUD operations (at the moment: delete only) against Salesforce's REST API.
 // It abstracts API endpoint construction, versioning, and JSON response processing
