@@ -2,14 +2,14 @@ package zoom
 
 import (
 	"context"
-	"fmt"
-	"net/http"
+	"errors"
 	"time"
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
+	"github.com/amp-labs/connectors/internal/parallelfetch"
 	"github.com/amp-labs/connectors/providers/zoom/internal/associations"
 	"github.com/amp-labs/connectors/providers/zoom/internal/core"
 )
@@ -67,22 +67,11 @@ func (c *Connector) readRecords(ctx context.Context,
 	url *urlbuilder.URL,
 	associatedObjects []string,
 ) (*common.ReadResult, error) {
-	// The page is saved with the read's responses, so a retry fetches the same meetings' associations.
-	rsp, err := c.Base.GetWithCheckpoint(ctx, url.String())
+	rsp, err := c.Base.JSONHTTPClient().Get(ctx, url.String())
 	if err != nil {
 		return nil, err
 	}
 
-	return c.parseRecords(ctx, rsp, objectName, selectedFields, url, associatedObjects)
-}
-
-func (c *Connector) parseRecords(ctx context.Context,
-	rsp *common.JSONHTTPResponse,
-	objectName string,
-	selectedFields datautils.StringSet,
-	url *urlbuilder.URL,
-	associatedObjects []string,
-) (*common.ReadResult, error) {
 	responseFieldName := objectNameToResponseField[objectName]
 	identifier := objectNameToReadResponseIdentifier.Get(objectName)
 
@@ -106,9 +95,10 @@ func (c *Connector) readForUsers(
 		return nil, err
 	}
 
-	urls := make([]*urlbuilder.URL, len(userIds))
-
+	// Parallelized read across all users.
+	tasks := make([]parallelfetch.Task[string, common.ReadResult], len(userIds))
 	for index, userId := range userIds {
+		// Each task reads records for a specific user.
 		url, err := c.GetReadUrlForUser(params.ObjectName, userId)
 		if err != nil {
 			return nil, err
@@ -117,67 +107,59 @@ func (c *Connector) readForUsers(
 		url.WithQueryParam("page_size", core.DefaultPageSize)
 		addTimeFilterParams(params, url)
 
-		urls[index] = url
+		tasks[index] = func(ctx context.Context) (taskID string, data *common.ReadResult, err error) {
+			if err := core.Wait(ctx); err != nil {
+				return userId, nil, err
+			}
+
+			result, err := c.readRecords(ctx, params.ObjectName, params.Fields, url, params.AssociatedObjects)
+
+			return userId, result, err
+		}
 	}
 
-	return c.readUsersPages(ctx, params, userIds, urls)
+	return executeReadTasksUsers(ctx, tasks)
 }
 
 func (c *Connector) readNextPageForUsers(ctx context.Context,
 	params common.ReadParams,
 	aggregateToken readhelper.AggregateNextPage[string],
 ) (*common.ReadResult, error) {
-	userIds := make([]string, len(aggregateToken))
-	urls := make([]*urlbuilder.URL, len(aggregateToken))
-
+	tasks := make([]parallelfetch.Task[string, common.ReadResult], len(aggregateToken))
 	for index, token := range aggregateToken {
-		url, err := urlbuilder.New(token.Value.String())
+		userId := token.Context
+		nextPageToken := token.Value.String()
+
+		url, err := urlbuilder.New(nextPageToken)
 		if err != nil {
 			return nil, err
 		}
 
-		userIds[index] = token.Context
-		urls[index] = url
+		// Create parallel task for this account's next page
+		tasks[index] = func(ctx context.Context) (taskID string, data *common.ReadResult, err error) {
+			if err := core.Wait(ctx); err != nil {
+				return userId, nil, err
+			}
+
+			result, err := c.readRecords(ctx, params.ObjectName, params.Fields, url, params.AssociatedObjects)
+
+			return userId, result, err
+		}
 	}
 
-	return c.readUsersPages(ctx, params, userIds, urls)
+	return executeReadTasksUsers(ctx, tasks)
 }
 
-// readUsersPages reads one page for every user as a request batch, and aggregates the pages into
-// one result whose next page token holds every user's next page.
-func (c *Connector) readUsersPages(ctx context.Context,
-	params common.ReadParams,
-	userIds []string,
-	urls []*urlbuilder.URL,
+func executeReadTasksUsers(ctx context.Context,
+	tasks []parallelfetch.Task[string, common.ReadResult],
 ) (*common.ReadResult, error) {
-	requests := make([]common.BatchRequest, len(urls))
-	for index, url := range urls {
-		requests[index] = common.BatchRequest{Method: http.MethodGet, URL: url.String()}
-	}
-
-	responses, err := c.JSONHTTPClient().DoBatch(ctx, requests)
-	if err != nil {
-		return nil, err
-	}
-
-	results := make(map[string]common.ReadResult, len(userIds))
-
-	for index, rsp := range responses {
-		if rsp.Err != nil {
-			return nil, fmt.Errorf("reading %s for user %s: %w", params.ObjectName, userIds[index], rsp.Err)
-		}
-
-		result, err := c.parseRecords(ctx, rsp.Response, params.ObjectName, params.Fields, urls[index],
-			params.AssociatedObjects)
-		if err != nil {
-			return nil, err
-		}
-
-		results[userIds[index]] = *result
+	result := parallelfetch.Execute(ctx, tasks, core.MaxReadConcurrency)
+	if len(result.Errors) != 0 {
+		return nil, errors.Join(result.Errors.Values()...)
 	}
 
 	return readhelper.AggregateReadResults(
-		results,
+		result.Records,
 		func(userId string) string {
 			// User ID uniquely identifies the source for next-page token resolution.
 			// The context for this NextPageToken is represented solely by userId.
@@ -190,8 +172,6 @@ func (c *Connector) readUsersPages(ctx context.Context,
 	)
 }
 
-// listAllUsers pages through the account's users. Each page is saved with the read's responses, so
-// a read that is tried again sends the same per-user requests and reuses their saved responses.
 func (c *Connector) listAllUsers(ctx context.Context) ([]string, error) {
 	url, err := c.GetReadURL(core.ObjectNameUser)
 	if err != nil {
@@ -203,7 +183,7 @@ func (c *Connector) listAllUsers(ctx context.Context) ([]string, error) {
 	userIds := make([]string, 0)
 
 	for {
-		res, err := c.GetWithCheckpoint(ctx, url.String())
+		res, err := c.JSONHTTPClient().Get(ctx, url.String())
 		if err != nil {
 			return nil, err
 		}

@@ -48,11 +48,11 @@ func meetingAssociations(ctx context.Context,
 ) (map[readhelper.RowID][]common.Association, error) {
 	switch toObject {
 	case MeetingParticipants:
-		return meetingAssociationsToObject(ctx, base, ids, meetingParticipants)
+		return meetingAssociationsToObject(ctx, base, ids, fetchMeetingParticipants)
 	case MeetingTranscripts:
-		return meetingAssociationsToObject(ctx, base, ids, meetingTranscript)
+		return meetingAssociationsToObject(ctx, base, ids, fetchMeetingTranscript)
 	case MeetingSummaries:
-		return meetingAssociationsToObject(ctx, base, ids, meetingSummary)
+		return meetingAssociationsToObject(ctx, base, ids, fetchMeetingSummary)
 	default:
 		return nil, readhelper.ErrAssociationsUnsupported
 	}
