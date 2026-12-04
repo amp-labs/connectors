@@ -97,6 +97,11 @@ func init() {
 					Read:      true,
 					Subscribe: false,
 					Write:     true,
+					Search: SearchSupport{
+						Operators: SearchOperators{
+							Equals: true,
+						},
+					},
 				},
 			},
 			ModuleZohoProjects: {
