@@ -215,7 +215,7 @@ func (c *Connector) fetchCustomFieldValuesForRecords(
 		return map[string][]customFieldValue{}, nil
 	}
 
-	seeds := make([]common.BatchRequest, len(parentIDs))
+	requests := make([]common.BatchRequest, len(parentIDs))
 
 	for i, parentID := range parentIDs {
 		url, err := urlbuilder.New(c.ProviderInfo().BaseURL, c.modulePath(), parentObject, parentID, "custom-fields")
@@ -226,15 +226,15 @@ func (c *Connector) fetchCustomFieldValuesForRecords(
 		url.WithQueryParam(pageSizeParam, defaultPageSize)
 		url.WithQueryParam(pageStartParam, "0")
 
-		seeds[i] = pagedbatch.Get(url.String())
+		requests[i] = pagedbatch.Get(url.String())
 	}
 
-	collected, err := pagedbatch.Run(ctx, c.JSONHTTPClient(), seeds,
-		func(seedIndex int, rsp common.BatchResponse) ([]customFieldValue, common.BatchRequest, error) {
+	collected, err := pagedbatch.Run(ctx, c.JSONHTTPClient(), requests,
+		func(index int, rsp common.BatchResponse) ([]customFieldValue, common.BatchRequest, error) {
 			items, next, err := readCustomFieldValuesPage(rsp)
 			if err != nil {
 				return nil, common.BatchRequest{}, fmt.Errorf("fetch custom field values for %s %s: %w",
-					parentObject, parentIDs[seedIndex], err)
+					parentObject, parentIDs[index], err)
 			}
 
 			return items, next, nil

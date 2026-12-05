@@ -494,7 +494,7 @@ func (c *Connector) fetchChildrenForParents(
 	}
 
 	parentJobs := parentJobsByID(params, parents)
-	seeds := make([]common.BatchRequest, len(ids))
+	requests := make([]common.BatchRequest, len(ids))
 
 	for i, parentID := range ids {
 		reqURL, err := c.buildChildURL(parentID, params, nested)
@@ -502,12 +502,12 @@ func (c *Connector) fetchChildrenForParents(
 			return nil, err
 		}
 
-		seeds[i] = pagedbatch.Get(reqURL.String())
+		requests[i] = pagedbatch.Get(reqURL.String())
 	}
 
-	collected, err := pagedbatch.Run(ctx, c.JSONHTTPClient(), seeds,
-		func(seedIndex int, rsp common.BatchResponse) ([]common.ReadResultRow, common.BatchRequest, error) {
-			parentID := ids[seedIndex]
+	collected, err := pagedbatch.Run(ctx, c.JSONHTTPClient(), requests,
+		func(index int, rsp common.BatchResponse) ([]common.ReadResultRow, common.BatchRequest, error) {
+			parentID := ids[index]
 
 			rows, next, err := c.readChildPage(rsp, parentID, parentJobs[parentID], params)
 			if err != nil {
@@ -519,7 +519,7 @@ func (c *Connector) fetchChildrenForParents(
 		},
 		pagedbatch.WithMaxPages(maxChildPagesPerParent))
 	if tooMany, ok := errors.AsType[*pagedbatch.TooManyPagesError](err); ok {
-		parentID := ids[tooMany.SeedIndex]
+		parentID := ids[tooMany.Index]
 
 		return nil, fmt.Errorf(
 			"fetching %s for %s %s: %w: %s/%s/%s after %d pages — for jobs/history pass Since/Until to filter server-side",

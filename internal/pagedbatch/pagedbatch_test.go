@@ -21,13 +21,13 @@ func pagesServer(t *testing.T) (*common.JSONHTTPClient, string, func() []string)
 	t.Helper()
 
 	var (
-		mutex    sync.Mutex
-		requests []string
+		mutex sync.Mutex
+		sent  []string
 	)
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mutex.Lock()
-		requests = append(requests, r.URL.RequestURI())
+		sent = append(sent, r.URL.RequestURI())
 		mutex.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
@@ -44,7 +44,7 @@ func pagesServer(t *testing.T) (*common.JSONHTTPClient, string, func() []string)
 		mutex.Lock()
 		defer mutex.Unlock()
 
-		return append([]string(nil), requests...)
+		return append([]string(nil), sent...)
 	}
 }
 
@@ -52,7 +52,7 @@ func pagesServer(t *testing.T) (*common.JSONHTTPClient, string, func() []string)
 func pageStep(t *testing.T, base string) StepFunc[string] {
 	t.Helper()
 
-	return func(seedIndex int, rsp common.BatchResponse) ([]string, common.BatchRequest, error) {
+	return func(index int, rsp common.BatchResponse) ([]string, common.BatchRequest, error) {
 		require.NoError(t, rsp.Err)
 
 		body, _ := rsp.Response.Body()
@@ -62,22 +62,22 @@ func pageStep(t *testing.T, base string) StepFunc[string] {
 		current, err := strconv.Atoi(page.MustString())
 		require.NoError(t, err)
 
-		if current >= seedIndex {
+		if current >= index {
 			return []string{page.MustString()}, common.BatchRequest{}, nil
 		}
 
-		return []string{page.MustString()}, Get(fmt.Sprintf("%s/c/%d?page=%d", base, seedIndex, current+1)), nil
+		return []string{page.MustString()}, Get(fmt.Sprintf("%s/c/%d?page=%d", base, index, current+1)), nil
 	}
 }
 
 func TestRunWalksEveryCollectionToItsEnd(t *testing.T) {
 	t.Parallel()
 
-	client, base, requests := pagesServer(t)
+	client, base, sent := pagesServer(t)
 
-	seeds := []common.BatchRequest{Get(base + "/c/0?page=0"), Get(base + "/c/1?page=0"), Get(base + "/c/2?page=0")}
+	requests := []common.BatchRequest{Get(base + "/c/0?page=0"), Get(base + "/c/1?page=0"), Get(base + "/c/2?page=0")}
 
-	collected, err := Run(t.Context(), client, seeds, pageStep(t, base),
+	collected, err := Run(t.Context(), client, requests, pageStep(t, base),
 		WithBatchOptions(common.WithBatchConcurrency(1)))
 	require.NoError(t, err)
 
@@ -86,19 +86,19 @@ func TestRunWalksEveryCollectionToItsEnd(t *testing.T) {
 		"/c/0?page=0", "/c/1?page=0", "/c/2?page=0", // first round
 		"/c/1?page=1", "/c/2?page=1", // second round
 		"/c/2?page=2", // third round
-	}, requests(), "every round is one batch, in collection order")
+	}, sent(), "every round is one batch, in collection order")
 }
 
 func TestRunStopsAtTheFirstError(t *testing.T) {
 	t.Parallel()
 
-	client, base, requests := pagesServer(t)
+	client, base, sent := pagesServer(t)
 
-	seeds := []common.BatchRequest{Get(base + "/c/0?page=0"), Get(base + "/c/1?page=0")}
+	requests := []common.BatchRequest{Get(base + "/c/0?page=0"), Get(base + "/c/1?page=0")}
 
-	collected, err := Run(t.Context(), client, seeds,
-		func(seedIndex int, _ common.BatchResponse) ([]string, common.BatchRequest, error) {
-			if seedIndex == 0 {
+	collected, err := Run(t.Context(), client, requests,
+		func(index int, _ common.BatchResponse) ([]string, common.BatchRequest, error) {
+			if index == 0 {
 				return nil, common.BatchRequest{}, errStop
 			}
 
@@ -106,22 +106,22 @@ func TestRunStopsAtTheFirstError(t *testing.T) {
 		})
 	require.ErrorIs(t, err, errStop)
 	assert.Nil(t, collected)
-	assert.Len(t, requests(), 2, "no next round after an error")
+	assert.Len(t, sent(), 2, "no next round after an error")
 }
 
 func TestRunStopsACollectionPastMaxPages(t *testing.T) {
 	t.Parallel()
 
-	client, base, requests := pagesServer(t)
+	client, base, sent := pagesServer(t)
 
 	// Collection 2 has three pages; a limit of two stops it after its second page.
-	seeds := []common.BatchRequest{Get(base + "/c/0?page=0"), Get(base + "/c/1?page=0"), Get(base + "/c/2?page=0")}
+	requests := []common.BatchRequest{Get(base + "/c/0?page=0"), Get(base + "/c/1?page=0"), Get(base + "/c/2?page=0")}
 
-	collected, err := Run(t.Context(), client, seeds, pageStep(t, base), WithMaxPages(2))
+	collected, err := Run(t.Context(), client, requests, pageStep(t, base), WithMaxPages(2))
 
 	tooMany, ok := errors.AsType[*TooManyPagesError](err)
 	require.True(t, ok, "got %v", err)
-	assert.Equal(t, &TooManyPagesError{SeedIndex: 2, MaxPages: 2}, tooMany)
+	assert.Equal(t, &TooManyPagesError{Index: 2, MaxPages: 2}, tooMany)
 	assert.Nil(t, collected)
-	assert.Len(t, requests(), 5, "two full rounds, no third")
+	assert.Len(t, sent(), 5, "two full rounds, no third")
 }

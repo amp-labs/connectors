@@ -4,8 +4,8 @@
 // walk keeps the batch's concurrency limit, its stop on a 429, and the reuse of saved responses when
 // the read is tried again.
 //
-// A connector supplies the request for each collection's first page (its seed), a StepFunc that
-// reads one page, and the item type. Run collects the items of every collection.
+// A connector supplies the request for each collection's first page, a StepFunc that reads one
+// page, and the item type. Run collects the items of every collection.
 package pagedbatch
 
 import (
@@ -16,25 +16,25 @@ import (
 	"github.com/amp-labs/connectors/common"
 )
 
-// StepFunc reads one page of the collection that starts at seeds[seedIndex]. It returns the page's
+// StepFunc reads one page of the collection that starts at requests[index]. It returns the page's
 // items and the request for the collection's next page. A next request with no URL ends the
 // collection. The response's Request is the request that fetched this page, and its Err is that
 // request's own error, such as a 404: StepFunc decides whether it ends the collection or, by
 // returning an error, the whole walk.
-type StepFunc[T any] func(seedIndex int, rsp common.BatchResponse) (items []T, next common.BatchRequest, err error)
+type StepFunc[T any] func(index int, rsp common.BatchResponse) (items []T, next common.BatchRequest, err error)
 
 // TooManyPagesError is the error Run returns when a collection still has a next page after the
 // number of pages set with WithMaxPages.
 type TooManyPagesError struct {
-	// SeedIndex is the index in seeds of the collection that has too many pages.
-	SeedIndex int
+	// Index is the index in requests of the collection that has too many pages.
+	Index int
 
 	// MaxPages is the limit the collection reached.
 	MaxPages int
 }
 
 func (e *TooManyPagesError) Error() string {
-	return fmt.Sprintf("pagedbatch: collection %d has more than %d pages", e.SeedIndex, e.MaxPages)
+	return fmt.Sprintf("pagedbatch: collection %d has more than %d pages", e.Index, e.MaxPages)
 }
 
 // Option configures Run.
@@ -60,14 +60,14 @@ func WithBatchOptions(opts ...common.BatchOption) Option {
 	}
 }
 
-// Run sends seeds, the first page of every collection, as a batch, passes every response to step in
-// order, and sends the next requests step returns as the following batch, until no collection has a
-// next page. It returns the items of every collection, indexed like seeds, in page order. It stops
-// at the first error from a batch or from step.
+// Run sends requests, the first page of every collection, as a batch, passes every response to step
+// in order, and sends the next requests step returns as the following batch, until no collection has
+// a next page. It returns the items of every collection, indexed like requests, in page order. It
+// stops at the first error from a batch or from step.
 func Run[T any](
 	ctx context.Context,
 	client *common.JSONHTTPClient,
-	seeds []common.BatchRequest,
+	requests []common.BatchRequest,
 	step StepFunc[T],
 	opts ...Option,
 ) ([][]T, error) {
@@ -76,15 +76,15 @@ func Run[T any](
 		opt(&options)
 	}
 
-	collected := make([][]T, len(seeds))
-	pagesRead := make([]int, len(seeds))
+	collected := make([][]T, len(requests))
+	pagesRead := make([]int, len(requests))
 
-	pending := seeds
+	pending := requests
 
-	// pendingSeeds[i] is the index in seeds of the collection that pending[i] belongs to.
-	pendingSeeds := make([]int, len(seeds))
-	for i := range pendingSeeds {
-		pendingSeeds[i] = i
+	// indexes[i] is the index in requests of the collection that pending[i] belongs to.
+	indexes := make([]int, len(requests))
+	for i := range indexes {
+		indexes[i] = i
 	}
 
 	for len(pending) > 0 {
@@ -94,32 +94,32 @@ func Run[T any](
 		}
 
 		nextRequests := make([]common.BatchRequest, 0, len(pending))
-		nextSeeds := make([]int, 0, len(pending))
+		nextIndexes := make([]int, 0, len(pending))
 
 		for i, rsp := range responses {
-			seedIndex := pendingSeeds[i]
+			index := indexes[i]
 
-			items, next, err := step(seedIndex, rsp)
+			items, next, err := step(index, rsp)
 			if err != nil {
 				return nil, err
 			}
 
-			collected[seedIndex] = append(collected[seedIndex], items...)
-			pagesRead[seedIndex]++
+			collected[index] = append(collected[index], items...)
+			pagesRead[index]++
 
 			if next.URL == "" {
 				continue
 			}
 
-			if options.maxPages > 0 && pagesRead[seedIndex] >= options.maxPages {
-				return nil, &TooManyPagesError{SeedIndex: seedIndex, MaxPages: options.maxPages}
+			if options.maxPages > 0 && pagesRead[index] >= options.maxPages {
+				return nil, &TooManyPagesError{Index: index, MaxPages: options.maxPages}
 			}
 
 			nextRequests = append(nextRequests, next)
-			nextSeeds = append(nextSeeds, seedIndex)
+			nextIndexes = append(nextIndexes, index)
 		}
 
-		pending, pendingSeeds = nextRequests, nextSeeds
+		pending, indexes = nextRequests, nextIndexes
 	}
 
 	return collected, nil
