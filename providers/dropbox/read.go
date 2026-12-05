@@ -123,13 +123,60 @@ func makeRecordsFilterFunc(spec readSpec) common.RecordsFilterFunc {
 		return readhelper.MakeIdentityFilterFunc(nextDropboxCursor)
 	}
 
-	return readhelper.MakeTimeFilterFunc(
-		readhelper.Unordered,
-		readhelper.NewTimeBoundary(),
-		spec.timeField,
-		time.RFC3339,
-		nextDropboxCursor,
-	)
+	boundary := readhelper.NewTimeBoundary()
+
+	return dropboxTimeFilter(spec.timeField, boundary)
+}
+
+// dropboxTimeFilter applies Since/Until after list_folder. Dropbox entries are not sorted by
+// server_modified, so pagination is not shortened early (same as readhelper.Unordered).
+//
+// list_folder mixes file, folder, and deleted metadata; folders and deleted entries often omit
+// server_modified. readhelper.MakeTimeFilterFunc errors when that field is missing and fails the
+// whole read — keep those rows instead so scheduled incremental sync does not break.
+func dropboxTimeFilter(timeField string, boundary *readhelper.TimeBoundary) common.RecordsFilterFunc {
+	return func(params common.ReadParams, body *ajson.Node, records []*ajson.Node) ([]*ajson.Node, string, error) {
+		if len(records) == 0 {
+			return nil, "", nil
+		}
+
+		if params.Since.IsZero() && params.Until.IsZero() {
+			next, err := nextDropboxCursor(body)
+
+			return records, next, err
+		}
+
+		filtered := make([]*ajson.Node, 0, len(records))
+
+		for _, record := range records {
+			if dropboxRecordInTimeWindow(record, timeField, boundary, params) {
+				filtered = append(filtered, record)
+			}
+		}
+
+		next, err := nextDropboxCursor(body)
+
+		return filtered, next, err
+	}
+}
+
+func dropboxRecordInTimeWindow(
+	record *ajson.Node,
+	field string,
+	boundary *readhelper.TimeBoundary,
+	params common.ReadParams,
+) bool {
+	value, err := jsonquery.New(record).StringOptional(field)
+	if err != nil || value == nil {
+		return true
+	}
+
+	timestamp, err := time.Parse(time.RFC3339, *value)
+	if err != nil {
+		return true
+	}
+
+	return boundary.Contains(params, timestamp)
 }
 
 // nextDropboxCursor returns the cursor for the next read page, or "" when listing is done.
