@@ -38,7 +38,7 @@ const (
 //
 // Until then, this 500 ms wait is a temporary safeguard against Zoom rate limiting.
 func Wait(ctx context.Context) error {
-	return utils.SleepCtx(ctx, 500*time.Millisecond) // nolint:mnd
+	return utils.SleepCtx(ctx, 500*time.Millisecond) //nolint:mnd,nosleep // pacing until Zoom moves to DoBatch
 }
 
 type Base struct {
