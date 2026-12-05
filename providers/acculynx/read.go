@@ -493,17 +493,8 @@ func (c *Connector) fetchChildrenForParents(
 		return nil, nil
 	}
 
-	walk := &childPagesWalk{
-		connector:  c,
-		parentIDs:  ids,
-		parentJobs: parentJobsByID(params, parents),
-		params:     params,
-		nested:     nested,
-		results:    make([][]common.ReadResultRow, len(ids)),
-		pagesRead:  make([]int, len(ids)),
-	}
-
-	first := make([]common.BatchRequest, len(ids))
+	parentJobs := parentJobsByID(params, parents)
+	seeds := make([]common.BatchRequest, len(ids))
 
 	for i, parentID := range ids {
 		reqURL, err := c.buildChildURL(parentID, params, nested)
@@ -511,17 +502,37 @@ func (c *Connector) fetchChildrenForParents(
 			return nil, err
 		}
 
-		first[i] = pagedbatch.Get(reqURL.String())
+		seeds[i] = pagedbatch.Get(reqURL.String())
 	}
 
-	if err := pagedbatch.Run(ctx, c.JSONHTTPClient(), first, walk.next); err != nil {
+	collected, err := pagedbatch.Run(ctx, c.JSONHTTPClient(), seeds,
+		func(seedIndex int, rsp common.BatchResponse) ([]common.ReadResultRow, common.BatchRequest, error) {
+			parentID := ids[seedIndex]
+
+			rows, next, err := c.readChildPage(rsp, parentID, parentJobs[parentID], params)
+			if err != nil {
+				return nil, common.BatchRequest{}, fmt.Errorf("fetching %s for %s %s: %w",
+					nested.leafSuffix, nested.parentObject, parentID, err)
+			}
+
+			return rows, next, nil
+		},
+		pagedbatch.WithMaxPages(maxChildPagesPerParent))
+	if tooMany, ok := errors.AsType[*pagedbatch.TooManyPagesError](err); ok {
+		parentID := ids[tooMany.SeedIndex]
+
+		return nil, fmt.Errorf(
+			"fetching %s for %s %s: %w: %s/%s/%s after %d pages — for jobs/history pass Since/Until to filter server-side",
+			nested.leafSuffix, nested.parentObject, parentID,
+			errChildPagesExceeded, nested.parentObject, parentID, nested.leafSuffix, maxChildPagesPerParent)
+	}
+
+	if err != nil {
 		return nil, err
 	}
 
-	results := walk.results
-
 	var data []common.ReadResultRow
-	for _, rows := range results {
+	for _, rows := range collected {
 		data = append(data, rows...)
 	}
 
@@ -558,53 +569,16 @@ func (c *Connector) buildChildURL(
 	return reqURL, nil
 }
 
-// childPagesWalk collects the pages of every parent's nested collection.
-type childPagesWalk struct {
-	connector  *Connector
-	parentIDs  []string
-	parentJobs map[string]map[string]any
-	params     common.ReadParams
-	nested     nestedSpec
-	results    [][]common.ReadResultRow
-	pagesRead  []int
-}
-
-// next reads one page of the parent at index walk and returns the request for its next page.
-func (w *childPagesWalk) next(walk int, rsp common.BatchResponse) (common.BatchRequest, bool, error) {
-	parentID := w.parentIDs[walk]
-
-	rows, nextURL, err := w.connector.readChildPage(rsp, parentID, w.parentJobs[parentID], w.params)
-	if err == nil && nextURL != nil && w.pagesRead[walk]+1 >= maxChildPagesPerParent {
-		err = fmt.Errorf(
-			"%w: %s/%s/%s after %d pages — for jobs/history pass Since/Until to filter server-side",
-			errChildPagesExceeded, w.nested.parentObject, parentID, w.nested.leafSuffix, maxChildPagesPerParent)
-	}
-
-	if err != nil {
-		return pagedbatch.Fail(fmt.Errorf("fetching %s for %s %s: %w",
-			w.nested.leafSuffix, w.nested.parentObject, parentID, err))
-	}
-
-	w.pagesRead[walk]++
-	w.results[walk] = append(w.results[walk], rows...)
-
-	if nextURL == nil {
-		return pagedbatch.Done()
-	}
-
-	return pagedbatch.Next(nextURL.String())
-}
-
 // readChildPage reads one page of a parent's nested collection. It returns the page's rows and the
-// URL of the next page, or nil on the last page. AccuLynx server-side paginates these endpoints
-// (jobs/invoices, jobs/estimates, jobs/history, etc. — verified in the OpenAPI spec); children
-// configured as paginationNone have no next page because makeNextPage returns "" immediately.
+// request for the next page, which has no URL on the last page. AccuLynx server-side paginates these
+// endpoints (jobs/invoices, jobs/estimates, jobs/history, etc. — verified in the OpenAPI spec);
+// children configured as paginationNone have no next page because makeNextPage returns "" immediately.
 func (c *Connector) readChildPage(
 	rsp common.BatchResponse,
 	parentID string,
 	parentRaw map[string]any,
 	params common.ReadParams,
-) ([]common.ReadResultRow, *urlbuilder.URL, error) {
+) ([]common.ReadResultRow, common.BatchRequest, error) {
 	if rsp.Err != nil {
 		// Some leaves do not exist for every job: unassigned jobs answer
 		// 404 on representatives, estimates and milestone-history. The
@@ -615,15 +589,15 @@ func (c *Connector) readChildPage(
 		// read — the same way non-user calendars 404 in GetRecordsByIds.
 		// This ends only this parent's page walk.
 		if isNotFound(rsp.Err) {
-			return nil, nil, nil
+			return nil, common.BatchRequest{}, nil
 		}
 
-		return nil, nil, rsp.Err
+		return nil, common.BatchRequest{}, rsp.Err
 	}
 
 	reqURL, err := parseNextPageURL(rsp.Request.URL)
 	if err != nil {
-		return nil, nil, err
+		return nil, common.BatchRequest{}, err
 	}
 
 	result, err := common.ParseResultFiltered(
@@ -635,21 +609,21 @@ func (c *Connector) readChildPage(
 		params.Fields,
 	)
 	if err != nil {
-		return nil, nil, err
+		return nil, common.BatchRequest{}, err
 	}
 
 	attachNestedAssociations(params, parentID, parentRaw, result.Data)
 
 	if result.NextPage == "" {
-		return result.Data, nil, nil
+		return result.Data, common.BatchRequest{}, nil
 	}
 
 	nextURL, err := parseNextPageURL(result.NextPage.String())
 	if err != nil {
-		return nil, nil, err
+		return nil, common.BatchRequest{}, err
 	}
 
-	return result.Data, nextURL, nil
+	return result.Data, pagedbatch.Get(nextURL.String()), nil
 }
 
 func parseNextPageURL(s string) (*urlbuilder.URL, error) {

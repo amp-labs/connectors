@@ -215,7 +215,7 @@ func (c *Connector) fetchCustomFieldValuesForRecords(
 		return map[string][]customFieldValue{}, nil
 	}
 
-	first := make([]common.BatchRequest, len(parentIDs))
+	seeds := make([]common.BatchRequest, len(parentIDs))
 
 	for i, parentID := range parentIDs {
 		url, err := urlbuilder.New(c.ProviderInfo().BaseURL, c.modulePath(), parentObject, parentID, "custom-fields")
@@ -226,22 +226,18 @@ func (c *Connector) fetchCustomFieldValuesForRecords(
 		url.WithQueryParam(pageSizeParam, defaultPageSize)
 		url.WithQueryParam(pageStartParam, "0")
 
-		first[i] = pagedbatch.Get(url.String())
+		seeds[i] = pagedbatch.Get(url.String())
 	}
 
-	collected := make([][]customFieldValue, len(parentIDs))
-
-	err := pagedbatch.Run(ctx, c.JSONHTTPClient(), first,
-		func(walk int, rsp common.BatchResponse) (common.BatchRequest, bool, error) {
-			items, next, more, err := readCustomFieldValuesPage(rsp)
+	collected, err := pagedbatch.Run(ctx, c.JSONHTTPClient(), seeds,
+		func(seedIndex int, rsp common.BatchResponse) ([]customFieldValue, common.BatchRequest, error) {
+			items, next, err := readCustomFieldValuesPage(rsp)
 			if err != nil {
-				return pagedbatch.Fail(fmt.Errorf("fetch custom field values for %s %s: %w",
-					parentObject, parentIDs[walk], err))
+				return nil, common.BatchRequest{}, fmt.Errorf("fetch custom field values for %s %s: %w",
+					parentObject, parentIDs[seedIndex], err)
 			}
 
-			collected[walk] = append(collected[walk], items...)
-
-			return next, more, nil
+			return items, next, nil
 		})
 	if err != nil {
 		return nil, err
@@ -256,32 +252,32 @@ func (c *Connector) fetchCustomFieldValuesForRecords(
 }
 
 // readCustomFieldValuesPage reads one page of a record's custom-field values. It returns the values
-// and the request for the next page, with false when this was the last page.
+// and the request for the next page, which has no URL when this was the last page.
 func readCustomFieldValuesPage(
 	rsp common.BatchResponse,
-) ([]customFieldValue, common.BatchRequest, bool, error) {
+) ([]customFieldValue, common.BatchRequest, error) {
 	if rsp.Err != nil {
-		return nil, common.BatchRequest{}, false, rsp.Err
+		return nil, common.BatchRequest{}, rsp.Err
 	}
 
 	page, err := common.UnmarshalJSON[customFieldsResponse](rsp.Response)
 	if err != nil || page == nil {
-		return nil, common.BatchRequest{}, false, err
+		return nil, common.BatchRequest{}, err
 	}
 
 	url, err := parseNextPageURL(rsp.Request.URL)
 	if err != nil {
-		return nil, common.BatchRequest{}, false, err
+		return nil, common.BatchRequest{}, err
 	}
 
 	requested := queryParamIntOrDefault(url, pageStartParam, 0)
 	if paginationExhausted(len(page.Items), requested, page.PageStartIndex, page.Count, maxPageSize) {
-		return page.Items, common.BatchRequest{}, false, nil
+		return page.Items, common.BatchRequest{}, nil
 	}
 
 	url.WithQueryParam(pageStartParam, strconv.Itoa(requested+len(page.Items)))
 
-	return page.Items, pagedbatch.Get(url.String()), true, nil
+	return page.Items, pagedbatch.Get(url.String()), nil
 }
 
 // fetchCustomFieldValuesForRecord fetches every page of one record's custom-field values. The
