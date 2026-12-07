@@ -59,18 +59,14 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	page := "1"
-	if params.NextPage != "" {
-		page = params.NextPage.String()
+	readParams := common.ReadParams{
+		ObjectName: params.ObjectName,
+		Fields:     params.Fields,
+		NextPage:   params.NextPage,
+		PageSize:   int(params.Limit),
 	}
 
-	limit := pageSize
-	if params.Limit > 0 {
-		limit = int(min(params.Limit, maxPageSize))
-	}
-
-	url.WithQueryParam("page", page)
-	url.WithQueryParam("pageSize", strconv.Itoa(limit))
+	addPagination(url, readParams)
 
 	resp, err := c.JSONHTTPClient().Get(ctx, url.String(),
 		common.Header{Key: "Xero-Tenant-Id", Value: c.tenantId},
@@ -80,7 +76,7 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	return c.parseReadResponse(ctx, common.ReadParams{ObjectName: params.ObjectName, Fields: params.Fields}, nil, resp)
+	return c.parseReadResponse(ctx, readParams, nil, resp)
 }
 
 func addSearchFilters(url *urlbuilder.URL, queryParams map[string]string, filters []common.FieldFilter) error {

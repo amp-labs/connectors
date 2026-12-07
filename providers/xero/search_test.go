@@ -37,6 +37,15 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		"Invoices": [{"InvoiceID": "inv-1", "InvoiceNumber": "INV-0001", "Status": "AUTHORISED"}]
 	}`)
 
+	responseInvoicesFirstOfTwo := []byte(`{
+		"pagination": {"page": 1, "pageSize": 1, "pageCount": 2, "itemCount": 2},
+		"Invoices": [{"InvoiceID": "inv-1", "Status": "AUTHORISED"}]
+	}`)
+	responseInvoicesSecondOfTwo := []byte(`{
+		"pagination": {"page": 2, "pageSize": 1, "pageCount": 2, "itemCount": 2},
+		"Invoices": [{"InvoiceID": "inv-2", "Status": "AUTHORISED"}]
+	}`)
+
 	tests := []testconn.TestCaseSearch{
 		{
 			Name: "Only contacts and invoices are searchable",
@@ -125,6 +134,64 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				Data: []common.ReadResultRow{{
 					Fields: map[string]any{"invoiceid": "inv-1"},
 					Raw:    map[string]any{"InvoiceNumber": "INV-0001"},
+				}},
+				Done: true,
+			},
+		},
+		{
+			Name: "First of several pages returns the next page number",
+			Input: common.SearchParams{
+				ObjectName: "invoices",
+				Fields:     connectors.Fields("InvoiceID"),
+				Filter:     eqFilters("Status", "AUTHORISED"),
+				Limit:      1,
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api.xro/2.0/Invoices"),
+					mockcond.QueryParam("Statuses", "AUTHORISED"),
+					mockcond.QueryParam("page", "1"),
+					mockcond.QueryParam("pageSize", "1"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseInvoicesFirstOfTwo),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.SearchResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"invoiceid": "inv-1"},
+					Raw:    map[string]any{"InvoiceID": "inv-1"},
+				}},
+				NextPage: "2",
+				Done:     false,
+			},
+		},
+		{
+			Name: "Next page keeps the filters and page size",
+			Input: common.SearchParams{
+				ObjectName: "invoices",
+				Fields:     connectors.Fields("InvoiceID"),
+				Filter:     eqFilters("Status", "AUTHORISED"),
+				Limit:      1,
+				NextPage:   "2",
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api.xro/2.0/Invoices"),
+					mockcond.QueryParam("Statuses", "AUTHORISED"),
+					mockcond.QueryParam("page", "2"),
+					mockcond.QueryParam("pageSize", "1"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseInvoicesSecondOfTwo),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.SearchResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"invoiceid": "inv-2"},
+					Raw:    map[string]any{"InvoiceID": "inv-2"},
 				}},
 				Done: true,
 			},

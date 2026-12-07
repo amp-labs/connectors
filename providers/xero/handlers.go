@@ -10,6 +10,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/naming"
+	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 )
@@ -96,12 +97,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		return nil, err
 	}
 
-	if params.NextPage != "" {
-		url.WithQueryParam("page", params.NextPage.String())
-	} else {
-		url.WithQueryParam("page", "1")
-		url.WithQueryParam("pageSize", strconv.Itoa(pageSize))
-	}
+	addPagination(url, params)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url.String(), nil)
 	if err != nil {
@@ -116,6 +112,18 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 	}
 
 	return req, nil
+}
+
+// addPagination sets page and pageSize on every page: Xero pages by number, so the
+// size must stay the same across pages or later pages overlap earlier ones.
+func addPagination(url *urlbuilder.URL, params common.ReadParams) {
+	page := "1"
+	if params.NextPage != "" {
+		page = params.NextPage.String()
+	}
+
+	url.WithQueryParam("page", page)
+	url.WithQueryParam("pageSize", strconv.Itoa(min(readhelper.PageSizeWithDefault(params, pageSize), maxPageSize)))
 }
 
 func (c *Connector) parseReadResponse(
