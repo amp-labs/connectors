@@ -3,7 +3,7 @@ package files
 import (
 	_ "embed"
 
-	"github.com/amp-labs/connectors/tools/fileconv/api3"
+	"github.com/amp-labs/connectors/scripts/openapi/internal/api"
 )
 
 var (
@@ -17,5 +17,6 @@ var (
 	//go:embed manual-objects.json
 	ManualObjects []byte
 
-	FileManager = api3.NewOpenapiFileManager[any](apiFile) // nolint:gochecknoglobals
+	OpenApiFile = api.NewFile(apiFile)            //nolint:gochecknoglobals
+	OutputDir   = "providers/bamboohr/metadata" //nolint:gochecknoglobals
 )

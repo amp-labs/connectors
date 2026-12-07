@@ -23,31 +23,23 @@ func main() {
 
 	tests := []common.ReadParams{
 		{
-			ObjectName: "employees_directory",
-			Fields:     connectors.Fields("id", "firstName", "lastName", "jobTitle"),
-		},
-		{
-			ObjectName: "meta_users",
-			Fields:     connectors.Fields("id", "employeeId", "email", "status"),
-		},
-		{
 			ObjectName: "employees",
 			Fields:     connectors.Fields("employeeId", "firstName", "lastName", "status"),
 			PageSize:   100,
 		},
 		{
-			ObjectName: "whos_out",
-			Fields:     connectors.Fields("id", "employeeId", "start", "end"),
-			PageSize:   100,
+			ObjectName: "time-off/requests",
+			Fields:     connectors.Fields("id", "employeeId", "status"),
+			PageSize:   50,
 		},
 		{
-			ObjectName: "applicant_tracking_jobs",
-			Fields:     connectors.Fields("id", "title", "status"),
+			ObjectName: "time-tracking/projects",
+			Fields:     connectors.Fields("id", "name"),
 		},
 	}
 
-	for _, tt := range tests {
-		slog.Info("=== Reading " + tt.ObjectName + " ===")
-		testscenario.ReadThroughPages(ctx, conn, tt)
+	for _, params := range tests {
+		slog.Info("Read", "object", params.ObjectName)
+		testscenario.ReadThroughPages(ctx, conn, params)
 	}
 }
