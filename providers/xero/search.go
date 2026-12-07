@@ -11,7 +11,10 @@ import (
 	"github.com/amp-labs/connectors/common/urlbuilder"
 )
 
-var errUnsupportedSearchOperator = errors.New("unsupported search operator")
+var (
+	errUnsupportedSearchOperator = errors.New("unsupported search operator")
+	errRepeatedFilterField       = errors.New("field is filtered more than once")
+)
 
 // searchQueryParams maps a lowercased field name onto the Xero query parameter
 // that filters on it directly. Xero recommends these over `where`: they are
@@ -78,6 +81,9 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 	return c.parseReadResponse(ctx, readParams, nil, resp)
 }
 
+// addSearchFilters adds the filters to the URL. A dedicated query param holds one value,
+// so a field filtered twice through one is rejected rather than keeping only the last value.
+// Repeats in `where` need no check: they are AND-joined like any other field.
 func addSearchFilters(url *urlbuilder.URL, queryParams map[string]string, filters []common.FieldFilter) error {
 	var where []string
 
@@ -87,6 +93,10 @@ func addSearchFilters(url *urlbuilder.URL, queryParams map[string]string, filter
 		}
 
 		if param, ok := queryParams[strings.ToLower(filter.FieldName)]; ok {
+			if _, set := url.GetFirstQueryParam(param); set {
+				return fmt.Errorf("%w: %s", errRepeatedFilterField, filter.FieldName)
+			}
+
 			url.WithQueryParam(param, fmt.Sprint(filter.Value))
 		} else {
 			where = append(where, filter.FieldName+"=="+whereValue(filter.Value))

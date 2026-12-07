@@ -68,6 +68,33 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			ExpectedErrs: []error{common.ErrInvalidRawFilter},
 		},
 		{
+			Name: "A field filtered twice through a dedicated param is rejected",
+			Input: common.SearchParams{
+				ObjectName: "invoices",
+				Fields:     connectors.Fields("InvoiceID"),
+				Filter:     eqFilters("Status", "DRAFT", "status", "AUTHORISED"),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errRepeatedFilterField},
+		},
+		{
+			Name: "A field filtered twice through where is AND-joined",
+			Input: common.SearchParams{
+				ObjectName: "invoices",
+				Fields:     connectors.Fields("InvoiceID"),
+				Filter:     eqFilters("Type", "ACCREC", "Type", "ACCPAY"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api.xro/2.0/Invoices"),
+					mockcond.QueryParam("where", `Type=="ACCREC" AND Type=="ACCPAY"`),
+				},
+				Then: mockserver.Response(http.StatusOK, []byte(`{"Invoices": []}`)),
+			}.Server(),
+			Expected: &common.SearchResult{Rows: 0, Data: []common.ReadResultRow{}, Done: true},
+		},
+		{
 			Name: "Contact email goes into where, contact ID into IDs",
 			Input: common.SearchParams{
 				ObjectName: "contacts",
