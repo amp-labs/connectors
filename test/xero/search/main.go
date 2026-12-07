@@ -96,5 +96,5 @@ func search(ctx context.Context, conn *xero.Connector, object, field string, val
 		utils.Fail("expected at least one match", "object", object, "field", field)
 	}
 
-	utils.DumpJSON(res.Data[0].Fields, os.Stdout)
+	utils.DumpJSON(res, os.Stdout)
 }
