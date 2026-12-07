@@ -65,11 +65,15 @@ func TestRead(t *testing.T) { //nolint:funlen
 			}.Server(),
 			Comparator: testconn.ComparatorSubsetRead,
 			Expected: &common.ReadResult{
-				Rows: 1,
+				Rows: 2,
 				Data: []common.ReadResultRow{{
 					Id:     "id:new",
 					Fields: map[string]any{"name": "new.txt"},
 					Raw:    map[string]any{".tag": "file"},
+				}, {
+					Id:     "id:folder1",
+					Fields: map[string]any{"name": "Photos"},
+					Raw:    map[string]any{".tag": "folder"},
 				}},
 				Done: true,
 			},
