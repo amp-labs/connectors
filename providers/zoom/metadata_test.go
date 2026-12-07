@@ -35,7 +35,8 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 			Input: []string{
 				"users", "groups",
 				"activities_report", "devices_groups",
-				"meetings", "account_meetings"},
+				"meetings",
+				"meeting_instances", "AMPERSAND-all_meeting_instances"},
 			Server:     mockserver.Dummy(),
 			Comparator: testconn.ComparatorSubsetMetadata,
 			Expected: &common.ListObjectMetadataResult{
@@ -97,13 +98,23 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 							},
 						},
 					},
-					"account_meetings": {
-						DisplayName: "All Meetings",
+					"meeting_instances": {
+						DisplayName: "My Meeting Instances",
 						Fields: map[string]common.FieldMetadata{
-							"duration": {
-								DisplayName:  "duration",
-								ValueType:    "int",
-								ProviderType: "integer",
+							"start_time": {
+								DisplayName:  "start_time",
+								ValueType:    "string",
+								ProviderType: "string",
+							},
+						},
+					},
+					"AMPERSAND-all_meeting_instances": {
+						DisplayName: "All Meeting Instances",
+						Fields: map[string]common.FieldMetadata{
+							"start_time": {
+								DisplayName:  "start_time",
+								ValueType:    "string",
+								ProviderType: "string",
 							},
 						},
 					},

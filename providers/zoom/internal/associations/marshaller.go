@@ -10,8 +10,8 @@ import (
 
 const (
 	MeetingParticipants = "participants"
-	MeetingTranscripts  = "transcripts"
-	MeetingSummaries    = "summaries"
+	MeetingTranscript   = "transcript"
+	MeetingSummary      = "summary"
 )
 
 // CreateDataMarshallerWithAssociations creates a marshaller that hydrates with Meetings associations.
@@ -33,35 +33,39 @@ func lookupAssociations(base *core.Base) readhelper.AssociationLookup {
 		identifiers []readhelper.RowID,
 		toObject string,
 	) (map[readhelper.RowID][]common.Association, error) {
-		if core.ObjectNameMeetings.Equals(object.String()) {
-			return meetingAssociations(ctx, toObject, base, identifiers)
+		if core.ObjectNameMeetingInstances.Equals(object.String()) {
+			return meetingInstanceAssociations(ctx, toObject, base, identifiers)
 		}
 
 		return nil, readhelper.ErrAssociationLookupNotImplemented
 	}
 }
 
-func meetingAssociations(ctx context.Context,
+func meetingInstanceAssociations(ctx context.Context,
 	toObject string,
 	base *core.Base,
 	ids []readhelper.RowID,
 ) (map[readhelper.RowID][]common.Association, error) {
-	if toObject == MeetingParticipants {
-		return meetingAssociationsToObject(ctx, base, ids, fetchMeetingParticipants)
+	switch toObject {
+	case MeetingParticipants:
+		return meetingInstanceAssociationsToParticipants(ctx, base, ids)
+	case MeetingTranscript:
+		return meetingInstanceAssociationsToObject(ctx, base, ids,
+			base.GetMeetingTranscriptUrl,
+			func(response *common.JSONHTTPResponse) (recordItems, error) {
+				// meeting_id represents a UUID of a meeting instance.
+				return parseMeetingItem(response, "meeting_id")
+			},
+		)
+	case MeetingSummary:
+		return meetingInstanceAssociationsToObject(ctx, base, ids,
+			base.GetMeetingSummaryUrl,
+			func(response *common.JSONHTTPResponse) (recordItems, error) {
+				// meeting_uuid represents a UUID of a meeting instance.
+				return parseMeetingItem(response, "meeting_uuid")
+			},
+		)
+	default:
+		return nil, readhelper.ErrAssociationsUnsupported
 	}
-
-	if toObject == MeetingTranscripts || toObject == MeetingSummaries {
-		meetingInstances, err := fetchLatestMeetingInstance(ctx, base, ids)
-		if err != nil {
-			return nil, err
-		}
-
-		if toObject == MeetingTranscripts {
-			return meetingAssociationsToObject(ctx, base, ids, fetchMeetingTranscript(meetingInstances))
-		}
-
-		return meetingAssociationsToObject(ctx, base, ids, fetchMeetingSummary(meetingInstances))
-	}
-
-	return nil, readhelper.ErrAssociationsUnsupported
 }

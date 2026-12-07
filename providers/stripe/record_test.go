@@ -116,13 +116,13 @@ func TestGetRecordsByIds(t *testing.T) { // nolint:funlen
 						"payment_method": {
 							{
 								ObjectId: "pm_1SsAwzF6iHem4voorZHZEMKc",
-								Raw:      nil, // raw will contain full payment_method object, just verify ObjectId
+								Raw:      map[string]any{"type": "card"},
 							},
 						},
 						"latest_charge": {
 							{
 								ObjectId: "ch_3SsAwzF6iHem4voo0kHo2r3C",
-								Raw:      nil,
+								Raw:      map[string]any{"amount": float64(100)},
 							},
 						},
 					},

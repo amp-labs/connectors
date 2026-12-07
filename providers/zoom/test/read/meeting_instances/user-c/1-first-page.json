@@ -1,0 +1,25 @@
+{
+  "from": "2026-11-03",
+  "to": "2026-12-02",
+  "page_count": 1,
+  "page_size": 300,
+  "total_records": 7,
+  "next_page_token": "",
+  "meetings": [
+    {
+      "uuid": "0PdhvJVLSjm3Fc+JxqAioA==",
+      "id": 88527682701,
+      "host_id": "vXmRiQjKSsSJGZVguLJMAQ",
+      "type": 2,
+      "topic": "Christmas Greetings",
+      "user_name": "Alice",
+      "user_email": "alice@test.com",
+      "start_time": "2026-12-01T23:05:17Z",
+      "end_time": "2026-12-01T23:09:10Z",
+      "duration": 4,
+      "total_minutes": 4,
+      "participants_count": 1,
+      "source": "Zoom"
+    }
+  ]
+}

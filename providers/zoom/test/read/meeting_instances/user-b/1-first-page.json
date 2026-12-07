@@ -1,0 +1,40 @@
+{
+  "from": "2026-11-03",
+  "to": "2026-12-02",
+  "page_count": 2,
+  "page_size": 2,
+  "total_records": 4,
+  "next_page_token": "i2Gm6qVgwKn5yteiAwgyLVWEOBzA7Pb3TH2",
+  "meetings": [
+    {
+      "uuid": "tVNZVtmFRySp5hOypDnKvA==",
+      "id": 86535688426,
+      "host_id": "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
+      "type": 2,
+      "topic": "Team Coffee Chat & Trivia",
+      "user_name": "Alice",
+      "user_email": "alice@test.com",
+      "start_time": "2026-11-10T20:04:50Z",
+      "end_time": "2026-11-10T20:44:50Z",
+      "duration": 40,
+      "total_minutes": 40,
+      "participants_count": 1,
+      "source": "Zoom"
+    },
+    {
+      "uuid": "qUtW5820RdGsHSW8wFRdNg==",
+      "id": 84059314795,
+      "host_id": "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
+      "type": 2,
+      "topic": "Virtual Happy Hour",
+      "user_name": "Alice",
+      "user_email": "alice@test.com",
+      "start_time": "2026-11-18T21:05:26Z",
+      "end_time": "2026-11-18T21:45:26Z",
+      "duration": 40,
+      "total_minutes": 40,
+      "participants_count": 1,
+      "source": "Zoom"
+    }
+  ]
+}

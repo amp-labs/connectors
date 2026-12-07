@@ -23,9 +23,10 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 	responseArchiveFilesSecondPage := testutils.DataFromFile(t, "read/archive_files/2-second-page.json")
 	responseRecordingsFirstPage := testutils.DataFromFile(t, "read/recordings/1-first-page.json")
 	responseRecordingsSecondPage := testutils.DataFromFile(t, "read/recordings/2-second-page.json")
-	responseUser1MeetingsFirstPage := testutils.DataFromFile(t, "read/account_meetings/user-a/1-first-page.json")
-	responseUser2MeetingsFirstPage := testutils.DataFromFile(t, "read/account_meetings/user-b/1-first-page.json")
-	responseUser2MeetingsSecondPage := testutils.DataFromFile(t, "read/account_meetings/user-b/2-second-page.json")
+	responseUser2MeetingsFirstPage := testutils.DataFromFile(t, "read/meetings/1-first-page.json")
+	responseUser1MeetingInstancesFirstPage := testutils.DataFromFile(t, "read/meeting_instances/user-a/1-first-page.json")
+	responseUser2MeetingInstancesFirstPage := testutils.DataFromFile(t, "read/meeting_instances/user-b/1-first-page.json")
+	responseUser2MeetingInstancesSecondPage := testutils.DataFromFile(t, "read/meeting_instances/user-b/2-second-page.json")
 
 	tests := []testconn.TestCaseRead{
 		{
@@ -104,11 +105,11 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Data: []common.ReadResultRow{{
 					Fields: map[string]any{
 						"id":    "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
-						"email": "john@example.com",
+						"email": "alice@test.com",
 					},
 					Raw: map[string]any{
 						"id":       "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
-						"email":    "john@example.com",
+						"email":    "alice@test.com",
 						"host_key": "2994fd2849",
 					},
 				}},
@@ -389,10 +390,12 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: nil,
 		},
 		{
-			Name: "Read Account Meetings first page across all users",
+			Name: "Read all meeting instances first page across all users",
 			Input: common.ReadParams{
-				ObjectName: "account_meetings",
+				ObjectName: "AMPERSAND-all_meeting_instances",
 				Fields:     connectors.Fields("id", "topic"),
+				Since:      time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC),
 			},
 			Server: mockserver.Switch{
 				Setup: mockserver.ContentJSON(),
@@ -410,71 +413,65 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 					},
 					Then: mockserver.Response(http.StatusOK, responseUsersSecondPage),
 				}, {
-					If:   mockcond.Path("/v2/users/KDcuGIm1QgePTO8WbOqwIQ/meetings"),
-					Then: mockserver.Response(http.StatusOK, responseUser1MeetingsFirstPage),
+					If:   mockcond.Path("/v2/report/users/KDcuGIm1QgePTO8WbOqwIQ/meetings"),
+					Then: mockserver.Response(http.StatusOK, responseUser1MeetingInstancesFirstPage),
 				}, {
-					If:   mockcond.Path("/v2/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings"),
-					Then: mockserver.Response(http.StatusOK, responseUser2MeetingsFirstPage),
+					If:   mockcond.Path("/v2/report/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings"),
+					Then: mockserver.Response(http.StatusOK, responseUser2MeetingInstancesFirstPage),
 				}},
 			}.Server(),
 			Comparator: testconn.ComparatorSubsetReadSorted,
 			Expected: &common.ReadResult{
-				Rows: 4,
+				Rows: 3,
 				Data: []common.ReadResultRow{{
-					Fields: map[string]any{"topic": "Virtual Happy Hour"},
-					Id:     "84059314795",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:05:26Z"},
+					Fields: map[string]any{"id": float64(82569841982), "topic": "House of the Dragon (Recurring)"},
+					Id:     "g/V6sgFvQcig9IDJRvILLA==",
+					Raw:    map[string]any{"start_time": "2026-11-21T04:05:57Z"},
 				}, {
-					Fields: map[string]any{"topic": "Q4 Departmental Alignment & Sync"},
-					Id:     "86381714576",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:11:05Z"},
+					Fields: map[string]any{"id": float64(84059314795), "topic": "Virtual Happy Hour"},
+					Id:     "qUtW5820RdGsHSW8wFRdNg==",
+					Raw:    map[string]any{"start_time": "2026-11-18T21:05:26Z"},
 				}, {
-					Fields: map[string]any{"topic": "Team Coffee Chat & Trivia"},
-					Id:     "86535688426",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:04:50Z"},
-				}, {
-					Fields: map[string]any{"topic": "Quick sync"},
-					Id:     "87414255009",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:11:45Z"},
+					Fields: map[string]any{"id": float64(86535688426), "topic": "Team Coffee Chat & Trivia"},
+					Id:     "tVNZVtmFRySp5hOypDnKvA==",
+					Raw:    map[string]any{"start_time": "2026-11-10T20:04:50Z"},
 				}},
-				NextPage: `[{
-					"context": "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
-					"value": "` + testconn.URLTestServer + `/v2/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings?next_page_token=i2Gm6qVgwKn5yteiAwgyLVWEOBzA7Pb3TH2&page_size=300"
-				}]`,
+				NextPage: `[{"context": "KfDcuGIdfdlfdQgePTO8WbOqwIQ", "value": "` + testconn.URLTestServer +
+					`/v2/report/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings?from=2026-11-03&next_page_token=i2Gm6qVgwKn5yteiAwgyLVWEOBzA7Pb3TH2&page_size=300&to=2026-12-02"}]`,
 				Done: false,
 			},
 			ExpectedErrs: nil,
 		},
 		{
-			Name: "Account meetings correctly navigates to the next page using aggregate page token",
+			Name: "Meeting instances correctly navigates to the next page using aggregate page token",
 			Input: common.ReadParams{
-				ObjectName: "account_meetings",
+				ObjectName: "AMPERSAND-all_meeting_instances",
 				Fields:     connectors.Fields("topic"),
-				NextPage: `[{
-					"context": "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
-					"value": "` + testconn.URLTestServer + `/v2/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings?next_page_token=i2Gm6qVgwKn5yteiAwgyLVWEOBzA7Pb3TH2&page_size=300"
-				}]`,
+				NextPage: `[{"context": "KfDcuGIdfdlfdQgePTO8WbOqwIQ", "value": "` + testconn.URLTestServer +
+					`/v2/report/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings?from=2026-11-03&next_page_token=i2Gm6qVgwKn5yteiAwgyLVWEOBzA7Pb3TH2&page_size=300&to=2026-12-02"}]`,
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
-					mockcond.Path("/v2/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings"),
+					mockcond.Path("/v2/report/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings"),
+					mockcond.QueryParam("from", "2026-11-03"),
 					mockcond.QueryParam("next_page_token", "i2Gm6qVgwKn5yteiAwgyLVWEOBzA7Pb3TH2"),
 					mockcond.QueryParam("page_size", "300"),
+					mockcond.QueryParam("to", "2026-12-02"),
 				},
-				Then: mockserver.Response(http.StatusOK, responseUser2MeetingsSecondPage),
+				Then: mockserver.Response(http.StatusOK, responseUser2MeetingInstancesSecondPage),
 			}.Server(),
 			Comparator: testconn.ComparatorSubsetReadSorted,
 			Expected: &common.ReadResult{
 				Rows: 2,
 				Data: []common.ReadResultRow{{
 					Fields: map[string]any{"topic": "Database Migration & Architecture Sync"},
-					Id:     "83625651564",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:06:17Z"},
+					Id:     "H9sMhq4HSWyFitQv7808ZA==",
+					Raw:    map[string]any{"start_time": "2026-11-25T20:06:17Z"},
 				}, {
 					Fields: map[string]any{"topic": "Project Alpha: Weekly Status Update"},
-					Id:     "88033623689",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:06:17Z"},
+					Id:     "Yu+rlhZOT2i+3MLKAYNI6w==",
+					Raw:    map[string]any{"start_time": "2026-12-01T21:06:17Z"},
 				}},
 				NextPage: "",
 				Done:     true,
@@ -496,69 +493,79 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 func TestReadAssociations(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 	t.Parallel()
 
-	responseUsers := testutils.DataFromFile(t, "read/users/2-second-page.json")
-	responseUser2MeetingsSecondPage := testutils.DataFromFile(t, "read/account_meetings/user-b/2-second-page.json")
-	meetingParticipantsFirstPage := testutils.DataFromFile(t, "meeting-associations/latest-participants/1-first-page.json")
-	meetingParticipantsLastPage := testutils.DataFromFile(t, "meeting-associations/latest-participants/2-last-page.json")
-	meetingTranscript := testutils.DataFromFile(t, "meeting-associations/latest-transcript.json")
-	meetingSummary := testutils.DataFromFile(t, "meeting-associations/latest-summary.json")
+	responseUserSelf := testutils.DataFromFile(t, "read/users/self.json")
+	responseUsersFirstPage := testutils.DataFromFile(t, "read/users/1-first-page.json")
+	responseUsersSecondPage := testutils.DataFromFile(t, "read/users/2-second-page.json")
+	meetingInstancesA := testutils.DataFromFile(t, "read/meeting_instances/user-a/1-first-page.json")
+	meetingInstancesC := testutils.DataFromFile(t, "read/meeting_instances/user-c/1-first-page.json")
 
-	instancesMeetingA := testutils.DataFromFile(t, "meeting-associations/meeting-a-instances.json")
-	instancesMeetingB := testutils.DataFromFile(t, "meeting-associations/meeting-b-instances.json")
-	errorNoParticipants := testutils.DataFromFile(t, "meeting-associations/meeting-participants-absent.json")
-	errorNoSummary := testutils.DataFromFile(t, "meeting-associations/meeting-summary-absent.json")
-	errorNoTranscript := testutils.DataFromFile(t, "meeting-associations/meeting-transcript-absent.json")
+	meetingParticipantsFirstPage := testutils.DataFromFile(t, "meeting-associations/participants/1-first-page.json")
+	meetingParticipantsLastPage := testutils.DataFromFile(t, "meeting-associations/participants/2-last-page.json")
+	meetingTranscript := testutils.DataFromFile(t, "meeting-associations/transcript.json")
+	meetingSummary := testutils.DataFromFile(t, "meeting-associations/summary.json")
+
+	errorNoParticipants := testutils.DataFromFile(t, "meeting-associations/participants/error-absent.json")
+	errorNoSummary := testutils.DataFromFile(t, "meeting-associations/summary-absent.json")
+	errorNoTranscript := testutils.DataFromFile(t, "meeting-associations/transcript-absent.json")
 
 	tests := []testconn.TestCaseRead{
 		{
-			Name: "Read Account Meetings with associations",
+			Name: "Read all meeting instances with associations",
 			Input: common.ReadParams{
-				ObjectName:        "account_meetings",
-				Fields:            connectors.Fields("id", "topic"),
-				AssociatedObjects: []string{"participants", "transcripts", "summaries"},
+				ObjectName:        "AMPERSAND-all_meeting_instances",
+				Fields:            connectors.Fields("AMPERSAND-userId", "id", "topic"),
+				AssociatedObjects: []string{"participants", "transcript", "summary"},
 			},
 			Server: mockserver.Switch{
 				Setup: mockserver.ContentJSON(),
 				Cases: mockserver.Cases{
 					// Users.
 					{
-						If:   mockcond.Path("/v2/users"),
-						Then: mockserver.Response(http.StatusOK, responseUsers),
-					}, {
-						If:   mockcond.Path("/v2/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings"),
-						Then: mockserver.Response(http.StatusOK, responseUser2MeetingsSecondPage),
+						If: mockcond.And{
+							mockcond.Path("/v2/users"),
+							mockcond.QueryParamsMissing("next_page_token"),
+						},
+						Then: mockserver.Response(http.StatusOK, responseUsersFirstPage),
+					},
+					{
+						If: mockcond.And{
+							mockcond.Path("/v2/users"),
+							mockcond.QueryParam("next_page_token", "8V8HigQkzm2O5r9RUn31D9ZyJHgrmFfbLa2"),
+						},
+						Then: mockserver.Response(http.StatusOK, responseUsersSecondPage),
+					},
+					// Meeting instances.
+					{
+						If:   mockcond.Path("/v2/report/users/KDcuGIm1QgePTO8WbOqwIQ/meetings"),
+						Then: mockserver.Response(http.StatusOK, meetingInstancesA),
+					},
+					{
+						If:   mockcond.Path("/v2/report/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings"),
+						Then: mockserver.Response(http.StatusOK, meetingInstancesC),
 					},
 					// Participants.
 					{
 						If: mockcond.And{
-							mockcond.Path("/v2/past_meetings/83625651564/participants"),
+							mockcond.PathRaw("/v2/past_meetings/g%2FV6sgFvQcig9IDJRvILLA%3D%3D/participants"),
 							mockcond.QueryParamsMissing("next_page_token"),
 						},
 						Then: mockserver.Response(http.StatusOK, meetingParticipantsFirstPage),
 					}, {
 						If: mockcond.And{
-							mockcond.Path("/v2/past_meetings/83625651564/participants"),
+							mockcond.PathRaw("/v2/past_meetings/g%2FV6sgFvQcig9IDJRvILLA%3D%3D/participants"),
 							mockcond.QueryParam("next_page_token", "q2vW3UIYIvbsdLxb7ETqv4pF2sYFwaVUZO2"),
 						},
 						Then: mockserver.Response(http.StatusOK, meetingParticipantsLastPage),
 					}, {
-						If:   mockcond.Path("/v2/past_meetings/88033623689/participants"),
+						If:   mockcond.PathRaw("/v2/past_meetings/0PdhvJVLSjm3Fc%2BJxqAioA%3D%3D/participants"),
 						Then: mockserver.Response(http.StatusNotFound, errorNoParticipants),
-					},
-					// Meeting instances.
-					{
-						If:   mockcond.Path("/v2/past_meetings/83625651564/instances"),
-						Then: mockserver.Response(http.StatusOK, instancesMeetingA),
-					}, {
-						If:   mockcond.Path("/v2/past_meetings/88033623689/instances"),
-						Then: mockserver.Response(http.StatusOK, instancesMeetingB),
 					},
 					// Transcripts.
 					{
 						If:   mockcond.PathRaw("/v2/meetings/g%2FV6sgFvQcig9IDJRvILLA%3D%3D/transcript"),
 						Then: mockserver.Response(http.StatusOK, meetingTranscript),
 					}, {
-						If:   mockcond.PathRaw("/v2/meetings/a%2FOxBvo0RU%2BRKtzYXKEPCw%3D%3D/transcript"),
+						If:   mockcond.PathRaw("/v2/meetings/0PdhvJVLSjm3Fc%2BJxqAioA%3D%3D/transcript"),
 						Then: mockserver.Response(http.StatusNotFound, errorNoTranscript),
 					},
 					// Summaries.
@@ -566,7 +573,7 @@ func TestReadAssociations(t *testing.T) { //nolint:funlen,gocognit,cyclop,mainti
 						If:   mockcond.PathRaw("/v2/meetings/g%2FV6sgFvQcig9IDJRvILLA%3D%3D/meeting_summary"),
 						Then: mockserver.Response(http.StatusNotFound, errorNoSummary),
 					}, {
-						If:   mockcond.PathRaw("/v2/meetings/a%2FOxBvo0RU%2BRKtzYXKEPCw%3D%3D/meeting_summary"),
+						If:   mockcond.PathRaw("/v2/meetings/0PdhvJVLSjm3Fc%2BJxqAioA%3D%3D/meeting_summary"),
 						Then: mockserver.Response(http.StatusOK, meetingSummary),
 					}},
 			}.Server(),
@@ -574,45 +581,99 @@ func TestReadAssociations(t *testing.T) { //nolint:funlen,gocognit,cyclop,mainti
 			Expected: &common.ReadResult{
 				Rows: 2,
 				Data: []common.ReadResultRow{{
-					Fields: map[string]any{"topic": "Database Migration & Architecture Sync"},
-					Id:     "83625651564",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:06:17Z"},
+					Fields: map[string]any{
+						"AMPERSAND-userId": "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
+						"topic":            "Christmas Greetings",
+					},
+					Id:  "0PdhvJVLSjm3Fc+JxqAioA==",
+					Raw: map[string]any{"start_time": "2026-12-01T23:05:17Z"},
 					Associations: map[string][]common.Association{
-						"participants": {{
-							ObjectId: "16778240",
-							Raw:      map[string]any{"name": "Bill Davis"},
-						}, {
-							ObjectId: "16785408",
-							Raw:      map[string]any{"name": "Martina Hyde"},
-						}, {
-							ObjectId: "16787456",
-							Raw:      map[string]any{"name": "Frank Spicer"},
-						}, {
-							ObjectId: "16789504",
-							Raw:      map[string]any{"name": "Timothy Bingham"},
-						}, {
-							ObjectId: "external_user_0",
-							Raw:      map[string]any{"name": "Mitchell Bruce"},
-						}, {
-							ObjectId: "external_user_1",
-							Raw:      map[string]any{"name": "John Williams"},
+						"participants": {},
+						"transcript":   {},
+						"summary": {{
+							ObjectId: "0PdhvJVLSjm3Fc+JxqAioA==",
+							Raw:      map[string]any{"summary_title": "Christmas greetings and celebration"},
 						}},
-						"transcripts": {{
+					},
+				}, {
+					Fields: map[string]any{
+						"AMPERSAND-userId": "KDcuGIm1QgePTO8WbOqwIQ",
+						"topic":            "House of the Dragon (Recurring)",
+					},
+					Id:  "g/V6sgFvQcig9IDJRvILLA==",
+					Raw: map[string]any{"start_time": "2026-11-21T04:05:57Z"},
+					Associations: map[string][]common.Association{
+						"participants": {
+							{
+								ObjectId: "",
+								Raw:      map[string]any{"name": "John Williams"},
+							},
+							{
+								ObjectId: "",
+								Raw:      map[string]any{"name": "Mitchell Bruce"},
+							},
+							{
+								ObjectId: "16778240",
+								Raw:      map[string]any{"name": "Bill Davis"},
+							},
+							{
+								ObjectId: "16785408",
+								Raw:      map[string]any{"name": "Martina Hyde"},
+							},
+							{
+								ObjectId: "16787456",
+								Raw:      map[string]any{"name": "Frank Spicer"},
+							},
+							{
+								ObjectId: "16789504",
+								Raw:      map[string]any{"name": "Timothy Bingham"},
+							},
+						},
+						"transcript": {{
 							ObjectId: "g/V6sgFvQcig9IDJRvILLA==",
 							Raw:      map[string]any{"transcript_created_time": "2025-06-27T13:48:24Z"},
 						}},
-						"summaries": {},
+						"summary": {},
 					},
-				}, {
-					Fields: map[string]any{"topic": "Project Alpha: Weekly Status Update"},
-					Id:     "88033623689",
-					Raw:    map[string]any{"created_at": "2026-10-30T20:06:17Z"},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Read self meeting instances with associations",
+			Input: common.ReadParams{
+				ObjectName:        "meeting_instances",
+				Fields:            connectors.Fields("topic"),
+				AssociatedObjects: []string{"summary"},
+			},
+			Server: mockserver.Switch{
+				Setup: mockserver.ContentJSON(),
+				Cases: mockserver.Cases{
+					{
+						If:   mockcond.Path("/v2/users/me"),
+						Then: mockserver.Response(http.StatusOK, responseUserSelf),
+					}, {
+						If:   mockcond.Path("/v2/report/users/KfDcuGIdfdlfdQgePTO8WbOqwIQ/meetings"),
+						Then: mockserver.Response(http.StatusOK, meetingInstancesC),
+					}, {
+						If:   mockcond.PathRaw("/v2/meetings/0PdhvJVLSjm3Fc%2BJxqAioA%3D%3D/meeting_summary"),
+						Then: mockserver.Response(http.StatusOK, meetingSummary),
+					},
+				},
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetReadSorted,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"topic": "Christmas Greetings"},
+					Id:     "0PdhvJVLSjm3Fc+JxqAioA==",
+					Raw:    map[string]any{"start_time": "2026-12-01T23:05:17Z"},
 					Associations: map[string][]common.Association{
-						"participants": {},
-						"transcripts":  {},
-						"summaries": {{
-							ObjectId: "a/OxBvo0RU+RKtzYXKEPCw==",
-							Raw:      map[string]any{"summary_start_time": "2019-07-15T23:24:52Z"},
+						"summary": {{
+							ObjectId: "0PdhvJVLSjm3Fc+JxqAioA==",
+							Raw:      map[string]any{"summary_title": "Christmas greetings and celebration"},
 						}},
 					},
 				}},

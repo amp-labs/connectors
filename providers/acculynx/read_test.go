@@ -624,14 +624,20 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 						Fields: map[string]any{"jobid": "job-001", "balancedue": -2400.00},
 						Raw:    map[string]any{"jobId": "job-001", "balanceDue": -2400.00},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-001"}},
+							"jobs": {{
+								ObjectId: "job-001",
+								Raw:      map[string]any{"currentMilestone": "Lead"},
+							}},
 						},
 					},
 					{
 						Fields: map[string]any{"jobid": "job-002", "balancedue": 150.75},
 						Raw:    map[string]any{"jobId": "job-002", "balanceDue": 150.75},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-002"}},
+							"jobs": {{
+								ObjectId: "job-002",
+								Raw:      map[string]any{"currentMilestone": "Approved"}},
+							},
 						},
 					},
 				},
@@ -1266,14 +1272,20 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 						Fields: map[string]any{"id": "rep-1", "type": "SalesOwner"},
 						Raw:    map[string]any{"id": "rep-1", "type": "SalesOwner"},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-001"}},
+							"jobs": {{
+								ObjectId: "job-001",
+								Raw:      map[string]any{"currentMilestone": "Lead"},
+							}},
 						},
 					},
 					{
 						Fields: map[string]any{"id": "rep-2", "type": "ArOwner"},
 						Raw:    map[string]any{"id": "rep-2", "type": "ArOwner"},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-001"}},
+							"jobs": {{
+								ObjectId: "job-001",
+								Raw:      map[string]any{"currentMilestone": "Lead"},
+							}},
 						},
 					},
 				},
