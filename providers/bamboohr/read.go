@@ -10,7 +10,6 @@ import (
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/amp-labs/connectors/providers/bamboohr/internal/core"
-	"github.com/amp-labs/connectors/providers/bamboohr/metadata"
 	"github.com/spyzhov/ajson"
 )
 
@@ -59,12 +58,7 @@ func (c *Connector) buildReadURL(params common.ReadParams) (*urlbuilder.URL, err
 		return urlbuilder.New(params.NextPage.String())
 	}
 
-	path, err := metadata.Catalog.ReadPath(params.ObjectName)
-	if err != nil {
-		return nil, err
-	}
-
-	endpointURL, err := core.ObjectURL(c.ProviderInfo().BaseURL, path)
+	endpointURL, err := core.ObjectURLForName(c.ProviderInfo().BaseURL, params.ObjectName)
 	if err != nil {
 		return nil, err
 	}

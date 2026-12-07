@@ -6,7 +6,6 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/providers/bamboohr/internal/core"
-	"github.com/amp-labs/connectors/providers/bamboohr/metadata"
 )
 
 func (c *Connector) buildDeleteRequest(ctx context.Context, params common.DeleteParams) (*http.Request, error) {
@@ -18,12 +17,7 @@ func (c *Connector) buildDeleteRequest(ctx context.Context, params common.Delete
 		return nil, common.ErrOperationNotSupportedForObject
 	}
 
-	path, err := metadata.Catalog.ReadPath(params.ObjectName)
-	if err != nil {
-		return nil, err
-	}
-
-	endpointURL, err := core.ObjectURL(c.ProviderInfo().BaseURL, path)
+	endpointURL, err := core.ObjectURLForName(c.ProviderInfo().BaseURL, params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
