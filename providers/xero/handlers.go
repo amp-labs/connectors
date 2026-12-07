@@ -10,6 +10,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/naming"
+	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 )
@@ -127,7 +128,7 @@ func (c *Connector) parseReadResponse(
 		response,
 		common.ExtractRecordsFromPath(naming.CapitalizeFirstLetter(params.ObjectName)),
 		nextRecordsURL(),
-		common.GetMarshaledData,
+		readhelper.MakeGetMarshaledDataWithId(readhelper.NewIdField(recordIDFields[params.ObjectName])),
 		params.Fields,
 	)
 }
