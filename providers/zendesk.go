@@ -39,6 +39,13 @@ func init() { // nolint:funlen
 			Read:      true,
 			Subscribe: false,
 			Write:     true,
+			// Users can be looked up by id, email, phone.
+			// Tickets by id, requester_id.
+			Search: SearchSupport{
+				Operators: SearchOperators{
+					Equals: true,
+				},
+			},
 		},
 		Metadata: &ProviderMetadata{
 			Input: []MetadataItemInput{
