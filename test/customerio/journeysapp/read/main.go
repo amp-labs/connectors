@@ -27,12 +27,24 @@ func main() {
 		ObjectName: "newsletters",
 		Fields:     connectors.Fields("name"),
 		// Read newsletters using pagination, where it omits first record.
-		NextPage: `https://api.customer.io/v1/newsletters?limit=50&start=MQ==`,
+		// The host follows the connection's region (api or api-eu).
+		NextPage: common.NextPageToken(conn.BaseURL + `/v1/newsletters?limit=50&start=MQ==`),
 	})
 	if err != nil {
 		utils.Fail("error reading from Customer Journeys App", "error", err)
 	}
 
 	slog.Info("Reading newsletters..")
+	utils.DumpJSON(res, os.Stdout)
+
+	res, err = conn.Read(ctx, common.ReadParams{
+		ObjectName: "broadcasts",
+		Fields:     connectors.Fields("name", "type", "state"),
+	})
+	if err != nil {
+		utils.Fail("error reading from Customer Journeys App", "error", err)
+	}
+
+	slog.Info("Reading broadcasts..")
 	utils.DumpJSON(res, os.Stdout)
 }

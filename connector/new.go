@@ -741,6 +741,7 @@ func newCustomerJourneysAppConnector(
 ) (*customerapp.Connector, error) {
 	return customerapp.NewConnector(
 		customerapp.WithAuthenticatedClient(params.AuthenticatedClient),
+		customerapp.WithMetadata(params.Metadata),
 	)
 }
 
