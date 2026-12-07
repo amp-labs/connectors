@@ -711,6 +711,11 @@ func (c *crmObjectSchema[T]) UnmarshalJSON(bytes []byte) error {
 	return nil
 }
 
+// maxConcurrentCampaignContactFetches caps the contact report requests in flight at once.
+// A page of campaigns needs three requests per campaign, and sending them all at once
+// exceeds HubSpot's ten-second rate limit, so every retry of the page fails the same way.
+const maxConcurrentCampaignContactFetches = 4
+
 func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // nolint:funlen
 	campaignIdentifiers []string,
 ) (map[string][]common.Association, error) {
@@ -734,7 +739,7 @@ func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // noli
 	}
 
 	// Wait for all routines.
-	if err := simultaneously.DoCtx(ctx, -1, callbacks...); err != nil {
+	if err := simultaneously.DoCtx(ctx, maxConcurrentCampaignContactFetches, callbacks...); err != nil {
 		close(responseChannel)
 
 		return nil, err
