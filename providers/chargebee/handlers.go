@@ -10,13 +10,14 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/naming"
+	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 )
 
 const (
 	apiVersion = "v2"
-	pageSize   = 100
+	pageSize   = 100 // also Chargebee's maximum
 )
 
 func (c *Connector) buildSingleObjectMetadataRequest(ctx context.Context, objectName string) (*http.Request, error) {
@@ -114,11 +115,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		return nil, err
 	}
 
-	if params.NextPage != "" {
-		url.WithQueryParam("offset", params.NextPage.String())
-	}
-
-	url.WithQueryParam("limit", strconv.FormatInt(int64(pageSize), 10))
+	addPagination(url, params)
 
 	if supportIncrementalRead.Has(params.ObjectName) {
 		if !params.Since.IsZero() {
@@ -133,6 +130,15 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 	}
 
 	return http.NewRequestWithContext(ctx, http.MethodGet, url.String(), nil)
+}
+
+// addPagination sets the page size and, past the first page, the offset Chargebee returned.
+func addPagination(url *urlbuilder.URL, params common.ReadParams) {
+	if params.NextPage != "" {
+		url.WithQueryParam("offset", params.NextPage.String())
+	}
+
+	url.WithQueryParam("limit", strconv.Itoa(min(readhelper.PageSizeWithDefault(params, pageSize), pageSize)))
 }
 
 func (c *Connector) parseReadResponse(
