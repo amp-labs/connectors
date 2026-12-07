@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/urlbuilder"
@@ -14,6 +15,8 @@ import (
 var (
 	errUnsupportedSearchOperator = errors.New("unsupported search operator")
 	errFieldNotFilterable        = errors.New("field cannot be filtered")
+	errRepeatedFilterField       = errors.New("field is filtered more than once")
+	errUnsupportedFilterValue    = errors.New("unsupported filter value")
 )
 
 // filterableFields lists, per object, the fields Chargebee filters with `[is]`.
@@ -64,16 +67,8 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	for _, filter := range params.Filter.FieldFilters {
-		if filter.Operator != common.FilterOperatorEQ {
-			return nil, fmt.Errorf("%w: %q", errUnsupportedSearchOperator, filter.Operator)
-		}
-
-		if !fields.Has(filter.FieldName) {
-			return nil, fmt.Errorf("%w: %s on %s", errFieldNotFilterable, filter.FieldName, params.ObjectName)
-		}
-
-		url.WithQueryParam(filter.FieldName+"[is]", filterValue(filter.Value))
+	if err := addSearchFilters(url, fields, params); err != nil {
+		return nil, err
 	}
 
 	readParams := common.ReadParams{
@@ -93,12 +88,52 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 	return c.parseReadResponse(ctx, readParams, nil, resp)
 }
 
-// filterValue renders a filter value as a query param value. JSON numbers arrive
-// as float64, which fmt would print in exponent form (1.7e+09) for timestamps.
-func filterValue(value any) string {
-	if number, ok := value.(float64); ok {
-		return strconv.FormatFloat(number, 'f', -1, 64)
+// addSearchFilters adds one `<field>[is]` param per filter. Chargebee field names are
+// lowercase, matched case-insensitively like Read's fields. A query param holds one
+// value, so a field filtered twice is rejected rather than keeping only the last value.
+func addSearchFilters(url *urlbuilder.URL, fields datautils.StringSet, params *common.SearchParams) error {
+	seen := datautils.NewStringSet()
+
+	for _, filter := range params.Filter.FieldFilters {
+		if filter.Operator != common.FilterOperatorEQ {
+			return fmt.Errorf("%w: %q", errUnsupportedSearchOperator, filter.Operator)
+		}
+
+		field := strings.ToLower(filter.FieldName)
+		if !fields.Has(field) {
+			return fmt.Errorf("%w: %s on %s", errFieldNotFilterable, filter.FieldName, params.ObjectName)
+		}
+
+		if seen.Has(field) {
+			return fmt.Errorf("%w: %s", errRepeatedFilterField, filter.FieldName)
+		}
+
+		seen.AddOne(field)
+
+		value, err := filterValue(filter.Value)
+		if err != nil {
+			return fmt.Errorf("%w: %s", err, filter.FieldName)
+		}
+
+		url.WithQueryParam(field+"[is]", value)
 	}
 
-	return fmt.Sprint(value)
+	return nil
+}
+
+// filterValue renders a scalar filter value as a query param value. JSON numbers
+// arrive as float64, which fmt would print in exponent form (1.7e+09) for large amounts.
+func filterValue(value any) (string, error) {
+	switch v := value.(type) {
+	case string:
+		return v, nil
+	case bool:
+		return strconv.FormatBool(v), nil
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64), nil
+	case int, int32, int64:
+		return fmt.Sprint(v), nil
+	default:
+		return "", fmt.Errorf("%w %T", errUnsupportedFilterValue, value)
+	}
 }

@@ -267,6 +267,49 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			},
 			ExpectedErrs: nil,
 		},
+		{
+			Name:  "Requested page size is sent and its id is set on each row",
+			Input: common.ReadParams{ObjectName: "customers", Fields: connectors.Fields("id"), PageSize: 10},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api/v2/customers"),
+					mockcond.QueryParam("limit", "10"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseCustomers),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"id": "__test__KyVnHhSBWlC1T2cj"},
+					Raw:    map[string]any{"first_name": "John"},
+					Id:     "__test__KyVnHhSBWlC1T2cj",
+				}},
+				Done: true,
+			},
+		},
+		{
+			Name:  "Page size above Chargebee's maximum is capped at 100",
+			Input: common.ReadParams{ObjectName: "customers", Fields: connectors.Fields("id"), PageSize: 500},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api/v2/customers"),
+					mockcond.QueryParam("limit", "100"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseCustomers),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"id": "__test__KyVnHhSBWlC1T2cj"},
+					Raw:    map[string]any{"first_name": "John"},
+				}},
+				Done: true,
+			},
+		},
 	}
 
 	for _, tt := range tests {

@@ -62,11 +62,11 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			ExpectedErrs: []error{common.ErrInvalidRawFilter},
 		},
 		{
-			Name: "Each filter becomes an [is] query param",
+			Name: "Each filter becomes an [is] query param, field names matched case-insensitively",
 			Input: common.SearchParams{
 				ObjectName: "customers",
 				Fields:     connectors.Fields("id", "email"),
-				Filter:     eqFilters("email", "john@test.com", "phone", "+1 555 0100", "auto_close_invoices", false),
+				Filter:     eqFilters("Email", "john@test.com", "phone", "+1 555 0100", "auto_close_invoices", false),
 				Limit:      5,
 			},
 			Server: mockserver.Conditional{
@@ -87,6 +87,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				Data: []common.ReadResultRow{{
 					Fields: map[string]any{"id": "__test__KyVnHhSBWlC1T2cj", "email": "john@test.com"},
 					Raw:    map[string]any{"first_name": "John"},
+					Id:     "__test__KyVnHhSBWlC1T2cj",
 				}},
 				Done: true,
 			},
@@ -100,6 +101,26 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			},
 			Server:       mockserver.Dummy(),
 			ExpectedErrs: []error{errFieldNotFilterable},
+		},
+		{
+			Name: "A field filtered twice is rejected instead of keeping only the last value",
+			Input: common.SearchParams{
+				ObjectName: "subscriptions",
+				Fields:     connectors.Fields("id"),
+				Filter:     eqFilters("status", "active", "Status", "cancelled"),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errRepeatedFilterField},
+		},
+		{
+			Name: "Non-scalar values are rejected",
+			Input: common.SearchParams{
+				ObjectName: "subscriptions",
+				Fields:     connectors.Fields("id"),
+				Filter:     eqFilters("status", []any{"active", "paused"}),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errUnsupportedFilterValue},
 		},
 		{
 			Name: "Numbers are sent without exponent form",
