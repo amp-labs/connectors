@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
@@ -73,13 +74,11 @@ func meetingInstanceAssociationsToParticipants(ctx context.Context,
 	meetingInstanceIds []readhelper.RowID,
 ) (map[readhelper.RowID][]common.Association, error) {
 	meetingRecords := make(map[readhelper.RowID]recordItems)
-	recordCounter := 0
-
 	nextMeetingIds := meetingInstanceIds
 
 	pageTokens := make(map[string]string)
 	for len(nextMeetingIds) != 0 {
-		participants, err := fetchParticipants(ctx, base, nextMeetingIds, pageTokens, recordCounter)
+		participants, err := fetchParticipants(ctx, base, nextMeetingIds, pageTokens)
 		if err != nil {
 			return nil, err
 		}
@@ -88,7 +87,6 @@ func meetingInstanceAssociationsToParticipants(ctx context.Context,
 		pageTokens = make(map[string]string)
 
 		for meetingId, data := range participants {
-			recordCounter += len(data.recordItems)
 			meetingRecords[meetingId] = datautils.MergeMaps(
 				meetingRecords[meetingId], // previous participant records
 				data.recordItems,          // current participant records
@@ -110,7 +108,12 @@ func buildAssociations(meetingRecords map[string]recordItems) map[readhelper.Row
 		registry[meetingId] = make([]common.Association, len(records))
 
 		idx := 0
+
 		for objectId, record := range records {
+			if strings.HasPrefix(objectId, anonymousUserPrefix) {
+				objectId = ""
+			}
+
 			registry[meetingId][idx] = common.Association{
 				ObjectId:                    objectId,
 				Raw:                         record,

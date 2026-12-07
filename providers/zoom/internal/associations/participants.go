@@ -24,7 +24,6 @@ func fetchParticipants(ctx context.Context,
 	base *core.Base,
 	meetingInstanceIds []readhelper.RowID,
 	pageTokens map[string]string,
-	recordCounter int,
 ) (datautils.Map[string, participantsResponse], error) {
 	tasks := make([]parallelfetch.BatchTask[string, participantsResponse], len(meetingInstanceIds))
 
@@ -46,7 +45,7 @@ func fetchParticipants(ctx context.Context,
 				Method: http.MethodGet,
 				URL:    url.String(),
 			},
-			Decode: parseParticipantsResponse(recordCounter),
+			Decode: parseParticipantsResponse,
 		}
 	}
 

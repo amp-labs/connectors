@@ -603,25 +603,32 @@ func TestReadAssociations(t *testing.T) { //nolint:funlen,gocognit,cyclop,mainti
 					Id:  "g/V6sgFvQcig9IDJRvILLA==",
 					Raw: map[string]any{"start_time": "2026-11-21T04:05:57Z"},
 					Associations: map[string][]common.Association{
-						"participants": {{
-							ObjectId: "16778240",
-							Raw:      map[string]any{"name": "Bill Davis"},
-						}, {
-							ObjectId: "16785408",
-							Raw:      map[string]any{"name": "Martina Hyde"},
-						}, {
-							ObjectId: "16787456",
-							Raw:      map[string]any{"name": "Frank Spicer"},
-						}, {
-							ObjectId: "16789504",
-							Raw:      map[string]any{"name": "Timothy Bingham"},
-						}, {
-							ObjectId: "external_user_2", // third element on first page, globally 3rd.
-							Raw:      map[string]any{"name": "Mitchell Bruce"},
-						}, {
-							ObjectId: "external_user_4", // first element on second page, globally 5th.
-							Raw:      map[string]any{"name": "John Williams"},
-						}},
+						"participants": {
+							{
+								ObjectId: "",
+								Raw:      map[string]any{"name": "John Williams"},
+							},
+							{
+								ObjectId: "",
+								Raw:      map[string]any{"name": "Mitchell Bruce"},
+							},
+							{
+								ObjectId: "16778240",
+								Raw:      map[string]any{"name": "Bill Davis"},
+							},
+							{
+								ObjectId: "16785408",
+								Raw:      map[string]any{"name": "Martina Hyde"},
+							},
+							{
+								ObjectId: "16787456",
+								Raw:      map[string]any{"name": "Frank Spicer"},
+							},
+							{
+								ObjectId: "16789504",
+								Raw:      map[string]any{"name": "Timothy Bingham"},
+							},
+						},
 						"transcript": {{
 							ObjectId: "g/V6sgFvQcig9IDJRvILLA==",
 							Raw:      map[string]any{"transcript_created_time": "2025-06-27T13:48:24Z"},
