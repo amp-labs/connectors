@@ -35,6 +35,7 @@ func main() {
 		"Name":         "Search Test " + gofakeit.UUID(),
 		"EmailAddress": gofakeit.Email(),
 	})
+
 	invoice := create(ctx, conn, "invoices", map[string]any{
 		"Type":    "ACCREC",
 		"Status":  "DRAFT",
@@ -43,6 +44,7 @@ func main() {
 			"Description": "Search test", "Quantity": 1, "UnitAmount": 10,
 		}},
 	})
+
 	invoiceContact, _ := invoice["Contact"].(map[string]any)
 
 	search(ctx, conn, "contacts", "ContactID", contact["ContactID"])
@@ -50,7 +52,7 @@ func main() {
 	search(ctx, conn, "contacts", "Name", contact["Name"])
 	search(ctx, conn, "invoices", "InvoiceID", invoice["InvoiceID"])
 	search(ctx, conn, "invoices", "InvoiceNumber", invoice["InvoiceNumber"])
-	search(ctx, conn, "invoices", "ContactID", invoiceContact["ContactID"])
+	search(ctx, conn, "invoices", "Contact.ContactID", invoiceContact["ContactID"])
 	search(ctx, conn, "invoices", "Status", invoice["Status"])
 	search(ctx, conn, "invoices", "Type", invoice["Type"])
 }

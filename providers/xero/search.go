@@ -28,7 +28,6 @@ var searchQueryParams = map[string]map[string]string{
 	"invoices": {
 		"invoiceid":         "IDs",
 		"invoicenumber":     "InvoiceNumbers",
-		"contactid":         "ContactIDs",
 		"contact.contactid": "ContactIDs",
 		"status":            "Statuses",
 	},
