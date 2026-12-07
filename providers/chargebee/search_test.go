@@ -66,7 +66,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: "customers",
 				Fields:     connectors.Fields("id", "email"),
-				Filter:     eqFilters("email", "john@test.com", "phone", "+1 555 0100", "deleted", false),
+				Filter:     eqFilters("email", "john@test.com", "phone", "+1 555 0100", "auto_close_invoices", false),
 				Limit:      5,
 			},
 			Server: mockserver.Conditional{
@@ -75,7 +75,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 					mockcond.Path("/api/v2/customers"),
 					mockcond.QueryParam("email[is]", "john@test.com"),
 					mockcond.QueryParam("phone[is]", "+1 555 0100"),
-					mockcond.QueryParam("deleted[is]", "false"),
+					mockcond.QueryParam("auto_close_invoices[is]", "false"),
 					mockcond.QueryParam("limit", "5"),
 					mockcond.QueryParamsMissing("offset"),
 				},
@@ -92,17 +92,27 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			},
 		},
 		{
+			Name: "Fields Chargebee would silently ignore are rejected",
+			Input: common.SearchParams{
+				ObjectName: "customers",
+				Fields:     connectors.Fields("id"),
+				Filter:     eqFilters("net_term_days", float64(0)),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errFieldNotFilterable},
+		},
+		{
 			Name: "Numbers are sent without exponent form",
 			Input: common.SearchParams{
 				ObjectName: "invoices",
 				Fields:     connectors.Fields("id"),
-				Filter:     eqFilters("date", float64(1700000000)),
+				Filter:     eqFilters("total", float64(1700000000)),
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/api/v2/invoices"),
-					mockcond.QueryParam("date[is]", "1700000000"),
+					mockcond.QueryParam("total[is]", "1700000000"),
 					mockcond.QueryParam("limit", "100"),
 				},
 				Then: mockserver.Response(http.StatusOK, []byte(`{"list": []}`)),

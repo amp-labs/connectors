@@ -11,15 +11,40 @@ import (
 	"github.com/amp-labs/connectors/internal/datautils"
 )
 
-var errUnsupportedSearchOperator = errors.New("unsupported search operator")
+var (
+	errUnsupportedSearchOperator = errors.New("unsupported search operator")
+	errFieldNotFilterable        = errors.New("field cannot be filtered")
+)
 
+// filterableFields lists, per object, the fields Chargebee filters with `[is]`.
+// Chargebee silently ignores a filter on any other field and returns every record,
+// so other fields are rejected here instead. Timestamps are left out: Chargebee
+// rejects `[is]` on them. Checked against a live site.
+// https://apidocs.chargebee.com/docs/api/customers#list_customers
+// https://apidocs.chargebee.com/docs/api/invoices#list_invoices
+// https://apidocs.chargebee.com/docs/api/subscriptions#list_subscriptions
+//
 //nolint:gochecknoglobals
-var searchableObjects = datautils.NewSet("customers", "invoices", "subscriptions")
+var filterableFields = map[string]datautils.StringSet{
+	"customers": datautils.NewStringSet(
+		"id", "first_name", "last_name", "email", "company", "phone", "auto_collection", "taxability",
+		"auto_close_invoices", "channel", "offline_payment_method", "business_entity_id",
+	),
+	"invoices": datautils.NewStringSet(
+		"id", "subscription_id", "customer_id", "recurring", "status", "price_type", "total", "amount_paid",
+		"amount_adjusted", "credits_applied", "amount_due", "dunning_status", "payment_owner", "void_reason_code",
+		"channel",
+	),
+	"subscriptions": datautils.NewStringSet(
+		"id", "customer_id", "item_id", "item_price_id", "plan_id", "status", "cancel_reason",
+		"cancel_reason_code", "remaining_billing_cycles", "has_scheduled_changes", "decommissioned",
+		"offline_payment_method", "override_relationship", "auto_close_invoices", "channel", "business_entity_id",
+	),
+}
 
 // Search lists customers, invoices or subscriptions with equality filters.
 // Each filter becomes Chargebee's `<field>[is]=<value>` list filter, using the
-// field names Read returns; Chargebee AND-joins them and rejects fields it cannot filter on.
-// https://apidocs.chargebee.com/docs/api/customers#list_customers
+// field names Read returns; Chargebee AND-joins them.
 func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*common.SearchResult, error) {
 	if err := params.ValidateParams(true); err != nil {
 		return nil, err
@@ -29,7 +54,8 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, fmt.Errorf("%w: not supported by Chargebee", common.ErrInvalidRawFilter)
 	}
 
-	if !searchableObjects.Has(params.ObjectName) {
+	fields, ok := filterableFields[params.ObjectName]
+	if !ok {
 		return nil, common.ErrOperationNotSupportedForObject
 	}
 
@@ -41,6 +67,10 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 	for _, filter := range params.Filter.FieldFilters {
 		if filter.Operator != common.FilterOperatorEQ {
 			return nil, fmt.Errorf("%w: %q", errUnsupportedSearchOperator, filter.Operator)
+		}
+
+		if !fields.Has(filter.FieldName) {
+			return nil, fmt.Errorf("%w: %s on %s", errFieldNotFilterable, filter.FieldName, params.ObjectName)
 		}
 
 		url.WithQueryParam(filter.FieldName+"[is]", filterValue(filter.Value))
