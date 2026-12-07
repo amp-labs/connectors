@@ -17,6 +17,7 @@ import (
 const (
 	apiBasePath = "api.xro/2.0"
 	pageSize    = 300
+	maxPageSize = 1000
 )
 
 func (c *Connector) buildSingleObjectMetadataRequest(ctx context.Context, objectName string) (*http.Request, error) {
