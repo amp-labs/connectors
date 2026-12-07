@@ -12,12 +12,19 @@ import (
 const FieldUserId = "AMPERSAND-userId"
 
 var (
-	ObjectNameContactGroup  = "contacts_groups" // nolint: gochecknoglobals
-	ObjectNameUser          = "users"           // nolint: gochecknoglobals
-	ObjectNameGroup         = "groups"          // nolint: gochecknoglobals
-	ObjectNameTrackingField = "tracking_fields" // nolint: gochecknoglobals
-	ObjectNameDevice        = "devices"         // nolint: gochecknoglobals
-	ObjectNameH322Device    = "h323_devices"    // nolint: gochecknoglobals
+	ObjectNameContactGroup      = "contact_groups"     // nolint: gochecknoglobals
+	ObjectNameActivityLogs      = "activity_logs"      // nolint: gochecknoglobals
+	ObjectNameDeviceGroups      = "device_groups"      // nolint: gochecknoglobals
+	ObjectNameMeetingActivities = "meeting_activities" // nolint: gochecknoglobals
+	ObjectNameOperationLogs     = "operation_logs"     // nolint: gochecknoglobals
+	ObjectNameRecordingReports  = "recording_reports"  // nolint: gochecknoglobals
+	ObjectNameUpcomingEvents    = "upcoming_events"    // nolint: gochecknoglobals
+	ObjectNameTelephoneReports  = "telephone_reports"  // nolint: gochecknoglobals
+	ObjectNameUser              = "users"              // nolint: gochecknoglobals
+	ObjectNameGroup             = "groups"             // nolint: gochecknoglobals
+	ObjectNameTrackingField     = "tracking_fields"    // nolint: gochecknoglobals
+	ObjectNameDevice            = "devices"            // nolint: gochecknoglobals
+	ObjectNameH322Device        = "h323_devices"       // nolint: gochecknoglobals
 )
 
 // UserScopedObject holds the object names for the two supported retrieval
@@ -39,7 +46,7 @@ var (
 	ObjectNameMeetings         = UserScopedObject{Self: "meetings", All: "AMPERSAND-all_meetings"}
 	ObjectNameMeetingInstances = UserScopedObject{Self: "meeting_instances", All: "AMPERSAND-all_meeting_instances"}
 	ObjectNameRecordings       = UserScopedObject{Self: "recordings", All: "AMPERSAND-all_recordings"}
-	ObjectNameTsp              = UserScopedObject{Self: "tsp", All: "AMPERSAND-all_tsp"}
+	ObjectNameTsp              = UserScopedObject{Self: "tsp_accounts", All: "AMPERSAND-all_tsp_accounts"}
 	ObjectNameUpcomingMeetings = UserScopedObject{Self: "upcoming_meetings", All: "AMPERSAND-all_upcoming_meetings"}
 	ObjectNameWebinars         = UserScopedObject{Self: "webinars", All: "AMPERSAND-all_webinars"}
 
