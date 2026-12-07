@@ -17,6 +17,6 @@ var (
 	//go:embed manual-objects.json
 	ManualObjects []byte
 
-	OpenApiFile = api.NewFile(apiFile)            //nolint:gochecknoglobals
+	OpenApiFile = api.NewFile(apiFile)          //nolint:gochecknoglobals
 	OutputDir   = "providers/bamboohr/metadata" //nolint:gochecknoglobals
 )
