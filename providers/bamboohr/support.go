@@ -6,8 +6,12 @@ import (
 	"github.com/amp-labs/connectors/internal/datautils"
 )
 
+// Write and delete allowlists match the supported-objects tables in PR #3871.
+// Catalog keys use API path segments (for example time-tracking/projects, hris/custom-fields).
+// webhooks is not listed: BambooHR exposes webhook CRUD, but this connector limits webhooks to
+// read/subscribe elsewhere; write and delete on webhooks return ErrOperationNotSupportedForObject.
+//
 // writeAndDeleteSupportedObjects support create, update, and HTTP DELETE on the collection item path.
-// Paths and methods come from the BambooHR OpenAPI spec and match schemas.json keys.
 //
 //nolint:gochecknoglobals
 var writeAndDeleteSupportedObjects = datautils.NewStringSet(
