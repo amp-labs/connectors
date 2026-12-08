@@ -62,24 +62,11 @@ func Read[B any](ctx context.Context, adapter *Adapter, params ReadParams) *Read
 		return result
 	}
 
-	url, err := adapter.getReadURL(params.ObjectName)
+	requests, err := newReadRequests(adapter, params.ObjectName, payloadList)
 	if err != nil {
 		result.Errors = append(result.Errors, err)
 
 		return result
-	}
-
-	requests := make([]common.BatchRequest, len(payloadList))
-
-	for index, payload := range payloadList {
-		body, err := json.Marshal(payload)
-		if err != nil {
-			result.Errors = append(result.Errors, err)
-
-			return result
-		}
-
-		requests[index] = common.BatchRequest{Method: http.MethodPost, URL: url.String(), Body: body}
 	}
 
 	responses, err := adapter.Client.DoBatch(ctx, requests)
@@ -104,21 +91,34 @@ func Read[B any](ctx context.Context, adapter *Adapter, params ReadParams) *Read
 			continue
 		}
 
-		// These are soft errors.
-		for _, errorObject := range apiResponse.Errors {
-			if errorObject.Category == categoryObjectNotFound {
-				result.Errors = append(result.Errors, &ObjectNotFoundError{Message: errorObject.Message})
-
-				continue
-			}
-
-			result.Errors = append(result.Errors, errors.New(errorObject.Message)) // nolint:err113
-		}
-
+		result.Errors = append(result.Errors, apiResponse.softErrors()...)
 		result.Records = append(result.Records, apiResponse.Results...)
 	}
 
 	return result
+}
+
+// newReadRequests builds one batch read request per payload.
+func newReadRequests(
+	adapter *Adapter, objectName common.ObjectName, payloadList []*readPayload,
+) ([]common.BatchRequest, error) {
+	url, err := adapter.getReadURL(objectName)
+	if err != nil {
+		return nil, err
+	}
+
+	requests := make([]common.BatchRequest, len(payloadList))
+
+	for index, payload := range payloadList {
+		body, err := json.Marshal(payload)
+		if err != nil {
+			return nil, err
+		}
+
+		requests[index] = common.BatchRequest{Method: http.MethodPost, URL: url.String(), Body: body}
+	}
+
+	return requests, nil
 }
 
 type readPayload struct {
@@ -175,4 +175,22 @@ type readResponse[B any] struct {
 		Context     any    `json:"context"`
 	} `json:"errors"`
 	NumErrors int `json:"numErrors"`
+}
+
+// softErrors returns the errors HubSpot reported for individual inputs. Inputs that do not exist
+// are reported as ObjectNotFoundError.
+func (r readResponse[B]) softErrors() []error {
+	softErrors := make([]error, 0, len(r.Errors))
+
+	for _, errorObject := range r.Errors {
+		if errorObject.Category == categoryObjectNotFound {
+			softErrors = append(softErrors, &ObjectNotFoundError{Message: errorObject.Message})
+
+			continue
+		}
+
+		softErrors = append(softErrors, errors.New(errorObject.Message)) // nolint:err113
+	}
+
+	return softErrors
 }
