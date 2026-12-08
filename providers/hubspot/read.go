@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -723,21 +724,37 @@ func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // noli
 	}
 
 	// Collect all contact identifiers to fetch full contact information.
-	// Create the lookup to match the contacts back to the campaigns.
+	// Create the lookup to match the contacts back to the campaigns. A contact listed under several
+	// campaigns is associated with each of them. Within one campaign it gets a single association,
+	// because the server keeps one association per related record.
 	type contactRelationship struct {
 		ContactType string
 		CampaignID  CampaignID
 	}
 
-	campaignLookup := make(map[ContactID]contactRelationship)
+	type campaignContact struct {
+		CampaignID CampaignID
+		ContactID  ContactID
+	}
+
+	campaignLookup := make(map[ContactID][]contactRelationship)
+	associated := make(datautils.Set[campaignContact])
 	contactIDs := make(datautils.Set[string])
 
+	// Relationships are ordered by contact type, so a contact listed under several types of one
+	// campaign takes the first of contactTypes that lists it.
 	for _, relationship := range relationships {
 		for _, contactID := range relationship.ContactIDs {
-			campaignLookup[contactID] = contactRelationship{
+			key := campaignContact{CampaignID: relationship.CampaignID, ContactID: contactID}
+			if associated.Has(key) {
+				continue
+			}
+
+			campaignLookup[contactID] = append(campaignLookup[contactID], contactRelationship{
 				ContactType: relationship.ContactType,
 				CampaignID:  relationship.CampaignID,
-			}
+			})
+			associated.AddOne(key)
 			contactIDs.AddOne(string(contactID))
 		}
 	}
@@ -748,46 +765,68 @@ func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // noli
 		Identifiers: contactIDs.List(),
 	})
 
-	if len(contactBatchResult.Errors) != 0 {
-		return nil, errors.Join(contactBatchResult.Errors...)
+	if err := joinErrorsExceptNotFound(ctx, contactBatchResult.Errors); err != nil {
+		return nil, err
 	}
 
 	// Create and fill in associations.
 	registry := datautils.IndexedLists[string, common.Association]{}
 
 	for _, contact := range contactBatchResult.Records {
-		relationship := campaignLookup[contact.ID]
-		registry.Add(string(relationship.CampaignID), common.Association{
-			ObjectId: string(contact.ID),
-			Raw:      contact.Data,
-			ProviderAssociationMetadata: map[string]any{
-				"associationType": relationship.ContactType,
-			},
-		})
+		contactRelationships, found := campaignLookup[contact.ID]
+		if !found {
+			// The batch read returned a contact under an identifier no report listed, such as the
+			// surviving identifier of a merged contact. There is no campaign to attach it to.
+			logging.Logger(ctx).Warn("Skipping a campaign contact that no report listed", "contactId", contact.ID)
+
+			continue
+		}
+
+		for _, relationship := range contactRelationships {
+			registry.Add(string(relationship.CampaignID), common.Association{
+				ObjectId: string(contact.ID),
+				Raw:      contact.Data,
+				ProviderAssociationMetadata: map[string]any{
+					"associationType": relationship.ContactType,
+				},
+			})
+		}
 	}
 
 	return registry, nil
 }
 
+// joinErrorsExceptNotFound joins the errors of a contact batch read, leaving out contacts that no
+// longer exist, such as contacts deleted since a report listed them. Those have no data to attach.
+func joinErrorsExceptNotFound(ctx context.Context, batchErrors []error) error {
+	failures := make([]error, 0, len(batchErrors))
+
+	for _, err := range batchErrors {
+		var notFound *batch.ObjectNotFoundError
+		if errors.As(err, &notFound) {
+			logging.Logger(ctx).Warn("Skipping campaign contacts that no longer exist", "error", err)
+
+			continue
+		}
+
+		failures = append(failures, err)
+	}
+
+	return errors.Join(failures...)
+}
+
 // fetchMarketingCampaignContactIdentifiers reads the contact identifiers of every campaign for every
-// contact type. There is no batch endpoint, so it sends one report request per campaign and contact
-// type as a DoBatch request batch, which bounds the requests in flight and stops at a 429.
+// contact type, following each report's pages. There is no batch endpoint, so it sends one report
+// request per campaign, contact type and page as DoBatch request batches, which bound the requests
+// in flight and stop at a 429.
 func (c *Connector) fetchMarketingCampaignContactIdentifiers(ctx context.Context,
 	campaignIdentifiers []string,
 	contactTypes []string,
 ) ([]relationshipCampaignToContacts, error) {
-	numRequests := len(contactTypes) * len(campaignIdentifiers)
-	requests := make([]common.BatchRequest, 0, numRequests)
-	relationships := make([]relationshipCampaignToContacts, 0, numRequests)
+	relationships := make([]relationshipCampaignToContacts, 0, len(contactTypes)*len(campaignIdentifiers))
 
 	for _, contactType := range contactTypes {
 		for _, identifier := range campaignIdentifiers {
-			url, err := c.getMarketingCampaignContactsURL(identifier, contactType)
-			if err != nil {
-				return nil, err
-			}
-
-			requests = append(requests, common.BatchRequest{Method: http.MethodGet, URL: url.String()})
 			relationships = append(relationships, relationshipCampaignToContacts{
 				CampaignID:  CampaignID(identifier),
 				ContactType: contactType,
@@ -795,13 +834,60 @@ func (c *Connector) fetchMarketingCampaignContactIdentifiers(ctx context.Context
 		}
 	}
 
+	// The cursor of the next page to read, by index into relationships. A first page has no cursor.
+	nextPages := make(map[int]string, len(relationships))
+	for index := range relationships {
+		nextPages[index] = ""
+	}
+
+	// A page's cursor comes from the page before it, so each request batch reads the next page of
+	// every report that has one.
+	for len(nextPages) != 0 {
+		var err error
+
+		nextPages, err = c.fetchMarketingCampaignContactPages(ctx, relationships, nextPages)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return relationships, nil
+}
+
+// fetchMarketingCampaignContactPages reads the page at each cursor in pages, adds its contact
+// identifiers to the report's relationship, and returns the cursors of the pages that follow.
+func (c *Connector) fetchMarketingCampaignContactPages(ctx context.Context,
+	relationships []relationshipCampaignToContacts,
+	pages map[int]string,
+) (map[int]string, error) {
+	indices := slices.Sorted(maps.Keys(pages))
+	requests := make([]common.BatchRequest, len(indices))
+
+	for position, index := range indices {
+		relationship := relationships[index]
+
+		url, err := c.getMarketingCampaignContactsURL(string(relationship.CampaignID), relationship.ContactType)
+		if err != nil {
+			return nil, err
+		}
+
+		// Pages after the first are read from the cursor the previous page returned.
+		if cursor := pages[index]; cursor != "" {
+			url.WithQueryParam("after", cursor)
+		}
+
+		requests[position] = common.BatchRequest{Method: http.MethodGet, URL: url.String()}
+	}
+
 	responses, err := c.JSONHTTPClient().DoBatch(ctx, requests)
 	if err != nil {
 		return nil, err
 	}
 
-	// Responses are in the same order as requests, so each one fills the relationship at its index.
-	for index, response := range responses {
+	nextPages := make(map[int]string)
+
+	// Responses are in the same order as requests.
+	for position, response := range responses {
 		if response.Err != nil {
 			return nil, response.Err
 		}
@@ -811,19 +897,30 @@ func (c *Connector) fetchMarketingCampaignContactIdentifiers(ctx context.Context
 			return nil, err
 		}
 
-		relationships[index].ContactIDs = collection.IDs()
+		index := indices[position]
+		relationships[index].ContactIDs = append(relationships[index].ContactIDs, collection.IDs()...)
+
+		if cursor := collection.Paging.Next.After; cursor != "" {
+			nextPages[index] = cursor
+		}
 	}
 
-	return relationships, nil
+	return nextPages, nil
 }
 
 // identifierCollection holds contact identifiers associated with marketing campaign.
 // The contacts response for the following types is the same: contactFirstTouch, contactLastTouch, influencedContacts.
+// Paging.Next.After is set when the report has another page.
 // https://developers.hubspot.com/docs/api-reference/latest/marketing/campaigns/reports/get-contact-ids
 type identifierCollection struct {
 	Results []struct {
 		ID ContactID `json:"id"`
 	} `json:"results"`
+	Paging struct {
+		Next struct {
+			After string `json:"after"`
+		} `json:"next"`
+	} `json:"paging"`
 }
 
 func (c identifierCollection) IDs() []ContactID {
