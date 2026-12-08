@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "id": "1892000000093001",
+      "ticketNumber": "101",
+      "subject": "Order delayed",
+      "status": "Open",
+      "contactId": "1892000000042032",
+      "email": "jane@zylker.com",
+      "createdTime": "2026-11-06T10:00:00.000Z"
+    }
+  ],
+  "count": 1
+}

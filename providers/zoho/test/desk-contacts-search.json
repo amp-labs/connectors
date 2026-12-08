@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "id": "1892000000042032",
+      "firstName": "Jane",
+      "lastName": "Doe",
+      "email": "jane@zylker.com",
+      "phone": "+1 555 0100",
+      "mobile": null,
+      "accountId": "1892000000975382",
+      "createdTime": "2026-11-04T11:21:07.000Z"
+    },
+    {
+      "id": "1892000000042034",
+      "firstName": "Janet",
+      "lastName": "Doe",
+      "email": "jane@zylker.com",
+      "phone": null,
+      "mobile": "+1 555 0101",
+      "accountId": null,
+      "createdTime": "2026-11-05T09:00:00.000Z"
+    }
+  ],
+  "count": 2
+}
