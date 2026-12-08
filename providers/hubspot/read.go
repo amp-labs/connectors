@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/amp-labs/amp-common/simultaneously"
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/logging"
 	"github.com/amp-labs/connectors/common/readhelper"
@@ -714,33 +714,13 @@ func (c *crmObjectSchema[T]) UnmarshalJSON(bytes []byte) error {
 func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // nolint:funlen
 	campaignIdentifiers []string,
 ) (map[string][]common.Association, error) {
-	var (
-		contactTypes    = []string{"contactFirstTouch", "contactLastTouch", "influencedContacts"}
-		numRequests     = len(contactTypes) * len(campaignIdentifiers)
-		responseChannel = make(chan relationshipCampaignToContacts, numRequests)
-		callbacks       = make([]simultaneously.Job, numRequests)
-		index           = 0
-	)
+	contactTypes := []string{"contactFirstTouch", "contactLastTouch", "influencedContacts"}
 
 	// Collect contacts for each existing contact type aka relationship from campaign to contacts.
-	for _, contactType := range contactTypes {
-		// There is no batch endpoint, get contact ids for each campaign instance.
-		for _, identifier := range campaignIdentifiers {
-			callbacks[index] = func(ctx context.Context) error {
-				return c.fetchMarketingCampaignContactIdentifiers(ctx, identifier, contactType, responseChannel)
-			}
-			index += 1
-		}
-	}
-
-	// Wait for all routines.
-	if err := simultaneously.DoCtx(ctx, -1, callbacks...); err != nil {
-		close(responseChannel)
-
+	relationships, err := c.fetchMarketingCampaignContactIdentifiers(ctx, campaignIdentifiers, contactTypes)
+	if err != nil {
 		return nil, err
 	}
-
-	close(responseChannel)
 
 	// Collect all contact identifiers to fetch full contact information.
 	// Create the lookup to match the contacts back to the campaigns.
@@ -752,7 +732,7 @@ func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // noli
 	campaignLookup := make(map[ContactID]contactRelationship)
 	contactIDs := make(datautils.Set[string])
 
-	for relationship := range responseChannel {
+	for _, relationship := range relationships {
 		for _, contactID := range relationship.ContactIDs {
 			campaignLookup[contactID] = contactRelationship{
 				ContactType: relationship.ContactType,
@@ -789,33 +769,52 @@ func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // noli
 	return registry, nil
 }
 
+// fetchMarketingCampaignContactIdentifiers reads the contact identifiers of every campaign for every
+// contact type. There is no batch endpoint, so it sends one report request per campaign and contact
+// type as a DoBatch request batch, which bounds the requests in flight and stops at a 429.
 func (c *Connector) fetchMarketingCampaignContactIdentifiers(ctx context.Context,
-	campaignIdentifier string,
-	contactType string,
-	outbox chan<- relationshipCampaignToContacts,
-) error {
-	url, err := c.getMarketingCampaignContactsURL(campaignIdentifier, contactType)
+	campaignIdentifiers []string,
+	contactTypes []string,
+) ([]relationshipCampaignToContacts, error) {
+	numRequests := len(contactTypes) * len(campaignIdentifiers)
+	requests := make([]common.BatchRequest, 0, numRequests)
+	relationships := make([]relationshipCampaignToContacts, 0, numRequests)
+
+	for _, contactType := range contactTypes {
+		for _, identifier := range campaignIdentifiers {
+			url, err := c.getMarketingCampaignContactsURL(identifier, contactType)
+			if err != nil {
+				return nil, err
+			}
+
+			requests = append(requests, common.BatchRequest{Method: http.MethodGet, URL: url.String()})
+			relationships = append(relationships, relationshipCampaignToContacts{
+				CampaignID:  CampaignID(identifier),
+				ContactType: contactType,
+			})
+		}
+	}
+
+	responses, err := c.JSONHTTPClient().DoBatch(ctx, requests)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	resp, err := c.JSONHTTPClient().Get(ctx, url.String())
-	if err != nil {
-		return err
+	// Responses are in the same order as requests, so each one fills the relationship at its index.
+	for index, response := range responses {
+		if response.Err != nil {
+			return nil, response.Err
+		}
+
+		collection, err := common.UnmarshalJSON[identifierCollection](response.Response)
+		if err != nil {
+			return nil, err
+		}
+
+		relationships[index].ContactIDs = collection.IDs()
 	}
 
-	collection, err := common.UnmarshalJSON[identifierCollection](resp)
-	if err != nil {
-		return err
-	}
-
-	outbox <- relationshipCampaignToContacts{
-		CampaignID:  CampaignID(campaignIdentifier),
-		ContactType: contactType,
-		ContactIDs:  collection.IDs(),
-	}
-
-	return nil
+	return relationships, nil
 }
 
 // identifierCollection holds contact identifiers associated with marketing campaign.

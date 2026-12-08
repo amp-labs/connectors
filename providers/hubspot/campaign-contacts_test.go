@@ -3,13 +3,17 @@ package hubspot
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/amp-labs/connectors/common"
 )
@@ -242,4 +246,64 @@ func sortAssociations(associations map[string][]common.Association) map[string][
 	}
 
 	return result
+}
+
+// TestLookupMarketingCampaignContactsBoundsConcurrency checks that reading contacts for a page of
+// campaigns makes every report call (3 per campaign) while keeping no more than DoBatch's limit in
+// flight. HubSpot allows an OAuth app 110 calls per 10 seconds per account, and a page of 100
+// campaigns needs 300 calls.
+func TestLookupMarketingCampaignContactsBoundsConcurrency(t *testing.T) {
+	t.Parallel()
+
+	const campaigns = 20
+
+	var (
+		inFlight    atomic.Int64
+		maxInFlight atomic.Int64
+		reportCalls atomic.Int64
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		if strings.Contains(r.URL.Path, "/reports/contacts/") {
+			current := inFlight.Add(1)
+			defer inFlight.Add(-1)
+
+			for {
+				seen := maxInFlight.Load()
+				if current <= seen || maxInFlight.CompareAndSwap(seen, current) {
+					break
+				}
+			}
+
+			reportCalls.Add(1)
+			time.Sleep(10 * time.Millisecond)
+		}
+
+		_, _ = w.Write([]byte(`{"results":[]}`))
+	}))
+	defer server.Close()
+
+	connector, err := constructTestConnector(server.URL)
+	if err != nil {
+		t.Fatalf("failed to construct connector: %v", err)
+	}
+
+	identifiers := make([]string, campaigns)
+	for index := range identifiers {
+		identifiers[index] = fmt.Sprintf("00000000-0000-0000-0000-%012d", index)
+	}
+
+	if _, err := connector.lookupMarketingCampaignContacts(t.Context(), identifiers); err != nil {
+		t.Fatalf("lookup failed: %v", err)
+	}
+
+	if got, want := reportCalls.Load(), int64(3*campaigns); got != want {
+		t.Errorf("report calls = %d, want %d", got, want)
+	}
+
+	if got := maxInFlight.Load(); got > common.DefaultBatchConcurrency {
+		t.Errorf("max report calls in flight = %d, want at most %d", got, common.DefaultBatchConcurrency)
+	}
 }
