@@ -2,27 +2,27 @@ package main
 
 import (
 	"context"
+	"os"
 	"os/signal"
 	"syscall"
 
-	"github.com/amp-labs/connectors"
-	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/test/utils"
-	"github.com/amp-labs/connectors/test/utils/testscenario"
 	connTest "github.com/amp-labs/connectors/test/zoom"
 )
 
 func main() {
 	ctx, done := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer done()
+
 	// Set up slog logging.
 	utils.SetupLogging()
 
 	conn := connTest.GetZoomConnector(ctx)
 
-	testscenario.ReadThroughPages(ctx, conn, common.ReadParams{
-		ObjectName: "meetings",
-		Fields:     connectors.Fields("email"),
-		// AssociatedObjects: []string{"participants"},
-	})
+	metadata, err := conn.ListObjectMetadata(ctx, []string{"AMPERSAND-all_meeting_instances"})
+	if err != nil {
+		utils.Fail("error listing metadata", "error", err)
+	}
+
+	utils.DumpJSON(metadata, os.Stdout)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
@@ -21,7 +22,15 @@ func main() {
 	conn := connTest.GetZoomConnector(ctx)
 
 	testscenario.ReadThroughPages(ctx, conn, common.ReadParams{
-		ObjectName: "account_meetings",
+		ObjectName: "AMPERSAND-all_meeting_instances",
 		Fields:     connectors.Fields("email"),
+		// Setting Since causes the from and to query parameters to use the same date: today's date.
+		// For example: from=2026-12-03&to=2026-12-03
+		Since: time.Now(),
+		AssociatedObjects: []string{
+			"participants",
+			"transcript",
+			"summary",
+		},
 	})
 }
