@@ -10,7 +10,7 @@ func init() { //nolint:funlen
 	SetInfo(CustomerDataPipelines, ProviderInfo{
 		DisplayName: "Customer.io Data Pipelines",
 		AuthType:    Basic,
-		BaseURL:     "https://cdp.customer.io/v1",
+		BaseURL:     "https://{{.region}}.customer.io/v1",
 		BasicOpts: &BasicAuthOpts{
 			DocsURL: "https://customer.io/docs/api/cdp/#section/Authentication",
 		},
@@ -36,12 +36,13 @@ func init() { //nolint:funlen
 			Subscribe: false,
 			Write:     false,
 		},
+		Metadata: customerIORegionMetadata("cdp", "cdp-eu"),
 	})
 
 	SetInfo(CustomerJourneysApp, ProviderInfo{
 		AuthType:    ApiKey,
 		DisplayName: "Customer.io Journeys App",
-		BaseURL:     "https://api.customer.io",
+		BaseURL:     "https://{{.region}}.customer.io",
 		ApiKeyOpts: &ApiKeyOpts{
 			AttachmentType: Header,
 			Header: &ApiKeyOptsHeader{
@@ -72,12 +73,13 @@ func init() { //nolint:funlen
 			Subscribe: false,
 			Write:     true,
 		},
+		Metadata: customerIORegionMetadata("api", "api-eu"),
 	})
 
 	SetInfo(CustomerJourneysTrack, ProviderInfo{
 		DisplayName: "Customer.io Journeys Track",
 		AuthType:    Basic,
-		BaseURL:     "https://track.customer.io",
+		BaseURL:     "https://{{.region}}.customer.io",
 		BasicOpts: &BasicAuthOpts{
 			DocsURL: "https://customer.io/docs/api/track/#section/Authentication",
 		},
@@ -103,5 +105,24 @@ func init() { //nolint:funlen
 			Subscribe: false,
 			Write:     false,
 		},
+		Metadata: customerIORegionMetadata("track", "track-eu"),
 	})
+}
+
+// Customer.io hosts each workspace in either the US or the EU data center.
+// EU hosts append "-eu" to the API subdomain (api-eu, track-eu, cdp-eu).
+// The region input holds that subdomain, and its default keeps existing
+// connections on the US host.
+// https://docs.customer.io/accounts-and-workspaces/data-centers/
+func customerIORegionMetadata(usHost, euHost string) *ProviderMetadata {
+	return &ProviderMetadata{
+		Input: []MetadataItemInput{{
+			Name:         "region",
+			DisplayName:  "Region",
+			DefaultValue: usHost,
+			Prompt: `API host prefix: "` + usHost + `" for US (` + usHost + `.customer.io) or "` +
+				euHost + `" for EU (` + euHost + `.customer.io).`,
+			DocsURL: "https://docs.customer.io/accounts-and-workspaces/data-centers/",
+		}},
+	}
 }

@@ -18,6 +18,9 @@ type Option = func(params *parameters)
 
 type parameters struct {
 	paramsbuilder.Client
+
+	// metadata holds optional connection inputs, such as "region".
+	metadata map[string]string
 }
 
 func newParams(opts []Option) (*common.ConnectorParams, error) { // nolint:unused
@@ -42,6 +45,14 @@ func WithClient(ctx context.Context, client *http.Client,
 ) Option {
 	return func(params *parameters) {
 		params.WithApiKeyHeaderClient(ctx, client, providers.CustomerJourneysApp, apiKey, opts...)
+	}
+}
+
+// WithMetadata sets connection metadata. The optional "region" input is the API host
+// prefix: "api" for the US data center (default) or "api-eu" for the EU one.
+func WithMetadata(metadata map[string]string) Option {
+	return func(params *parameters) {
+		params.metadata = metadata
 	}
 }
 
