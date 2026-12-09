@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
 )
@@ -57,9 +58,30 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, fmt.Errorf("%w: not supported by Chargebee", common.ErrInvalidRawFilter)
 	}
 
-	fields, ok := filterableFields[params.ObjectName]
+	allowedFields, ok := filterableFields[params.ObjectName]
 	if !ok {
 		return nil, common.ErrOperationNotSupportedForObject
+	}
+
+	url, err := c.buildSearchURL(params, allowedFields)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := c.JSONHTTPClient().Get(ctx, url.String())
+	if err != nil {
+		return nil, err
+	}
+
+	return parseRecords(resp, params.ObjectName, params.Fields, url)
+}
+
+func (c *Connector) buildSearchURL(
+	params *common.SearchParams, allowedFields datautils.StringSet,
+) (*urlbuilder.URL, error) {
+	// The next page URL already carries the filters, page size and offset.
+	if params.NextPage != "" {
+		return urlbuilder.New(params.NextPage.String())
 	}
 
 	url, err := urlbuilder.New(c.ProviderInfo().BaseURL, apiVersion, params.ObjectName)
@@ -67,31 +89,20 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	if err := addSearchFilters(url, fields, params); err != nil {
+	if err := addSearchFilters(url, allowedFields, params); err != nil {
 		return nil, err
 	}
 
-	readParams := common.ReadParams{
-		ObjectName: params.ObjectName,
-		Fields:     params.Fields,
-		NextPage:   params.NextPage,
-		PageSize:   int(params.Limit),
-	}
+	limit := readhelper.PageSizeUpTo(common.ReadParams{PageSize: int(params.Limit)}, pageSize)
+	url.WithQueryParam("limit", strconv.Itoa(limit))
 
-	addPagination(url, readParams)
-
-	resp, err := c.JSONHTTPClient().Get(ctx, url.String())
-	if err != nil {
-		return nil, err
-	}
-
-	return c.parseReadResponse(ctx, readParams, nil, resp)
+	return url, nil
 }
 
 // addSearchFilters adds one `<field>[is]` param per filter. Chargebee field names are
 // lowercase, matched case-insensitively like Read's fields. A query param holds one
 // value, so a field filtered twice is rejected rather than keeping only the last value.
-func addSearchFilters(url *urlbuilder.URL, fields datautils.StringSet, params *common.SearchParams) error {
+func addSearchFilters(url *urlbuilder.URL, allowedFields datautils.StringSet, params *common.SearchParams) error {
 	seen := datautils.NewStringSet()
 
 	for _, filter := range params.Filter.FieldFilters {
@@ -100,7 +111,7 @@ func addSearchFilters(url *urlbuilder.URL, fields datautils.StringSet, params *c
 		}
 
 		field := strings.ToLower(filter.FieldName)
-		if !fields.Has(field) {
+		if !allowedFields.Has(field) {
 			return fmt.Errorf("%w: %s on %s", errFieldNotFilterable, filter.FieldName, params.ObjectName)
 		}
 

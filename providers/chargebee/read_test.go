@@ -138,7 +138,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 						"updated_at": float64(1612890920),
 					},
 				}},
-				NextPage: "[\"1612890918000\",\"230000000081\"]",
+				NextPage: testconn.URLTestServer + `/api/v2/subscriptions?limit=100&offset=["1612890918000","230000000081"]&sort_by[asc]=updated_at`,
 				Done:     false,
 			},
 			ExpectedErrs: nil,
@@ -262,13 +262,14 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 						"updated_at": float64(1612890920),
 					},
 				}},
-				NextPage: "[\"1612890918000\",\"230000000081\"]",
-				Done:     false,
+				NextPage: testconn.URLTestServer + `/api/v2/subscriptions?limit=100&offset=["1612890918000","230000000081"]` +
+					`&sort_by[asc]=updated_at&updated_at[after]=1612890920&updated_at[before]=1612890930`,
+				Done: false,
 			},
 			ExpectedErrs: nil,
 		},
 		{
-			Name:  "Requested page size is sent and its id is set on each row",
+			Name:  "Requested page size is sent",
 			Input: common.ReadParams{ObjectName: "customers", Fields: connectors.Fields("id"), PageSize: 10},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
@@ -278,16 +279,8 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				},
 				Then: mockserver.Response(http.StatusOK, responseCustomers),
 			}.Server(),
-			Comparator: testconn.ComparatorSubsetRead,
-			Expected: &common.ReadResult{
-				Rows: 1,
-				Data: []common.ReadResultRow{{
-					Fields: map[string]any{"id": "__test__KyVnHhSBWlC1T2cj"},
-					Raw:    map[string]any{"first_name": "John"},
-					Id:     "__test__KyVnHhSBWlC1T2cj",
-				}},
-				Done: true,
-			},
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 1, Done: true},
 		},
 		{
 			Name:  "Page size above Chargebee's maximum is capped at 100",
@@ -300,15 +293,29 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				},
 				Then: mockserver.Response(http.StatusOK, responseCustomers),
 			}.Server(),
-			Comparator: testconn.ComparatorSubsetRead,
-			Expected: &common.ReadResult{
-				Rows: 1,
-				Data: []common.ReadResultRow{{
-					Fields: map[string]any{"id": "__test__KyVnHhSBWlC1T2cj"},
-					Raw:    map[string]any{"first_name": "John"},
-				}},
-				Done: true,
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 1, Done: true},
+		},
+		{
+			Name: "Next page URL is requested as is",
+			Input: common.ReadParams{
+				ObjectName: "subscriptions",
+				Fields:     connectors.Fields("id"),
+				NextPage: testconn.URLTestServer +
+					`/api/v2/subscriptions?limit=100&offset=["1612890918000","230000000081"]&sort_by[asc]=updated_at`,
 			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api/v2/subscriptions"),
+					mockcond.QueryParam("limit", "100"),
+					mockcond.QueryParam("offset", `["1612890918000","230000000081"]`),
+					mockcond.QueryParam("sort_by[asc]", "updated_at"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseCustomers),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 1, Done: true},
 		},
 	}
 

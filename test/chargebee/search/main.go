@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"os"
 	"os/signal"
 	"syscall"
 
@@ -13,6 +12,7 @@ import (
 	cb "github.com/amp-labs/connectors/providers/chargebee"
 	"github.com/amp-labs/connectors/test/chargebee"
 	"github.com/amp-labs/connectors/test/utils"
+	"github.com/amp-labs/connectors/test/utils/testscenario"
 )
 
 // Reads the first customer, invoice and subscription, then searches for each
@@ -54,7 +54,9 @@ func search(ctx context.Context, conn *cb.Connector, object, field string, value
 		return
 	}
 
-	res, err := conn.Search(ctx, &common.SearchParams{
+	slog.Info("search", "object", object, "filter", fmt.Sprintf("%s eq %v", field, value))
+
+	testscenario.SearchThroughPages(ctx, conn, common.SearchParams{
 		ObjectName: object,
 		Fields:     connectors.Fields("id", field),
 		Filter: common.SearchFilter{FieldFilters: []common.FieldFilter{{
@@ -62,16 +64,4 @@ func search(ctx context.Context, conn *cb.Connector, object, field string, value
 		}}},
 		Limit: 5,
 	})
-	if err != nil {
-		utils.Fail("error searching Chargebee", "object", object, "field", field, "error", err)
-	}
-
-	slog.Info("search", "object", object, "filter", fmt.Sprintf("%s eq %v", field, value),
-		"rows", res.Rows, "done", res.Done, "nextPage", res.NextPage)
-
-	if res.Rows == 0 {
-		utils.Fail("expected at least one match", "object", object, "field", field)
-	}
-
-	utils.DumpJSON(res.Data[0].Fields, os.Stdout)
 }

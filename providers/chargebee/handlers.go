@@ -12,6 +12,7 @@ import (
 	"github.com/amp-labs/connectors/common/naming"
 	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
+	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 )
 
@@ -105,6 +106,20 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 }
 
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
+	url, err := c.buildReadURL(params)
+	if err != nil {
+		return nil, err
+	}
+
+	return http.NewRequestWithContext(ctx, http.MethodGet, url.String(), nil)
+}
+
+func (c *Connector) buildReadURL(params common.ReadParams) (*urlbuilder.URL, error) {
+	// The next page URL already carries the filters, page size and offset.
+	if params.NextPage != "" {
+		return urlbuilder.New(params.NextPage.String())
+	}
+
 	objectName := params.ObjectName
 	if objectNameWithListSuffix.Has(objectName) {
 		objectName += "/list"
@@ -115,7 +130,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		return nil, err
 	}
 
-	addPagination(url, params)
+	url.WithQueryParam("limit", strconv.Itoa(readhelper.PageSizeUpTo(params, pageSize)))
 
 	if supportIncrementalRead.Has(params.ObjectName) {
 		if !params.Since.IsZero() {
@@ -129,16 +144,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		url.WithQueryParam("sort_by[asc]", "updated_at")
 	}
 
-	return http.NewRequestWithContext(ctx, http.MethodGet, url.String(), nil)
-}
-
-// addPagination sets the page size and, past the first page, the offset Chargebee returned.
-func addPagination(url *urlbuilder.URL, params common.ReadParams) {
-	if params.NextPage != "" {
-		url.WithQueryParam("offset", params.NextPage.String())
-	}
-
-	url.WithQueryParam("limit", strconv.Itoa(min(readhelper.PageSizeWithDefault(params, pageSize), pageSize)))
+	return url, nil
 }
 
 func (c *Connector) parseReadResponse(
@@ -147,12 +153,24 @@ func (c *Connector) parseReadResponse(
 	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ReadResult, error) {
+	url, err := urlbuilder.FromRawURL(request.URL)
+	if err != nil {
+		return nil, err
+	}
+
+	return parseRecords(response, params.ObjectName, params.Fields, url)
+}
+
+// parseRecords turns a list response into rows; Read and Search share it.
+func parseRecords(
+	response *common.JSONHTTPResponse, objectName string, fields datautils.StringSet, url *urlbuilder.URL,
+) (*common.ReadResult, error) {
 	return common.ParseResult(
 		response,
-		extractRecords(params.ObjectName),
-		nextRecordsURL(),
+		extractRecords(objectName),
+		nextRecordsURL(url),
 		common.GetMarshaledData,
-		params.Fields,
+		fields,
 	)
 }
 

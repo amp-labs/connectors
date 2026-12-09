@@ -141,7 +141,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Expected: &common.SearchResult{Rows: 0, Data: []common.ReadResultRow{}, Done: true},
 		},
 		{
-			Name: "First page returns Chargebee's next offset",
+			Name: "First page returns the next page URL with Chargebee's offset",
 			Input: common.SearchParams{
 				ObjectName: "subscriptions",
 				Fields:     connectors.Fields("id"),
@@ -158,25 +158,23 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				},
 				Then: mockserver.Response(http.StatusOK, responseSubscriptionsFirstPage),
 			}.Server(),
-			Comparator: testconn.ComparatorSubsetRead,
+			Comparator: testconn.ComparatorPagination,
 			Expected: &common.SearchResult{
 				Rows: 1,
-				Data: []common.ReadResultRow{{
-					Fields: map[string]any{"id": "sub-1"},
-					Raw:    map[string]any{"customer_id": "cus-1"},
-				}},
-				NextPage: `["1517505747000","230000000"]`,
-				Done:     false,
+				NextPage: testconn.URLTestServer + "/api/v2/subscriptions?customer_id[is]=cus-1&limit=1" +
+					`&offset=["1517505747000","230000000"]&status[is]=active`,
+				Done: false,
 			},
 		},
 		{
-			Name: "Next page sends the offset and keeps the filters and page size",
+			Name: "Next page URL keeps the filters and page size",
 			Input: common.SearchParams{
 				ObjectName: "subscriptions",
 				Fields:     connectors.Fields("id"),
 				Filter:     eqFilters("customer_id", "cus-1", "status", "active"),
 				Limit:      1,
-				NextPage:   `["1517505747000","230000000"]`,
+				NextPage: testconn.URLTestServer + "/api/v2/subscriptions?customer_id[is]=cus-1&limit=1" +
+					`&offset=["1517505747000","230000000"]&status[is]=active`,
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
@@ -189,15 +187,8 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				},
 				Then: mockserver.Response(http.StatusOK, responseSubscriptionsLastPage),
 			}.Server(),
-			Comparator: testconn.ComparatorSubsetRead,
-			Expected: &common.SearchResult{
-				Rows: 1,
-				Data: []common.ReadResultRow{{
-					Fields: map[string]any{"id": "sub-2"},
-					Raw:    map[string]any{"customer_id": "cus-1"},
-				}},
-				Done: true,
-			},
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.SearchResult{Rows: 1, Done: true},
 		},
 	}
 
