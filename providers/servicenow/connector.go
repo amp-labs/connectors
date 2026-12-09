@@ -30,10 +30,18 @@ type Connector struct {
 }
 
 func NewConnector(params common.ConnectorParams) (*Connector, error) {
-	return components.Initialize(providers.ServiceNow, params, constructor)
+	return components.Init(providers.ServiceNow, params, constructor)
 }
 
-func constructor(base *components.Connector) (*Connector, error) {
+// NewPKCEConnector builds the same connector under the ServiceNowPKCE twin
+// provider. The APIs are identical; the two providers differ only in the OAuth
+// grant (authorization code with PKCE, which lets an instance register the app
+// as a public client with no client secret).
+func NewPKCEConnector(params common.ConnectorParams) (*Connector, error) {
+	return components.Init(providers.ServiceNowPKCE, params, constructor)
+}
+
+func constructor(_ common.ConnectorParams, base *components.Connector) (*Connector, error) {
 	connector := &Connector{Connector: base}
 
 	registry, err := components.NewEndpointRegistry(supportedOperations())
