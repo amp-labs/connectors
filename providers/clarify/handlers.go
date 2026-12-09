@@ -65,7 +65,7 @@ func (c *Connector) readURL(params common.ReadParams) (string, error) {
 	}
 
 	readURL.WithQueryParam(pageLimitParam,
-		strconv.Itoa(readhelper.PageSizeUpTo(params, maxPageSize)))
+		strconv.Itoa(min(readhelper.PageSizeWithDefault(params, maxPageSize), maxPageSize)))
 	readURL.WithQueryParam(pageOffsetParam, "0")
 
 	if isRecordObject(params.ObjectName) && !params.Since.IsZero() {

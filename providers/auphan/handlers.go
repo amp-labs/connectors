@@ -130,7 +130,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		}
 	}
 
-	perPage := readhelper.PageSizeUpTo(params, maxPageSize)
+	perPage := min(readhelper.PageSizeWithDefault(params, maxPageSize), maxPageSize)
 
 	return c.newRequest(ctx, list.endpoint, map[string]any{"page": page, "per_page": perPage})
 }
