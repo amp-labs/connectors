@@ -11,12 +11,14 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/naming"
 	"github.com/amp-labs/connectors/common/urlbuilder"
+	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 )
 
 const (
 	apiBasePath = "api.xro/2.0"
 	pageSize    = 300
+	maxPageSize = 1000
 )
 
 func (c *Connector) buildSingleObjectMetadataRequest(ctx context.Context, objectName string) (*http.Request, error) {
@@ -95,12 +97,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		return nil, err
 	}
 
-	if params.NextPage != "" {
-		url.WithQueryParam("page", params.NextPage.String())
-	} else {
-		url.WithQueryParam("page", "1")
-		url.WithQueryParam("pageSize", strconv.Itoa(pageSize))
-	}
+	addPagination(url, params.NextPage, params.PageSize)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url.String(), nil)
 	if err != nil {
@@ -117,18 +114,44 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 	return req, nil
 }
 
+// addPagination sets page and pageSize on every page: Xero pages by number, so the
+// size must stay the same across pages or later pages overlap earlier ones.
+// A size of 0 or less means the default; sizes above Xero's maximum are capped.
+func addPagination(url *urlbuilder.URL, nextPage common.NextPageToken, size int) {
+	page := "1"
+	if nextPage != "" {
+		page = nextPage.String()
+	}
+
+	if size <= 0 {
+		size = pageSize
+	}
+
+	url.WithQueryParam("page", page)
+	url.WithQueryParam("pageSize", strconv.Itoa(min(size, maxPageSize)))
+}
+
 func (c *Connector) parseReadResponse(
 	ctx context.Context,
 	params common.ReadParams,
 	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ReadResult, error) {
+	return parseRecords(response, params.ObjectName, params.Fields)
+}
+
+// parseRecords turns a list response into rows; Read and Search share it.
+func parseRecords(
+	response *common.JSONHTTPResponse,
+	objectName string,
+	fields datautils.StringSet,
+) (*common.ReadResult, error) {
 	return common.ParseResult(
 		response,
-		common.ExtractRecordsFromPath(naming.CapitalizeFirstLetter(params.ObjectName)),
+		common.ExtractRecordsFromPath(naming.CapitalizeFirstLetter(objectName)),
 		nextRecordsURL(),
 		common.GetMarshaledData,
-		params.Fields,
+		fields,
 	)
 }
 
