@@ -6,7 +6,6 @@ import (
 )
 
 var incrementalObjects = datautils.NewSet( //nolint:gochecknoglobals
-	"activities",
 	"archive_files",
 	"meeting_activities_report",
 	"meeting_summaries",
