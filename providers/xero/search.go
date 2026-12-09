@@ -61,14 +61,7 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	readParams := common.ReadParams{
-		ObjectName: params.ObjectName,
-		Fields:     params.Fields,
-		NextPage:   params.NextPage,
-		PageSize:   int(params.Limit),
-	}
-
-	addPagination(url, readParams)
+	addPagination(url, params.NextPage, int(params.Limit))
 
 	resp, err := c.JSONHTTPClient().Get(ctx, url.String(),
 		common.Header{Key: "Xero-Tenant-Id", Value: c.tenantId},
@@ -78,7 +71,7 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	return c.parseReadResponse(ctx, readParams, nil, resp)
+	return parseRecords(resp, params.ObjectName, params.Fields)
 }
 
 // addSearchFilters adds the filters to the URL. A dedicated query param holds one value,
@@ -93,7 +86,7 @@ func addSearchFilters(url *urlbuilder.URL, queryParams map[string]string, filter
 		}
 
 		if param, ok := queryParams[strings.ToLower(filter.FieldName)]; ok {
-			if _, set := url.GetFirstQueryParam(param); set {
+			if _, exists := url.GetFirstQueryParam(param); exists {
 				return fmt.Errorf("%w: %s", errRepeatedFilterField, filter.FieldName)
 			}
 
