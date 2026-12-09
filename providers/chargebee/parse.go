@@ -2,6 +2,7 @@ package chargebee
 
 import (
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/spyzhov/ajson"
 )
@@ -45,7 +46,9 @@ func extractRecords(objectName string) common.RecordsFunc {
 	}
 }
 
-func nextRecordsURL() common.NextPageFunc {
+// nextRecordsURL returns the request URL with Chargebee's next offset, so the next
+// page keeps the same filters and page size.
+func nextRecordsURL(url *urlbuilder.URL) common.NextPageFunc {
 	return func(node *ajson.Node) (string, error) {
 		nextOffset, err := jsonquery.New(node).StringOptional("next_offset")
 		if err != nil {
@@ -56,6 +59,8 @@ func nextRecordsURL() common.NextPageFunc {
 			return "", nil
 		}
 
-		return *nextOffset, nil
+		url.WithQueryParam("offset", *nextOffset)
+
+		return url.String(), nil
 	}
 }
