@@ -21,6 +21,13 @@ func (c *Connector) EnsureObjects(ctx context.Context) (*Objects, error) {
 		return nil, nil //nolint:nilnil // nil objects is a valid state (no objects configured)
 	}
 
+	// No objects configured (e.g. a connection used only for proxy calls): create nothing,
+	// including the stream consumption table, which only stream reads use. This keeps
+	// such connections from needing CREATE TABLE on the schema.
+	if len(*c.objects) == 0 {
+		return nil, nil //nolint:nilnil // no objects configured, nothing to create
+	}
+
 	// Validate all objects have required configuration
 	if err := c.objects.Validate(); err != nil {
 		return nil, err
