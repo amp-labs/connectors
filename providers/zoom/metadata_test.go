@@ -34,8 +34,10 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 			Name: "Successfully describe multiple objects with metadata",
 			Input: []string{
 				"users", "groups",
-				"activities_report", "devices_groups",
-				"meetings", "account_meetings"},
+				"activity_logs",
+				"device_groups",
+				"meetings",
+				"meeting_instances", "AMPERSAND-all_meeting_instances"},
 			Server:     mockserver.Dummy(),
 			Comparator: testconn.ComparatorSubsetMetadata,
 			Expected: &common.ListObjectMetadataResult{
@@ -60,8 +62,8 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 							},
 						},
 					},
-					"activities_report": {
-						DisplayName: "Activities Report",
+					"activity_logs": {
+						DisplayName: "Activity Logs",
 						Fields: map[string]common.FieldMetadata{
 							"type": {
 								DisplayName:  "type",
@@ -77,8 +79,8 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 							},
 						},
 					},
-					"devices_groups": {
-						DisplayName: "Devices Groups",
+					"device_groups": {
+						DisplayName: "Device Groups",
 						Fields: map[string]common.FieldMetadata{
 							"zdm_group_id": {
 								DisplayName:  "zdm_group_id",
@@ -97,13 +99,23 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 							},
 						},
 					},
-					"account_meetings": {
-						DisplayName: "All Meetings",
+					"meeting_instances": {
+						DisplayName: "My Meeting Instances",
 						Fields: map[string]common.FieldMetadata{
-							"duration": {
-								DisplayName:  "duration",
-								ValueType:    "int",
-								ProviderType: "integer",
+							"start_time": {
+								DisplayName:  "start_time",
+								ValueType:    "string",
+								ProviderType: "string",
+							},
+						},
+					},
+					"AMPERSAND-all_meeting_instances": {
+						DisplayName: "All Meeting Instances",
+						Fields: map[string]common.FieldMetadata{
+							"start_time": {
+								DisplayName:  "start_time",
+								ValueType:    "string",
+								ProviderType: "string",
 							},
 						},
 					},

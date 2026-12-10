@@ -76,7 +76,7 @@ func workflowStatusServer(
 		cases = append(cases,
 			mockserver.Case{
 				If:   mockcond.And{mockcond.MethodGET(), mockcond.Path("/api/v2/jobs/" + jobID)},
-				Then: mockserver.ResponseString(http.StatusOK, `{"id":"`+jobID+`"}`),
+				Then: mockserver.ResponseString(http.StatusOK, `{"id":"`+jobID+`","currentMilestone":"Prospect"}`),
 			},
 			mockserver.Case{
 				If: mockcond.And{
@@ -253,4 +253,47 @@ func TestGetRecordsByIdsJobsCurrentWorkflowStatus(t *testing.T) {
 			}
 		})
 	}
+}
+
+// When a custom field is also selected, Fields is built from a clone of Raw;
+// the status must land in both.
+func TestGetRecordsByIdsJobsMilestoneStatusWithCustomField(t *testing.T) {
+	t.Parallel()
+
+	srv := mockserver.Switch{
+		Setup: mockserver.ContentJSON(),
+		Cases: []mockserver.Case{
+			{
+				If:   mockcond.And{mockcond.MethodGET(), mockcond.Path("/api/v2/jobs/job-001")},
+				Then: mockserver.ResponseString(http.StatusOK, `{"id":"job-001"}`),
+			},
+			{
+				If: mockcond.And{mockcond.MethodGET(), mockcond.Path("/api/v2/jobs/job-001/custom-fields")},
+				Then: mockserver.ResponseString(http.StatusOK,
+					`{"count":1,"pageStartIndex":0,"items":[`+
+						`{"id":"cf-1","label":"Appointment Outcome","fieldType":"Text","values":["Sold"]}]}`),
+			},
+			{
+				If: mockcond.And{
+					mockcond.MethodGET(),
+					mockcond.Path("/api/v2/jobs/job-001/milestones/current"),
+					mockcond.QueryParam("includes", "status"),
+				},
+				Then: mockserver.Response(http.StatusOK, jobMilestoneCurrentStatusResponse),
+			},
+		},
+		Default: mockserver.ResponseString(http.StatusInternalServerError, `{"error":"unexpected"}`),
+	}.Server()
+	defer srv.Close()
+
+	conn, err := constructTestReadConnector(srv.URL)
+	assert.NilError(t, err)
+
+	fields := []string{"id", "appointment_outcome", fieldMilestoneStatus, fieldMilestoneStatusName}
+
+	res, err := conn.GetRecordsByIds(context.Background(), objectJobs, []string{"job-001"}, fields, nil)
+	assert.NilError(t, err)
+	assert.Equal(t, len(res.Rows), 1)
+	assert.Equal(t, res.Rows[0].Fields["appointment_outcome"], "Sold")
+	assertMilestoneStatus(t, res.Rows[0], fields, map[string]any{"job-001": expectedCurrentWorkflowStatus()})
 }

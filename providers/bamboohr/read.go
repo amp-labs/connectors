@@ -4,14 +4,12 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/amp-labs/connectors/providers/bamboohr/internal/core"
-	"github.com/amp-labs/connectors/providers/bamboohr/internal/metadata"
 	"github.com/spyzhov/ajson"
 )
 
@@ -23,9 +21,6 @@ const (
 
 	cursorPageLimitKey = "page[limit]"
 	cursorPageAfterKey = "page[after]"
-
-	dateFormat                    = "2006-01-02"
-	defaultWhosOutWindowDaysAhead = 14
 )
 
 // buildReadRequest assembles a GET for a supported read object.
@@ -33,9 +28,7 @@ const (
 // Incremental read is not supported: ReadParams.Since and ReadParams.Until are ignored.
 // BambooHR list endpoints do not offer a shared updated-since (or equivalent) query
 // parameter across the objects we read, and there is no consistent last-modified
-// timestamp field to apply connector-side time filtering. The whos_out object
-// requires start/end dates on the request; those come from the current date and a
-// fixed forward window (see addDefaultWhosOutDateRange), not from Since/Until.
+// timestamp field to apply connector-side time filtering.
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
 	if err := params.ValidateParams(true); err != nil {
 		return nil, err
@@ -65,12 +58,7 @@ func (c *Connector) buildReadURL(params common.ReadParams) (*urlbuilder.URL, err
 		return urlbuilder.New(params.NextPage.String())
 	}
 
-	path, err := metadata.Schemas.FindURLPath(c.ProviderContext.Module(), params.ObjectName)
-	if err != nil {
-		return nil, err
-	}
-
-	endpointURL, err := core.ObjectURL(c.ProviderInfo().BaseURL, path)
+	endpointURL, err := core.ObjectURLForName(c.ProviderInfo().BaseURL, params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
@@ -82,10 +70,6 @@ func (c *Connector) buildReadURL(params common.ReadParams) (*urlbuilder.URL, err
 
 func addPaginationParams(endpointURL *urlbuilder.URL, params common.ReadParams) {
 	pageSize := readhelper.PageSizeWithDefaultStr(params, defaultPageSize)
-
-	if params.ObjectName == objectWhosOut {
-		addDefaultWhosOutDateRange(endpointURL)
-	}
 
 	if pageNumberReadObjects.Has(params.ObjectName) {
 		endpointURL.WithQueryParam(pageKey, "1")
@@ -100,13 +84,6 @@ func addPaginationParams(endpointURL *urlbuilder.URL, params common.ReadParams) 
 	if cursorReadObjects.Has(params.ObjectName) {
 		endpointURL.WithQueryParam(cursorPageLimitKey, pageSize)
 	}
-}
-
-func addDefaultWhosOutDateRange(endpointURL *urlbuilder.URL) {
-	start := time.Now().UTC()
-
-	endpointURL.WithQueryParam("start", start.Format(dateFormat))
-	endpointURL.WithQueryParam("end", start.AddDate(0, 0, defaultWhosOutWindowDaysAhead).Format(dateFormat))
 }
 
 func (c *Connector) parseReadResponse(
@@ -130,20 +107,29 @@ func (c *Connector) parseReadResponse(
 }
 
 func nodeRecordsForRead(c *Connector, objectName string) common.NodeRecordsFunc {
-	if objectName == objectMetaUsers {
+	if keyedObjectRead(objectName) {
 		return keyedObjectRecordNodes()
 	}
 
-	recordsKey := metadata.Schemas.LookupArrayFieldName(c.ProviderContext.Module(), objectName)
+	recordsKey := readRecordsArrayKey(objectName)
 
 	return func(node *ajson.Node) ([]*ajson.Node, error) {
 		return jsonquery.New(node).ArrayOptional(recordsKey)
 	}
 }
 
+func keyedObjectRead(objectName string) bool {
+	switch objectName {
+	case objectTrainingCategory, objectTrainingType:
+		return true
+	default:
+		return false
+	}
+}
+
 // keyedObjectRecordNodes returns a NodeRecordsFunc for read responses whose body is a
 // JSON object keyed by record id, not a wrapper with an array field. BambooHR uses this
-// shape for meta_users (see test/read/meta-users.json). Each object value becomes one
+// shape for training category/type lists. Each object value becomes one
 // record node; iteration order is undefined.
 func keyedObjectRecordNodes() common.NodeRecordsFunc {
 	return func(node *ajson.Node) ([]*ajson.Node, error) {

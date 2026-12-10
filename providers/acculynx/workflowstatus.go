@@ -3,6 +3,7 @@ package acculynx
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -136,6 +137,23 @@ func (c *Connector) attachWorkflowStatusRows(ctx context.Context, fields []strin
 
 		return nil
 	}
+}
+
+// addMilestoneStatus is the GetRecordsByIds counterpart of
+// attachWorkflowStatusRows, so a job fetched for a webhook carries its current
+// status. It writes to both maps because fields may be a clone of raw with
+// custom fields added.
+func (c *Connector) addMilestoneStatus(ctx context.Context, jobID string, raw, fields map[string]any) error {
+	status, ok, err := c.workflowStatusFor(ctx, jobID)
+	if err != nil || !ok {
+		return err
+	}
+
+	values := milestoneStatusValues(status)
+	maps.Copy(raw, values)
+	maps.Copy(fields, values)
+
+	return nil
 }
 
 // workflowStatusFor fetches one job's current workflow status. A failed fetch

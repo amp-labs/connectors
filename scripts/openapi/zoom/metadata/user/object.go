@@ -21,7 +21,7 @@ var (
 	)
 
 	objectEndpoints = core.NewTrackedMap(map[string]string{ // nolint:gochecknoglobals
-		"/contacts/groups": "contacts_groups",
+		"/contacts/groups": "contact_groups",
 	})
 )
 

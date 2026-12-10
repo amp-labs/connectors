@@ -16,46 +16,14 @@ func TestListObjectMetadata(t *testing.T) {
 		{
 			Name: "Successful metadata for core HR objects",
 			Input: []string{
-				"employees_directory",
-				"meta_users",
 				"employees",
-				"time_off_requests",
-				"whos_out",
+				"time-off/requests",
+				"time-tracking/projects",
 			},
 			Server:     mockserver.Dummy(),
 			Comparator: testconn.ComparatorSubsetMetadata,
 			Expected: &common.ListObjectMetadataResult{
 				Result: map[string]common.ObjectMetadata{
-					"employees_directory": {
-						DisplayName: "Employees Directory",
-						Fields: map[string]common.FieldMetadata{
-							"id": {
-								DisplayName:  "Id",
-								ValueType:    "string",
-								ProviderType: "string",
-							},
-							"firstName": {
-								DisplayName:  "First Name",
-								ValueType:    "string",
-								ProviderType: "string",
-							},
-						},
-					},
-					"meta_users": {
-						DisplayName: "Users",
-						Fields: map[string]common.FieldMetadata{
-							"id": {
-								DisplayName:  "Id",
-								ValueType:    "int",
-								ProviderType: "integer",
-							},
-							"email": {
-								DisplayName:  "Email",
-								ValueType:    "string",
-								ProviderType: "string",
-							},
-						},
-					},
 					"employees": {
 						DisplayName: "Employees",
 						Fields: map[string]common.FieldMetadata{
@@ -66,7 +34,7 @@ func TestListObjectMetadata(t *testing.T) {
 							},
 						},
 					},
-					"time_off_requests": {
+					"time-off/requests": {
 						DisplayName: "Time Off Requests",
 						Fields: map[string]common.FieldMetadata{
 							"id": {
@@ -76,13 +44,13 @@ func TestListObjectMetadata(t *testing.T) {
 							},
 						},
 					},
-					"whos_out": {
-						DisplayName: "Who's Out",
+					"time-tracking/projects": {
+						DisplayName: "Time Tracking Projects",
 						Fields: map[string]common.FieldMetadata{
 							"id": {
 								DisplayName:  "id",
-								ValueType:    "string",
-								ProviderType: "string",
+								ValueType:    "int",
+								ProviderType: "integer",
 							},
 						},
 					},

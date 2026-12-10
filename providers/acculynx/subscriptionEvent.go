@@ -95,11 +95,14 @@ var topicObjectOverrides = map[string]string{
 // topicEventTypeOverrides pins topics whose suffix misclassifies them.
 // company_assigned ends in _assigned (suffix heuristic: other), but it is an
 // update to the job's representative slot: the slot always exists, assignment
-// fills it. Consulted before the suffix switch in EventType.
+// fills it. appointments.initial_created ends in _created (heuristic: create),
+// but it sets the initial appointment on a job that already exists.
+// Consulted before the suffix switch in EventType.
 //
 //nolint:gochecknoglobals
 var topicEventTypeOverrides = map[string]common.SubscriptionEventType{
 	"job.representatives.company_assigned": common.SubscriptionEventTypeUpdate,
+	"job.appointments.initial_created":     common.SubscriptionEventTypeUpdate,
 }
 
 // PreLoadData is a no-op for AccuLynx — webhook payloads are self-contained.
@@ -241,49 +244,9 @@ func (e SubscriptionEvent) EventTimeStampNano() (int64, error) {
 	return t.UnixNano(), nil
 }
 
-// topicToUpdatedFields maps each specific-change topic to its wire-format
-// field name under event.<object>. Generic and create topics resolve to an
-// empty slice in UpdatedFields. Representative topics are absent on purpose:
-// they are updates to the jobs/representatives object itself, where no single
-// field can express the change, so UpdatedFields stays empty and consumers
-// watch with watchFieldsAuto.
-//
-// The status topic also reports the AMPERSAND-currentMilestoneStatus* jobs
-// read fields that carry the changed status (see workflowstatus.go), so
-// integrations watching them receive the event.
-//
-//nolint:gochecknoglobals
-var topicToUpdatedFields = map[string][]string{
-	"job.milestone.current_changed":                     {"milestone"},
-	"job.milestone.status.current_changed":              {"milestone", fieldMilestoneStatus, fieldMilestoneStatusName},
-	"job.financials.approved-value_changed":             {"financials"},
-	"job.category_changed":                              {"jobCategory"},
-	"job.work-type_changed":                             {"workType"},
-	"job.trade-type_changed":                            {"tradeTypes"},
-	"job.contacts.primary_changed":                      {"contacts"},
-	"job.appointments.initial_created":                  {"initialAppointment"},
-	"job.appointments.initial_updated":                  {"initialAppointment"},
-	"job.invoice_updated":                               {"invoice"},
-	"job.invoice_voided":                                {"invoice"},
-	"job.custom-field.value_changed":                    {"customField"},
-	"job.custom-field.status_changed":                   {"customField"},
-	"contact.custom-field.value_changed":                {"customField"},
-	"contact.custom-field.status_changed":               {"customField"},
-	"job.accounting.integration-status.current_changed": {"accounting"},
-}
-
-// UpdatedFields returns the field name(s) the topic implies. Empty slice for
-// generic update/create topics.
+// UpdatedFields is always empty. AccuLynx webhook payloads do not name the
+// fields that changed, and we do not infer them from the topic.
 func (e SubscriptionEvent) UpdatedFields() ([]string, error) {
-	topic, err := e.RawEventName()
-	if err != nil {
-		return nil, err
-	}
-
-	if fields, ok := topicToUpdatedFields[topic]; ok {
-		return fields, nil
-	}
-
 	return []string{}, nil
 }
 

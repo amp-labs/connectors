@@ -1,0 +1,40 @@
+{
+  "from": "2026-11-03",
+  "to": "2026-12-02",
+  "page_count": 2,
+  "page_size": 2,
+  "total_records": 4,
+  "next_page_token": "",
+  "meetings": [
+    {
+      "uuid": "H9sMhq4HSWyFitQv7808ZA==",
+      "id": 83625651564,
+      "host_id": "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
+      "type": 2,
+      "topic": "Database Migration & Architecture Sync",
+      "user_name": "Alice",
+      "user_email": "alice@test.com",
+      "start_time": "2026-11-25T20:06:17Z",
+      "end_time": "2026-11-25T20:46:17Z",
+      "duration": 40,
+      "total_minutes": 40,
+      "participants_count": 1,
+      "source": "Zoom"
+    },
+    {
+      "uuid": "Yu+rlhZOT2i+3MLKAYNI6w==",
+      "id": 88033623689,
+      "host_id": "KfDcuGIdfdlfdQgePTO8WbOqwIQ",
+      "type": 2,
+      "topic": "Project Alpha: Weekly Status Update",
+      "user_name": "Alice",
+      "user_email": "alice@test.com",
+      "start_time": "2026-12-01T21:06:17Z",
+      "end_time": "2026-12-01T21:46:17Z",
+      "duration": 40,
+      "total_minutes": 40,
+      "participants_count": 1,
+      "source": "Zoom"
+    }
+  ]
+}

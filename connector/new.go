@@ -18,6 +18,7 @@ import (
 	"github.com/amp-labs/connectors/providers/ashby"
 	"github.com/amp-labs/connectors/providers/atlassian"
 	"github.com/amp-labs/connectors/providers/attio"
+	"github.com/amp-labs/connectors/providers/auphan"
 	"github.com/amp-labs/connectors/providers/avoma"
 	"github.com/amp-labs/connectors/providers/aws"
 	"github.com/amp-labs/connectors/providers/bamboohr"
@@ -63,6 +64,7 @@ import (
 	"github.com/amp-labs/connectors/providers/fireflies"
 	"github.com/amp-labs/connectors/providers/flatfile"
 	"github.com/amp-labs/connectors/providers/fourfour"
+	"github.com/amp-labs/connectors/providers/freshchat"
 	"github.com/amp-labs/connectors/providers/freshdesk"
 	"github.com/amp-labs/connectors/providers/front"
 	"github.com/amp-labs/connectors/providers/g2"
@@ -189,6 +191,8 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.Ashby:                             wrapper(newAshbyConnector),
 	providers.Atlassian:                         wrapper(newAtlassianConnector),
 	providers.Attio:                             wrapper(newAttioConnector),
+	providers.Auphan:                            wrapper(newAuphanConnector),
+	providers.AuphanSandbox:                     wrapper(newAuphanSandboxConnector),
 	providers.Avoma:                             wrapper(newAvomaConnector),
 	providers.Bentley:                           wrapper(newBentleyConnector),
 	providers.BigQuery:                          wrapper(newBigQueryConnector),
@@ -233,6 +237,7 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.Fireflies:                         wrapper(newFirefliesConnector),
 	providers.Flatfile:                          wrapper(newFlatfileConnector),
 	providers.FourFour:                          wrapper(newFourFourConnector),
+	providers.Freshchat:                         wrapper(newFreshchatConnector),
 	providers.Freshdesk:                         wrapper(newFreshdeskConnector),
 	providers.Front:                             wrapper(newFrontConnector),
 	providers.G2:                                wrapper(newG2Connector),
@@ -317,6 +322,7 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.RevenueCat:                        wrapper(newRevenueCatConnector),
 	providers.RingCentral:                       wrapper(newRingCentral),
 	providers.SageIntacct:                       wrapper(newSageIntacctConnector),
+	providers.SageIntacctClientCredentials:      wrapper(newSageIntacctClientCredentialsConnector),
 	providers.Salesfinity:                       wrapper(newSalesfinityConnector),
 	providers.Salesflare:                        wrapper(newSalesflareConnector),
 	providers.Salesforce:                        wrapper(newSalesforceConnector),
@@ -327,6 +333,7 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.Sellsy:                            wrapper(newSellsyConnector),
 	providers.SendGrid:                          wrapper(newSendGridConnector),
 	providers.ServiceNow:                        wrapper(newServiceNowConnector),
+	providers.ServiceNowPKCE:                    wrapper(newServiceNowPKCEConnector),
 	providers.Shopify:                           wrapper(newShopifyConnector),
 	providers.Slack:                             wrapper(newSlackBotConnector),
 	providers.SlackUserScope:                    wrapper(newSlackUserConnector),
@@ -735,6 +742,7 @@ func newCustomerJourneysAppConnector(
 ) (*customerapp.Connector, error) {
 	return customerapp.NewConnector(
 		customerapp.WithAuthenticatedClient(params.AuthenticatedClient),
+		customerapp.WithMetadata(params.Metadata),
 	)
 }
 
@@ -922,6 +930,12 @@ func newGetResponseConnector(
 	return getresponse.NewConnector(params)
 }
 
+func newFreshchatConnector(
+	params common.ConnectorParams,
+) (*freshchat.Connector, error) {
+	return freshchat.NewConnector(params)
+}
+
 func newFreshdeskConnector(
 	params common.ConnectorParams,
 ) (*freshdesk.Connector, error) {
@@ -947,6 +961,12 @@ func newServiceNowConnector(
 	params common.ConnectorParams,
 ) (*servicenow.Connector, error) {
 	return servicenow.NewConnector(params)
+}
+
+func newServiceNowPKCEConnector(
+	params common.ConnectorParams,
+) (*servicenow.Connector, error) {
+	return servicenow.NewPKCEConnector(params)
 }
 
 func newChiliPiperConnector(
@@ -1049,6 +1069,18 @@ func newPinterestConnector(
 	params common.ConnectorParams,
 ) (*pinterest.Connector, error) {
 	return pinterest.NewConnector(params)
+}
+
+func newAuphanConnector(
+	params common.ConnectorParams,
+) (*auphan.Connector, error) {
+	return auphan.NewConnector(params)
+}
+
+func newAuphanSandboxConnector(
+	params common.ConnectorParams,
+) (*auphan.Connector, error) {
+	return auphan.NewSandboxConnector(params)
 }
 
 func newAvomaConnector(
@@ -1215,6 +1247,12 @@ func newSageIntacctConnector(
 	params common.ConnectorParams,
 ) (*sageintacct.Connector, error) {
 	return sageintacct.NewConnector(params)
+}
+
+func newSageIntacctClientCredentialsConnector(
+	params common.ConnectorParams,
+) (*sageintacct.Connector, error) {
+	return sageintacct.NewConnectorForProvider(providers.SageIntacctClientCredentials, params)
 }
 
 func newLinearConnector(

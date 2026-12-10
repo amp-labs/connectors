@@ -13,6 +13,7 @@ import (
 	"github.com/amp-labs/connectors/internal/components/schema"
 	"github.com/amp-labs/connectors/internal/components/writer"
 	"github.com/amp-labs/connectors/providers"
+	"github.com/amp-labs/connectors/providers/google/internal/shared"
 )
 
 const apiVersion = "v3"
@@ -26,6 +27,8 @@ type Adapter struct {
 }
 
 func NewAdapter(params common.ConnectorParams) (*Adapter, error) {
+	params.AuthenticatedClient = shared.NewFailedPreconditionRetryClient(params.AuthenticatedClient)
+
 	return components.Initialize(providers.Google, params, constructor)
 }
 
@@ -33,6 +36,10 @@ func constructor(base *components.Connector) (*Adapter, error) {
 	adapter := &Adapter{
 		Connector: base,
 	}
+
+	// Calls made directly on the shared JSON client (outside the Reader/Writer/Deleter) need
+	// Google rate-limit detection too, so a quota 403 is retryable rather than forbidden.
+	adapter.SetErrorHandler(shared.InterpretSharedClientError)
 
 	errorHandler := interpreter.ErrorHandler{
 		JSON: interpreter.DirectFaultyResponder{Callback: adapter.interpretJSONError},
