@@ -30,18 +30,26 @@ import (
 //	}
 //
 // workflowStatus.id is the stable company-defined status key. The entry is
-// exposed on jobs as currentWorkflowStatus, as AccuLynx sends it except for
-// duration.endDate (see currentStatus).
+// exposed on jobs as the virtual field AMPERSAND-currentMilestoneStatus, as
+// AccuLynx sends it except for duration.endDate (see currentStatus), and its
+// name alone as AMPERSAND-currentMilestoneStatusName.
 //
 // The fetch costs one extra call per job, so it runs only when the caller
-// selects currentWorkflowStatus — reads that do not select it are unchanged.
+// selects either field — reads that select neither are unchanged.
 // Accounts without custom workflows answer with an empty "statuses" array
 // (verified live; the spec also documents a 412 for that case).
 //
 // References:
 //   - https://apidocs.acculynx.com/reference/getcurrentjobmilestone
 
-const fieldCurrentWorkflowStatus = "currentWorkflowStatus"
+// Virtual fields: not native to AccuLynx, hence the AMPERSAND- prefix.
+const (
+	fieldMilestoneStatus     = "AMPERSAND-currentMilestoneStatus"
+	fieldMilestoneStatusName = "AMPERSAND-currentMilestoneStatusName"
+)
+
+//nolint:gochecknoglobals
+var milestoneStatusFields = []string{fieldMilestoneStatus, fieldMilestoneStatusName}
 
 // currentMilestoneResponse is the part of GET /jobs/{jobId}/milestones/current
 // the status lookup needs.
@@ -58,21 +66,39 @@ type currentMilestoneResponse struct {
 	} `json:"duration"`
 }
 
-// wantsWorkflowStatus reports whether the caller selected currentWorkflowStatus.
-// Case-insensitive: the framework may lowercase requested field names.
-func wantsWorkflowStatus(fields []string) bool {
-	return slices.ContainsFunc(fields, func(field string) bool {
-		return strings.EqualFold(field, fieldCurrentWorkflowStatus)
+// wantsMilestoneStatus reports whether the caller selected either milestone
+// status field.
+func wantsMilestoneStatus(fields []string) bool {
+	return slices.ContainsFunc(milestoneStatusFields, func(name string) bool {
+		return hasField(fields, name)
 	})
 }
 
+// hasField matches case-insensitively: the framework may lowercase requested
+// field names.
+func hasField(fields []string, name string) bool {
+	return slices.ContainsFunc(fields, func(field string) bool {
+		return strings.EqualFold(field, name)
+	})
+}
+
+// milestoneStatusValues returns both virtual fields for a current status, or
+// null for both when the job has none.
+func milestoneStatusValues(status map[string]any) map[string]any {
+	if status == nil {
+		return map[string]any{fieldMilestoneStatus: nil, fieldMilestoneStatusName: nil}
+	}
+
+	return map[string]any{fieldMilestoneStatus: status, fieldMilestoneStatusName: status["name"]}
+}
+
 // attachWorkflowStatusRows returns a row post-processor that fetches each job's
-// current workflow status concurrently and sets it on the row's Raw and Fields.
-// A job with no current status gets null; a job whose fetch failed keeps the
-// field absent (see workflowStatusFor).
-func (c *Connector) attachWorkflowStatusRows(ctx context.Context) readhelper.RowPostProcessor {
+// current workflow status concurrently. Both virtual fields go on Raw; Fields
+// gets the selected ones. A job with no current status gets null; a job whose
+// fetch failed keeps the fields absent (see workflowStatusFor).
+func (c *Connector) attachWorkflowStatusRows(ctx context.Context, fields []string) readhelper.RowPostProcessor {
 	return func(rows []common.ReadResultRow) error {
-		statuses := make([]any, len(rows))
+		statuses := make([]map[string]any, len(rows))
 		fetched := make([]bool, len(rows))
 		jobs := make([]simultaneously.Job, 0, len(rows))
 
@@ -95,9 +121,16 @@ func (c *Connector) attachWorkflowStatusRows(ctx context.Context) readhelper.Row
 		}
 
 		for idx := range rows {
-			if fetched[idx] {
-				rows[idx].Raw[fieldCurrentWorkflowStatus] = statuses[idx]
-				rows[idx].Fields[strings.ToLower(fieldCurrentWorkflowStatus)] = statuses[idx]
+			if !fetched[idx] {
+				continue
+			}
+
+			for name, value := range milestoneStatusValues(statuses[idx]) {
+				rows[idx].Raw[name] = value
+
+				if hasField(fields, name) {
+					rows[idx].Fields[strings.ToLower(name)] = value
+				}
 			}
 		}
 
@@ -111,7 +144,7 @@ func (c *Connector) attachWorkflowStatusRows(ctx context.Context) readhelper.Row
 // field, so a status stored downstream is kept rather than cleared. Skips are
 // logged because they are otherwise indistinguishable from a job that was
 // never enriched. Only the caller's own cancellation is returned as an error.
-func (c *Connector) workflowStatusFor(ctx context.Context, jobID string) (any, bool, error) {
+func (c *Connector) workflowStatusFor(ctx context.Context, jobID string) (map[string]any, bool, error) {
 	statuses, err := c.fetchMilestoneStatuses(ctx, jobID)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -130,7 +163,7 @@ func (c *Connector) workflowStatusFor(ctx context.Context, jobID string) (any, b
 // currentStatus returns the isCurrent entry without its duration.endDate, or
 // nil when the job has none (empty or missing "statuses", or no entry flagged
 // current).
-func currentStatus(statuses []map[string]any) any {
+func currentStatus(statuses []map[string]any) map[string]any {
 	for _, status := range statuses {
 		if current, _ := status["isCurrent"].(bool); !current {
 			continue

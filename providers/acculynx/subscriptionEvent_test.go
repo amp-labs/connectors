@@ -253,7 +253,9 @@ func TestSubscriptionEvent_UpdatedFields(t *testing.T) {
 		// against live AccuLynx test-event payloads.
 		{"job.milestone.current_changed", []string{"milestone"}},
 		// Also reports the jobs read field that carries the status.
-		{"job.milestone.status.current_changed", []string{"milestone", "currentWorkflowStatus"}},
+		{"job.milestone.status.current_changed", []string{
+			"milestone", "AMPERSAND-currentMilestoneStatus", "AMPERSAND-currentMilestoneStatusName",
+		}},
 		{"job.financials.approved-value_changed", []string{"financials"}},
 		{"job.category_changed", []string{"jobCategory"}},
 		{"job.work-type_changed", []string{"workType"}},

@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -103,8 +104,8 @@ type workflowStatusCase struct {
 	fields      []string
 	statusByJob map[string]http.HandlerFunc
 	wantCalls   int32
-	// want maps job id to the expected currentWorkflowStatus; a job missing
-	// from the map must not carry the field at all.
+	// want maps job id to the expected AMPERSAND-currentMilestoneStatus; a job
+	// missing from the map must not carry either virtual field.
 	want map[string]any
 }
 
@@ -115,15 +116,29 @@ func workflowStatusCases() []workflowStatusCase {
 
 	return []workflowStatusCase{
 		{
-			name:        "selected: the current entry, or null for a job without one",
-			fields:      []string{"id", "currentWorkflowStatus"},
+			name:        "status selected: the current entry, or null for a job without one",
+			fields:      []string{"id", fieldMilestoneStatus},
 			statusByJob: map[string]http.HandlerFunc{"job-001": found, "job-002": empty},
 			wantCalls:   2,
 			want:        map[string]any{"job-001": expectedCurrentWorkflowStatus(), "job-002": nil},
 		},
 		{
-			name:        "selected in lowercase",
-			fields:      []string{"id", "currentworkflowstatus"},
+			name:        "status selected in lowercase",
+			fields:      []string{"id", "ampersand-currentmilestonestatus"},
+			statusByJob: map[string]http.HandlerFunc{"job-001": found, "job-002": empty},
+			wantCalls:   2,
+			want:        map[string]any{"job-001": expectedCurrentWorkflowStatus(), "job-002": nil},
+		},
+		{
+			name:        "only name selected",
+			fields:      []string{"id", fieldMilestoneStatusName},
+			statusByJob: map[string]http.HandlerFunc{"job-001": found, "job-002": empty},
+			wantCalls:   2,
+			want:        map[string]any{"job-001": expectedCurrentWorkflowStatus(), "job-002": nil},
+		},
+		{
+			name:        "both selected: still one call per job",
+			fields:      []string{"id", fieldMilestoneStatus, fieldMilestoneStatusName},
 			statusByJob: map[string]http.HandlerFunc{"job-001": found, "job-002": empty},
 			wantCalls:   2,
 			want:        map[string]any{"job-001": expectedCurrentWorkflowStatus(), "job-002": nil},
@@ -137,7 +152,7 @@ func workflowStatusCases() []workflowStatusCase {
 		},
 		{
 			name:        "404 leaves that job without the field and the rest succeeds",
-			fields:      []string{"id", "currentWorkflowStatus"},
+			fields:      []string{"id", fieldMilestoneStatus},
 			statusByJob: map[string]http.HandlerFunc{"job-001": notFound, "job-002": found},
 			wantCalls:   2,
 			want:        map[string]any{"job-002": expectedCurrentWorkflowStatus()},
@@ -145,19 +160,41 @@ func workflowStatusCases() []workflowStatusCase {
 	}
 }
 
-// assertWorkflowStatus checks the field in both Fields (under fieldsKey) and Raw.
-func assertWorkflowStatus(t *testing.T, row common.ReadResultRow, fieldsKey string, want map[string]any) {
+// assertMilestoneStatus checks both virtual fields: Raw carries both whenever
+// the status was fetched, Fields carries only the selected ones (Read
+// lowercases the key, GetRecordsByIds keeps the caller's spelling).
+func assertMilestoneStatus(t *testing.T, row common.ReadResultRow, fields []string, want map[string]any) {
 	t.Helper()
 
-	wantValue, wantSet := want[row.Id]
+	status, wantSet := want[row.Id]
 
-	gotFields, fieldsSet := row.Fields[fieldsKey]
-	assert.Equal(t, fieldsSet, wantSet, "Fields presence for %s", row.Id)
-	assert.DeepEqual(t, gotFields, wantValue)
+	var wantName any
+	if status != nil {
+		wantName = status.(map[string]any)["name"] //nolint:forcetypeassert
+	}
 
-	gotRaw, rawSet := row.Raw[fieldCurrentWorkflowStatus]
-	assert.Equal(t, rawSet, wantSet, "Raw presence for %s", row.Id)
-	assert.DeepEqual(t, gotRaw, wantValue)
+	for name, wantValue := range map[string]any{fieldMilestoneStatus: status, fieldMilestoneStatusName: wantName} {
+		gotRaw, rawSet := row.Raw[name]
+		assert.Equal(t, rawSet, wantSet, "Raw %s presence for %s", name, row.Id)
+		assert.DeepEqual(t, gotRaw, wantValue)
+
+		gotFields, fieldsSet := fieldByName(row.Fields, name)
+		assert.Equal(t, fieldsSet, wantSet && hasField(fields, name), "Fields %s presence for %s", name, row.Id)
+
+		if fieldsSet {
+			assert.DeepEqual(t, gotFields, wantValue)
+		}
+	}
+}
+
+func fieldByName(fields map[string]any, name string) (any, bool) {
+	for key, value := range fields {
+		if strings.EqualFold(key, name) {
+			return value, true
+		}
+	}
+
+	return nil, false
 }
 
 func TestReadJobsCurrentWorkflowStatus(t *testing.T) {
@@ -184,7 +221,7 @@ func TestReadJobsCurrentWorkflowStatus(t *testing.T) {
 			assert.Equal(t, calls.Load(), tt.wantCalls)
 
 			for _, row := range res.Data {
-				assertWorkflowStatus(t, row, "currentworkflowstatus", tt.want)
+				assertMilestoneStatus(t, row, tt.fields, tt.want)
 			}
 		})
 	}
@@ -211,9 +248,8 @@ func TestGetRecordsByIdsJobsCurrentWorkflowStatus(t *testing.T) {
 			assert.Equal(t, len(res.Rows), 2)
 			assert.Equal(t, calls.Load(), tt.wantCalls)
 
-			// pickFields keeps the caller's spelling of the requested name.
 			for _, row := range res.Rows {
-				assertWorkflowStatus(t, row, tt.fields[1], tt.want)
+				assertMilestoneStatus(t, row, tt.fields, tt.want)
 			}
 		})
 	}

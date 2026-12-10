@@ -171,14 +171,14 @@ func (c *Connector) fetchSingleRecord(
 
 	// Same enrichment as the jobs read (see workflowstatus.go), so a webhook
 	// record fetched by id carries the status the event announced.
-	if objectName == objectJobs && wantsWorkflowStatus(fieldSet.List()) {
+	if objectName == objectJobs && wantsMilestoneStatus(fieldSet.List()) {
 		status, ok, err := c.workflowStatusFor(ctx, recordID)
 		if err != nil {
 			return common.ReadResultRow{}, err
 		}
 
 		if ok {
-			rawCopy[fieldCurrentWorkflowStatus] = status
+			maps.Copy(rawCopy, milestoneStatusValues(status))
 		}
 	}
 
