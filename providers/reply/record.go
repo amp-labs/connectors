@@ -58,10 +58,15 @@ func (c *Connector) GetRecordsByIds( //nolint:revive
 
 	result := common.NewBatchReadResult([]common.ReadResultRow{})
 
+	// Each job marks its own index, so ids whose fetch never started can be reported below.
+	ran := make([]bool, len(recordIds))
 	jobs := make([]simultaneously.Job, len(recordIds))
 
+	// Build one job per id that adds its row or its failure to the result.
 	for i, recordID := range recordIds {
 		jobs[i] = func(ctx context.Context) error {
+			ran[i] = true
+
 			rows, err := c.fetchRows(ctx, objectName, recordID, fields)
 			if err != nil {
 				result.AddFailure(recordID, err)
@@ -74,7 +79,14 @@ func (c *Connector) GetRecordsByIds( //nolint:revive
 		}
 	}
 
-	_ = simultaneously.DoCtx(ctx, maxConcurrentRecordFetch, jobs...)
+	doErr := simultaneously.DoCtx(ctx, maxConcurrentRecordFetch, jobs...)
+
+	// Report the ids whose fetch never started because the context ended first.
+	for i, recordID := range recordIds {
+		if !ran[i] {
+			result.AddFailure(recordID, doErr)
+		}
+	}
 
 	return result, result.Err()
 }

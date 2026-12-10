@@ -1,6 +1,7 @@
 package reply
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"sync"
@@ -296,5 +297,38 @@ func TestGetRecordsByIds_AttemptsEveryIdDespiteFailure(t *testing.T) {
 
 	if len(visited) != len(ids) {
 		t.Errorf("fetched %d of %d ids; a failure must not stop the rest", len(visited), len(ids))
+	}
+}
+
+// When the context has ended, every id is reported as a failure and the call returns an error, so
+// no id is left without a row or a failure.
+func TestGetRecordsByIds_CancelledContextReportsEveryId(t *testing.T) {
+	t.Parallel()
+
+	server := mockserver.Switch{
+		Setup:   mockserver.ContentJSON(),
+		Default: mockserver.ResponseString(http.StatusOK, `{"id":1,"email":"x@example.com"}`),
+	}.Server()
+	t.Cleanup(server.Close)
+
+	conn, err := constructTestConnector(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	ids := []string{"1", "2", "3", "4", "5", "6", "7", "8"}
+
+	result, err := conn.GetRecordsByIds(ctx, "contacts", ids, []string{"email"}, nil)
+	if err == nil {
+		t.Fatal("expected an error when the context has ended")
+	}
+
+	testconn.RequireRowIdsAnyOrder(t, result)
+
+	if len(result.Failures) != len(ids) {
+		t.Errorf("got %d failures, want one per id: %+v", len(result.Failures), result.Failures)
 	}
 }
