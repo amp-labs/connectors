@@ -15,8 +15,8 @@ import (
 
 // AccuLynx job workflow status:
 //
-// A workflow status is a company-defined step inside a milestone (e.g.
-// "Follow Up" under Prospect). The /jobs list and GET /jobs/{jobId} carry only
+// A workflow status is a step inside a milestone (e.g. "Follow Up" under
+// Prospect). The /jobs list and GET /jobs/{jobId} carry only
 // the milestone (currentMilestone, milestoneDate); /jobs ?includes= supports
 // contact and initialAppointment only, so the status cannot be expanded
 // inline. It lives exclusively on GET /jobs/{jobId}/milestones/current
@@ -29,7 +29,7 @@ import (
 //	  "workflowStatus": {"id": "...", "name": "consultation"}
 //	}
 //
-// workflowStatus.id is the stable company-defined status key. The entry is
+// workflowStatus.id is the stable status key. The entry is
 // exposed on jobs as the virtual field AMPERSAND-currentMilestoneStatus, as
 // AccuLynx sends it except for duration.endDate (see currentStatus), and its
 // name alone as AMPERSAND-currentMilestoneStatusName.
