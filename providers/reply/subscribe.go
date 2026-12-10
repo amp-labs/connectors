@@ -22,8 +22,11 @@ var _ connectors.SubscribeConnector = &Connector{}
 // several events creates one subscription per event. Reply needs no setup beforehand and has
 // no shared resource the subscriptions hang off, which is why there is no registration step.
 //
-// Every event is an activity, never a create, update or delete of a record, so events are
-// requested by their Reply name through ObjectEvents.PassThroughEvents (see eventRoutes).
+// Reply sends activity events, never a create, update or delete of a record. Each event still
+// concerns one record that GetRecordsByIds can fetch, so an update event requested on an object
+// subscribes to every Reply event of that object (see eventRoutes) and each delivery is reported
+// as an update of its record. Individual events can also be requested by their Reply name through
+// ObjectEvents.PassThroughEvents. Create and delete events are not offered.
 //
 // Reply accepts a second subscription for the same event and URL, so a Subscribe retried after
 // the first one's result was lost (a crash between Reply creating the subscriptions and the
@@ -43,9 +46,10 @@ var (
 	errInvalidSubscribeRequest   = errors.New("reply subscribe: invalid subscribe request")
 	errInvalidSubscriptionResult = errors.New("reply subscribe: invalid subscription result")
 	errNoEventsRequested         = errors.New("reply subscribe: no events requested")
-	errCRUDEventsNotSupported    = errors.New(
-		"reply subscribe: Reply sends no create, update or delete events, request its events as pass-through events",
+	errUnsupportedEventType      = errors.New(
+		"reply subscribe: only update events are offered, Reply sends no create or delete events",
 	)
+	errUnsupportedObject       = errors.New("reply subscribe: object has no Reply events")
 	errUnknownPassThroughEvent = errors.New("reply subscribe: not an event Reply offers")
 	errEventObjectMismatch     = errors.New("reply subscribe: event does not belong to the object")
 	errEmptySubscriptionID     = errors.New("reply subscribe: empty id in create response")
@@ -111,14 +115,15 @@ func (c *Connector) Subscribe(
 	if createErr != nil {
 		leftover, rollbackErr := c.deleteSubscriptions(ctx, created)
 		if rollbackErr != nil {
-			return subscriptionResult(leftover, common.SubscriptionStatusFailedToRollback),
-				errors.Join(createErr, rollbackErr)
+			return subscriptionResult(
+				leftover, common.SubscriptionStatusFailedToRollback, passThroughObjectEvents(leftover),
+			), errors.Join(createErr, rollbackErr)
 		}
 
 		return &common.SubscriptionResult{Status: common.SubscriptionStatusFailed}, createErr
 	}
 
-	return subscriptionResult(created, common.SubscriptionStatusSuccess), nil
+	return subscriptionResult(created, common.SubscriptionStatusSuccess, params.SubscriptionEvents), nil
 }
 
 // UpdateSubscription reconciles the existing subscriptions with the requested events. Events
@@ -152,11 +157,13 @@ func (c *Connector) UpdateSubscription(
 			// What could not be rolled back still exists next to everything that was there before.
 			state := append(slices.Clone(previous.Subscriptions), leftover...)
 
-			return subscriptionResult(state, common.SubscriptionStatusFailedToRollback),
+			return subscriptionResult(state, common.SubscriptionStatusFailedToRollback, previousResult.ObjectEvents),
 				errors.Join(createErr, rollbackErr)
 		}
 
-		return subscriptionResult(previous.Subscriptions, common.SubscriptionStatusFailed), createErr
+		return subscriptionResult(
+			previous.Subscriptions, common.SubscriptionStatusFailed, previousResult.ObjectEvents,
+		), createErr
 	}
 
 	undeleted, deleteErr := c.deleteSubscriptions(ctx, stale)
@@ -164,10 +171,10 @@ func (c *Connector) UpdateSubscription(
 	state := slices.Concat(keep, created, undeleted)
 
 	if deleteErr != nil {
-		return subscriptionResult(state, common.SubscriptionStatusFailedToRollback), deleteErr
+		return subscriptionResult(state, common.SubscriptionStatusFailedToRollback, previousResult.ObjectEvents), deleteErr
 	}
 
-	return subscriptionResult(state, common.SubscriptionStatusSuccess), nil
+	return subscriptionResult(state, common.SubscriptionStatusSuccess, params.SubscriptionEvents), nil
 }
 
 // DeleteSubscription deletes every subscription in the previous result. A subscription that is
@@ -294,14 +301,24 @@ func reconcile(
 	return keep, stale, missing
 }
 
-// resolveEvents returns the sorted, de-duplicated Reply event names to subscribe to. Every
-// event must be one Reply offers and be requested under the object it concerns.
+// resolveEvents returns the sorted, de-duplicated Reply event names to subscribe to. An update
+// event on an object stands for every Reply event of that object. Events requested by name must
+// be ones Reply offers and be requested under the object they concern.
 func resolveEvents(requested map[common.ObjectName]common.ObjectEvents) ([]string, error) {
 	events := datautils.NewSet[string]()
 
 	for object, objectEvents := range requested {
-		if len(objectEvents.Events) > 0 {
-			return nil, fmt.Errorf("%w: %s", errCRUDEventsNotSupported, object)
+		for _, eventType := range objectEvents.Events {
+			if eventType != common.SubscriptionEventTypeUpdate {
+				return nil, fmt.Errorf("%w: %s on %s", errUnsupportedEventType, eventType, object)
+			}
+
+			objectEventNames := eventsByObject[string(object)]
+			if len(objectEventNames) == 0 {
+				return nil, fmt.Errorf("%w: %s", errUnsupportedObject, object)
+			}
+
+			events.Add(objectEventNames)
 		}
 
 		for _, event := range objectEvents.PassThroughEvents {
@@ -329,10 +346,24 @@ func resolveEvents(requested map[common.ObjectName]common.ObjectEvents) ([]strin
 	return list, nil
 }
 
-// subscriptionResult builds the result for the given subscriptions: the stored state, and
-// the objects and events it covers.
+// eventsByObject lists the Reply events that concern each object's records, derived from eventRoutes.
+//
+//nolint:gochecknoglobals
+var eventsByObject = func() map[string][]string {
+	byObject := make(map[string][]string)
+
+	for event, route := range eventRoutes {
+		byObject[route.object] = append(byObject[route.object], event)
+	}
+
+	return byObject
+}()
+
+// subscriptionResult builds the result for the given subscriptions: the stored state and the
+// objects and events the caller asked for.
 func subscriptionResult(
 	subscriptions []WebhookSubscription, status common.SubscriptionStatus,
+	objectEvents map[common.ObjectName]common.ObjectEvents,
 ) *common.SubscriptionResult {
 	sorted := slices.Clone(subscriptions)
 	slices.SortFunc(sorted, func(a, b WebhookSubscription) int {
@@ -343,9 +374,19 @@ func subscriptionResult(
 		return a.ID - b.ID
 	})
 
+	return &common.SubscriptionResult{
+		Status:       status,
+		Result:       &SubscriptionResult{Subscriptions: sorted},
+		ObjectEvents: objectEvents,
+	}
+}
+
+// passThroughObjectEvents describes subscriptions that are known only by their Reply event
+// name, as pass-through events of the objects they concern.
+func passThroughObjectEvents(subscriptions []WebhookSubscription) map[common.ObjectName]common.ObjectEvents {
 	objectEvents := make(map[common.ObjectName]common.ObjectEvents)
 
-	for _, subscription := range sorted {
+	for _, subscription := range subscriptions {
 		route, ok := eventRoutes[subscription.EventType]
 		if !ok {
 			continue
@@ -361,11 +402,7 @@ func subscriptionResult(
 		objectEvents[object] = current
 	}
 
-	return &common.SubscriptionResult{
-		Status:       status,
-		Result:       &SubscriptionResult{Subscriptions: sorted},
-		ObjectEvents: objectEvents,
-	}
+	return objectEvents
 }
 
 func validateSubscribeRequest(params common.SubscribeParams) (*SubscriptionRequest, error) {

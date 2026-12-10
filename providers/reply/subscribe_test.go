@@ -80,6 +80,8 @@ func subscribeParams(events map[common.ObjectName]common.ObjectEvents) common.Su
 	}
 }
 
+var updateEvent = common.ObjectEvents{Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}}
+
 func passThrough(events ...string) common.ObjectEvents {
 	return common.ObjectEvents{PassThroughEvents: events}
 }
@@ -89,7 +91,7 @@ func hook(id int, event, url string) WebhookSubscription {
 }
 
 func previousResult(subscriptions ...WebhookSubscription) *common.SubscriptionResult {
-	return subscriptionResult(subscriptions, common.SubscriptionStatusSuccess)
+	return subscriptionResult(subscriptions, common.SubscriptionStatusSuccess, passThroughObjectEvents(subscriptions))
 }
 
 func compareSubscriptions(expected, actual *SubscriptionResult) *testutils.CompareResult {
@@ -136,12 +138,45 @@ func TestSubscribe(t *testing.T) { //nolint:funlen
 			ExpectedErrs: []error{errNoEventsRequested},
 		},
 		{
-			Name: "Create, update and delete events are not offered by Reply",
+			Name: "Create and delete events are not offered by Reply",
 			Input: subscribeParams(map[common.ObjectName]common.ObjectEvents{
 				"contacts": {Events: []common.SubscriptionEventType{common.SubscriptionEventTypeCreate}},
 			}),
 			Server:       mockserver.Dummy(),
-			ExpectedErrs: []error{errCRUDEventsNotSupported},
+			ExpectedErrs: []error{errUnsupportedEventType},
+		},
+		{
+			Name: "An update event on an object without Reply events is rejected",
+			Input: subscribeParams(map[common.ObjectName]common.ObjectEvents{
+				"tasks": updateEvent,
+			}),
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errUnsupportedObject},
+		},
+		{
+			Name: "An update event subscribes to every event of the object",
+			Input: subscribeParams(map[common.ObjectName]common.ObjectEvents{
+				"sequences":      {Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}},
+				"email-accounts": {Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}},
+			}),
+			Server: switchOf(
+				createsWebhook("autopilot_stopped", hookURL, 301),
+				createsWebhook("email_account_connection_lost", hookURL, 302),
+				createsWebhook("email_account_error", hookURL, 303),
+			).Server(),
+			Comparator: testconn.ComparatorSubscriptionWithResult(compareSubscriptions),
+			Expected: &common.SubscriptionResult{
+				Status: common.SubscriptionStatusSuccess,
+				Result: &SubscriptionResult{Subscriptions: []WebhookSubscription{
+					hook(301, "autopilot_stopped", hookURL),
+					hook(302, "email_account_connection_lost", hookURL),
+					hook(303, "email_account_error", hookURL),
+				}},
+				ObjectEvents: map[common.ObjectName]common.ObjectEvents{
+					"sequences":      updateEvent,
+					"email-accounts": updateEvent,
+				},
+			},
 		},
 		{
 			Name: "An event Reply does not offer is rejected",
@@ -179,7 +214,7 @@ func TestSubscribe(t *testing.T) { //nolint:funlen
 					hook(102, "email_replied", hookURL),
 				}},
 				ObjectEvents: map[common.ObjectName]common.ObjectEvents{
-					"contacts":  passThrough("contact_opted_out", "email_replied"),
+					"contacts":  passThrough("email_replied", "contact_opted_out", "email_replied"),
 					"sequences": passThrough("autopilot_stopped"),
 				},
 			},
@@ -277,6 +312,23 @@ func TestUpdateSubscription(t *testing.T) { //nolint:funlen
 			Expected:   contactsAndReplies,
 		},
 		{
+			Name: "An update event is expanded to every event of the object",
+			Input: testconn.UpdateSubscriptionParams{
+				Params: subscribeParams(map[common.ObjectName]common.ObjectEvents{
+					"email-accounts": updateEvent,
+				}),
+				PreviousResult: previousResult(hook(21, "email_account_error", hookURL)),
+			},
+			Server:     switchOf(createsWebhook("email_account_connection_lost", hookURL, 22)).Server(),
+			Comparator: testconn.ComparatorSubscriptionWithResult(compareSubscriptions),
+			Expected: subscriptionResult([]WebhookSubscription{
+				hook(22, "email_account_connection_lost", hookURL),
+				hook(21, "email_account_error", hookURL),
+			}, common.SubscriptionStatusSuccess, map[common.ObjectName]common.ObjectEvents{
+				"email-accounts": updateEvent,
+			}),
+		},
+		{
 			Name: "New events are created and events no longer wanted are deleted",
 			Input: testconn.UpdateSubscriptionParams{
 				Params: subscribeParams(map[common.ObjectName]common.ObjectEvents{
@@ -289,10 +341,12 @@ func TestUpdateSubscription(t *testing.T) { //nolint:funlen
 				deletesWebhook(12, http.StatusNoContent),
 			).Server(),
 			Comparator: testconn.ComparatorSubscriptionWithResult(compareSubscriptions),
-			Expected: previousResult(
+			Expected: subscriptionResult([]WebhookSubscription{
 				hook(13, "contact_finished", hookURL),
 				hook(11, "contact_opted_out", hookURL),
-			),
+			}, common.SubscriptionStatusSuccess, map[common.ObjectName]common.ObjectEvents{
+				"contacts": passThrough("contact_opted_out", "contact_finished"),
+			}),
 		},
 		{
 			Name: "An event whose URL changed is subscribed again at the new URL",
@@ -337,7 +391,10 @@ func TestUpdateSubscription(t *testing.T) { //nolint:funlen
 			Expected: subscriptionResult([]WebhookSubscription{
 				hook(11, "contact_opted_out", hookURL),
 				hook(12, "email_replied", hookURL),
-			}, common.SubscriptionStatusFailed),
+			}, common.SubscriptionStatusFailed, passThroughObjectEvents([]WebhookSubscription{
+				hook(11, "contact_opted_out", hookURL),
+				hook(12, "email_replied", hookURL),
+			})),
 			ExpectedErrs: []error{testutils.StringError("webHook.limitReached")},
 		},
 		{
@@ -357,7 +414,7 @@ func TestUpdateSubscription(t *testing.T) { //nolint:funlen
 				hook(13, "contact_finished", hookURL),
 				hook(11, "contact_opted_out", hookURL),
 				hook(12, "email_replied", hookURL),
-			}, common.SubscriptionStatusFailedToRollback),
+			}, common.SubscriptionStatusFailedToRollback, contactsAndReplies.ObjectEvents),
 			ExpectedErrs: []error{common.ErrServer},
 		},
 	}
