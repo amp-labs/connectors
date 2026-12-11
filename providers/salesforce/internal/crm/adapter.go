@@ -50,11 +50,7 @@ func AssertSoqlQuery(t *testing.T, actualQuery, expectedQuery string) {
 // It abstracts API endpoint construction, versioning, and JSON response processing
 // specific to the Salesforce CRUD feature.
 type Adapter struct {
-	// Basic connector
-	*components.Connector
-
-	// Require authenticated client
-	common.RequireAuthenticatedClient
+	*core.Base
 
 	// Supported operations
 	components.Deleter
@@ -71,11 +67,14 @@ type Adapter struct {
 // adapter under a different provider name. Pass providers.Salesforce for the
 // default Salesforce connector.
 func NewAdapter(params *common.ConnectorParams, provider providers.Provider) (*Adapter, error) {
-	return components.Initialize(provider, *params, constructor)
-}
+	base, err := core.NewBase(*params, provider)
+	if err != nil {
+		return nil, err
+	}
 
-func constructor(base *components.Connector) (*Adapter, error) {
-	adapter := &Adapter{Connector: base}
+	adapter := &Adapter{
+		Base: base,
+	}
 
 	adapter.Deleter = deleter.NewHTTPDeleter(
 		adapter.HTTPClient().Client,
@@ -84,7 +83,7 @@ func constructor(base *components.Connector) (*Adapter, error) {
 		operations.DeleteHandlers{
 			BuildRequest:  adapter.buildDeleteRequest,
 			ParseResponse: adapter.parseDeleteResponse,
-			ErrorHandler:  core.NewErrorHandler().Handle,
+			ErrorHandler:  base.ErrorHandler,
 		},
 	)
 
