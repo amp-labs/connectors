@@ -32,7 +32,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop
 		},
 
 		{
-			Name:  "Successful read with chosen fields",
+			Name:  "Successful read with chosen fields, Id taken from the object's ID field",
 			Input: common.ReadParams{ObjectName: "purchaseOrders", Fields: connectors.Fields("purchaseorderid", "purchaseordernumber", "type")}, //nolint:lll
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
@@ -66,6 +66,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop
 						"CurrencyRate":         1.0000000000,
 						"CurrencyCode":         "USD",
 					},
+					Id: "f6c52cc7-5e7f-4924-af07-ec848dd0043f",
 				}},
 				NextPage: "2", // nolint:lll
 				Done:     false,
