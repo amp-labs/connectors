@@ -7,6 +7,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/datautils"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	"gotest.tools/v3/assert"
 )
 
@@ -36,13 +37,16 @@ func TestSoqlBuilderWithIDs(t *testing.T) {
 			})
 
 		output := soql.String()
-		assert.Equal(t, output, "SELECT Id,shippingstreet FROM Account WHERE Id IN ("+
-			"'001ak00000OQ4RxAAL',"+
-			"'001ak00000OQ4RyAAL',"+
-			"'001ak00000OQ4TZAA1',"+
-			"'001ak00000OQ4TbAAL',"+
-			"'001ak00000OQ4VBAA1',"+
-			"'001ak00000OQ4VCAA1')", "mismatching SOQL query string")
+		crm.AssertSoqlQuery(t,
+			output,
+			"SELECT Id,shippingstreet FROM Account WHERE Id IN ("+
+				"'001ak00000OQ4RxAAL',"+
+				"'001ak00000OQ4RyAAL',"+
+				"'001ak00000OQ4TZAA1',"+
+				"'001ak00000OQ4TbAAL',"+
+				"'001ak00000OQ4VBAA1',"+
+				"'001ak00000OQ4VCAA1')",
+		)
 	}
 }
 
@@ -158,7 +162,7 @@ func containsFieldInSOQL(soql, fieldName string) bool {
 		selectStart = idx + 7 // len("SELECT ")
 	}
 
-	selectEnd := findString(soql[selectStart:], " FROM")
+	selectEnd := findTopLevelFrom(soql[selectStart:])
 
 	if selectEnd == -1 {
 		return false
@@ -167,6 +171,24 @@ func containsFieldInSOQL(soql, fieldName string) bool {
 	selectClause := soql[selectStart : selectStart+selectEnd]
 
 	return findString(selectClause, fieldName) != -1
+}
+
+func findTopLevelFrom(soql string) int {
+	depth := 0
+	for i := 0; i <= len(soql)-len(" FROM"); i++ {
+		switch soql[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+		}
+
+		if depth == 0 && soql[i:i+len(" FROM")] == " FROM" {
+			return i
+		}
+	}
+
+	return -1
 }
 
 func findString(s, substr string) int {

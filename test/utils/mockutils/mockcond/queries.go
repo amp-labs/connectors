@@ -3,6 +3,7 @@ package mockcond
 import (
 	"net/http"
 	"net/url"
+	"slices"
 )
 
 func QueryParam(key string, value ...string) Check {
@@ -48,12 +49,5 @@ func queryParamsAreSubset(superset, subset url.Values) bool {
 }
 
 func queryParamsMissing(superset url.Values, missing []string) bool {
-	for _, param := range missing {
-		if superset.Has(param) {
-			// query was found, while should be missing
-			return false
-		}
-	}
-
-	return true
+	return !slices.ContainsFunc(missing, superset.Has)
 }
