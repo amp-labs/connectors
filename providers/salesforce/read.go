@@ -177,8 +177,14 @@ func parseAfterIDPageToken(token common.NextPageToken) (string, error) {
 // (typically "SystemModstamp").
 // It fails if the params carry a raw filter that isn't a valid Salesforce raw filter.
 func makeSOQL(params common.ReadParams, timestampColumn string) (*core.SOQLBuilder, error) {
-	fields := associations.FieldsForSelectQueryRead(&params)
-	soql := (&core.SOQLBuilder{}).SelectFields(fields).From(params.ObjectName)
+	parentFields, subqueries := associations.SelectionSubqueries(params.ObjectName, params.AssociatedObjects)
+	soql := (&core.SOQLBuilder{}).
+		SelectFields(params.Fields).
+		// ID is always included so the response has a top-level ID for ReadResultRow.
+		AddCaseInsensitiveFields("Id").
+		AddCaseInsensitiveFields(parentFields...).
+		SelectSubqueries(subqueries).
+		From(params.ObjectName)
 
 	if err := addWhereClauses(soql, params, timestampColumn); err != nil {
 		return nil, err
