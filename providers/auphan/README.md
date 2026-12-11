@@ -57,19 +57,31 @@ Each report's settings live in `objectCategoryReport` in `support.go`. To add a 
   Auphan requires at least one column. Some reports fail on some columns (`shifts` returns
   `INTERNAL_ERROR` for its first columns but not for others).
 - **Dates:** `Since` is sent as `date_from` and `Until` as `date_to`. Auphan reads a missing
-  `date_from` as the start of today (checked live), so without `Since` the read starts at
-  2000-01-01 to get the whole history. A missing `date_to` is left to Auphan, which reads through today:
+  `date_from` as the start of today (checked live), so without `Since` the read starts at 2000-01-01
+  to get the whole history. A missing `date_to` is left to Auphan, which reads through today. Every
+  read goes in 30 day windows (below), so a range of 30 days or less is one call:
 
-  | Read with | Sent | Auphan returns |
+  | Read with | First call sends | Auphan returns, over all calls |
   |---|---|---|
-  | `Since` and `Until` | both | that range |
-  | `Since` only | `date_from` | `Since` through the end of today |
-  | `Until` only | `date_from` 2000-01-01, `date_to` | 2000-01-01 through `Until` |
-  | neither | `date_from` 2000-01-01 | everything through the end of today |
+  | `Since` and `Until` | `date_from` = `Since` | that range |
+  | `Since` only | `date_from` = `Since` | `Since` through the end of today |
+  | `Until` only | `date_from` = 2000-01-01 | 2000-01-01 through `Until` |
+  | neither | `date_from` = 2000-01-01 | everything through the end of today |
 
-- **No range cap:** every dated report was read live from 2000-01-01 to today in one call, without errors and in
-  under 6 s. The largest was `invoice_logs`, at 78k rows and 1 MB. This store's data only starts on 2026-09-24, so years
-  of real data have not been tested.
+- **Reads go in 30 day windows:** Auphan stops a report that needs more than 128 MB of memory with
+  `VALIDATION_ERROR` ("This report needs more memory than the server allows"). A production store's
+  whole `sales` history in one call hit that (20,469 source rows, 112 MB). So a read walks its range
+  one window per page, like the BigQuery connector's backfill: each call covers 30 days from the
+  start of the read on the store's clock, and `NextPage` is where the next window starts. The last
+  window stops at `Until`, or sends no `date_to` when there is no `Until`. `salerules` sends dates
+  without a time, so its windows start at midnight of `Since`'s day: windows that met partway
+  through a day would send that day in two calls. An empty window does not end the read. This also
+  keeps a scheduled read that fell behind (a long `Since`) under the limit. From 2000-01-01 to today
+  that is about 330 calls. An install's sample read (one record, no `Since`)
+  only makes the first call, for January 2000.
+- A `NextPage` that is not a window start inside the read's range is rejected with
+  `common.ErrNextPageInvalid`. An `Until` before the read's start (before `Since`, or before
+  2000-01-01 without `Since`) is rejected with `common.ErrSinceUntilChronOrder`.
 - **Timezone:** times are converted to the `timezone` metadata (an IANA name like
   `America/Los_Angeles`) before sending. It defaults to UTC, so it should be set to the store's zone:
   it decides which store day an incremental read covers.
@@ -77,8 +89,8 @@ Each report's settings live in `objectCategoryReport` in `support.go`. To add a 
 - Values come back as strings (`"1411.96"`, `"36"`, `"Nov 05, 2026"`). They are returned as received
   and never converted to float, because this is accounting data.
 - Reports have no paging of their own. A top-level `result_limit` or `page` is ignored, and
-  `filters.result_limit` is rejected with `UNKNOWN_FILTER` (checked live). One call returns the whole
-  range, so a read is always done after one call.
+  `filters.result_limit` is rejected with `UNKNOWN_FILTER` (checked live). One call returns its whole
+  range, so the connector's only paging is the 30 day windows above. `PageSize` is not used for reports.
 
 ### Paired rows in the summary layout
 

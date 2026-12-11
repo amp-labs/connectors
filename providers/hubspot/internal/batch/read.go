@@ -2,13 +2,29 @@ package batch
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
 	"slices"
 	"time"
 
-	"github.com/amp-labs/amp-common/simultaneously"
 	"github.com/amp-labs/connectors/common"
 )
+
+// categoryObjectNotFound is the error category HubSpot reports for batch read inputs that do not
+// exist, such as records deleted since their identifiers were collected.
+const categoryObjectNotFound = "OBJECT_NOT_FOUND"
+
+// ObjectNotFoundError is an API-reported soft error for batch read inputs that do not exist.
+// Callers that can do without those records use errors.As to tell it apart from other errors.
+type ObjectNotFoundError struct {
+	Message string
+}
+
+// Error returns the message HubSpot reported.
+func (e *ObjectNotFoundError) Error() string {
+	return e.Message
+}
 
 // ReadParams describes a batch read request.
 //
@@ -21,7 +37,7 @@ type ReadParams struct {
 // ReadResult contains the records and errors returned from a batch read.
 //
 // Records includes all successfully decoded results returned by the API into type [B].
-// Errors includes transport, decoding, simultaneously hard errors and API-reported soft errors.
+// Errors includes transport, decoding and request batch errors, and API-reported soft errors.
 type ReadResult[B any] struct {
 	Records []B
 	Errors  []error
@@ -31,95 +47,80 @@ type ReadResult[B any] struct {
 //
 // HubSpot batch read endpoints require identifiers to be sent in chunks, so
 // this function splits the request into payloads of the supported size and
-// executes them concurrently. Successful results are collected into Records,
+// sends them as a DoBatch request batch, which bounds the requests in flight
+// and stops at a 429. Successful results are collected into Records,
 // while any transport, decoding, or API soft errors are collected into Errors.
 func Read[B any](ctx context.Context, adapter *Adapter, params ReadParams) *ReadResult[B] {
-	var (
-		numRecords      = len(params.Identifiers)
-		responseChannel = make(chan B, numRecords)
-		errChannel      = make(chan error, numRecords)
-		result          = &ReadResult[B]{
-			Records: make([]B, 0, numRecords),
-			Errors:  make([]error, 0, numRecords),
-		}
-	)
+	numRecords := len(params.Identifiers)
+	result := &ReadResult[B]{
+		Records: make([]B, 0, numRecords),
+		Errors:  make([]error, 0),
+	}
 
 	payloadList := newPayloadChunks(params.Identifiers)
-
-	callbacks := make([]simultaneously.Job, len(payloadList))
-	for index, payload := range payloadList {
-		callbacks[index] = func(ctx context.Context) error {
-			readRoutine(ctx, adapter, params, payload, responseChannel, errChannel)
-
-			return nil
-		}
+	if len(payloadList) == 0 {
+		return result
 	}
 
-	// Wait for all jobs to finish.
-	if err := simultaneously.DoCtx(ctx, -1, callbacks...); err != nil {
+	requests, err := newReadRequests(adapter, params.ObjectName, payloadList)
+	if err != nil {
 		result.Errors = append(result.Errors, err)
+
+		return result
 	}
 
-	// All jobs are done, so the channels can be closed safely.
-	close(responseChannel)
-	close(errChannel)
+	responses, err := adapter.Client.DoBatch(ctx, requests)
+	if err != nil {
+		result.Errors = append(result.Errors, err)
 
-	for data := range responseChannel {
-		result.Records = append(result.Records, data)
+		return result
 	}
 
-	for data := range errChannel {
-		result.Errors = append(result.Errors, data)
+	for _, response := range responses {
+		if response.Err != nil {
+			result.Errors = append(result.Errors, response.Err)
+
+			continue
+		}
+
+		// Parse the response to obtain any API errors.
+		apiResponse, err := common.UnmarshalJSON[readResponse[B]](response.Response)
+		if err != nil {
+			result.Errors = append(result.Errors, err)
+
+			continue
+		}
+
+		result.Errors = append(result.Errors, apiResponse.softErrors()...)
+		result.Records = append(result.Records, apiResponse.Results...)
 	}
 
 	return result
 }
 
-// readRoutine executes a single batch read request and streams results and
-// errors into the provided channels.
-//
-// API-level errors returned by HubSpot are treated as soft errors and sent to
-// errChannel, while successful records are sent to responseChannel.
-func readRoutine[B any](ctx context.Context,
-	adapter *Adapter,
-	params ReadParams,
-	payload *readPayload,
-	responseChannel chan<- B,
-	errChannel chan<- error,
-) {
-	url, err := adapter.getReadURL(params.ObjectName)
+// newReadRequests builds one batch read request per payload.
+func newReadRequests(
+	adapter *Adapter, objectName common.ObjectName, payloadList []*readPayload,
+) ([]common.BatchRequest, error) {
+	url, err := adapter.getReadURL(objectName)
 	if err != nil {
-		errChannel <- err
-
-		return
+		return nil, err
 	}
 
-	res, err := adapter.Client.Post(ctx, url.String(), payload)
-	if err != nil {
-		errChannel <- err
+	requests := make([]common.BatchRequest, len(payloadList))
 
-		return
+	for index, payload := range payloadList {
+		body, err := json.Marshal(payload)
+		if err != nil {
+			return nil, err
+		}
+
+		requests[index] = common.BatchRequest{Method: http.MethodPost, URL: url.String(), Body: body}
 	}
 
-	// Parse the response to obtain any API errors.
-	apiResponse, err := common.UnmarshalJSON[readResponse[B]](res)
-	if err != nil {
-		errChannel <- err
-
-		return
-	}
-
-	// These are soft errors.
-	for _, errorObject := range apiResponse.Errors {
-		errChannel <- errors.New(errorObject.Message) // nolint:err113
-	}
-
-	for _, data := range apiResponse.Results {
-		responseChannel <- data
-	}
+	return requests, nil
 }
 
-// readPayload is the request body used by the HubSpot batch read endpoint.
 type readPayload struct {
 	Inputs []readPayloadInput `json:"inputs"`
 }
@@ -174,4 +175,22 @@ type readResponse[B any] struct {
 		Context     any    `json:"context"`
 	} `json:"errors"`
 	NumErrors int `json:"numErrors"`
+}
+
+// softErrors returns the errors HubSpot reported for individual inputs. Inputs that do not exist
+// are reported as ObjectNotFoundError.
+func (r readResponse[B]) softErrors() []error {
+	softErrors := make([]error, 0, len(r.Errors))
+
+	for _, errorObject := range r.Errors {
+		if errorObject.Category == categoryObjectNotFound {
+			softErrors = append(softErrors, &ObjectNotFoundError{Message: errorObject.Message})
+
+			continue
+		}
+
+		softErrors = append(softErrors, errors.New(errorObject.Message)) // nolint:err113
+	}
+
+	return softErrors
 }

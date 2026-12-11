@@ -6,14 +6,14 @@ func init() {
 	// Gainsight configuration
 	SetInfo(Gainsight, ProviderInfo{
 		DisplayName: "Gainsight",
-		AuthType:    Oauth2,
+		AuthType:    ApiKey,
 		BaseURL:     "https://{{.workspace}}.gainsightcloud.com",
-		Oauth2Opts: &Oauth2Opts{
-			AuthURL:                   "https://{{.workspace}}.gainsightcloud.com/v1/authorize",
-			TokenURL:                  "https://{{.workspace}}.gainsightcloud.com/v1/users/oauth/token",
-			ExplicitScopesRequired:    false,
-			ExplicitWorkspaceRequired: true,
-			GrantType:                 AuthorizationCode,
+		ApiKeyOpts: &ApiKeyOpts{
+			AttachmentType: Header,
+			Header: &ApiKeyOptsHeader{
+				Name: "accesskey",
+			},
+			DocsURL: "https://support.gainsight.com/gainsight_nxt/API_and_Developer_Docs/Generate_REST_API/Generate_REST_API_Access_Key", //nolint:lll
 		},
 		//nolint:all
 		Media: &Media{
@@ -33,7 +33,7 @@ func init() {
 				Upsert: false,
 				Delete: false,
 			},
-			Proxy:     false,
+			Proxy:     true,
 			Read:      false,
 			Subscribe: false,
 			Write:     false,
@@ -43,6 +43,8 @@ func init() {
 				{
 					Name:        "workspace",
 					DisplayName: "Workspace",
+					Prompt: "Everything before `.gainsightcloud.com` in your Gainsight URL, including the region. " +
+						"For example, if your URL is `https://mycompany.us2.gainsightcloud.com`, enter `mycompany.us2`.",
 				},
 			},
 		},

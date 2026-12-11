@@ -71,7 +71,7 @@ func (c *Connector) readURL(params common.ReadParams) (*urlbuilder.URL, error) {
 		return nil, err
 	}
 
-	readURL.WithQueryParam("limit", strconv.Itoa(min(readhelper.PageSizeWithDefault(params, maxPageSize), maxPageSize)))
+	readURL.WithQueryParam("limit", strconv.Itoa(readhelper.PageSizeUpTo(params, maxPageSize)))
 	readURL.WithQueryParam("offset", "0")
 
 	// updatedAt has millisecond precision, so the bounds keep milliseconds:

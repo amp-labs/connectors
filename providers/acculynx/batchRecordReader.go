@@ -168,21 +168,15 @@ func (c *Connector) fetchSingleRecord(
 	}
 
 	rawCopy := *raw
-	fields := rawCopy
 
-	// Custom fields live behind their own endpoint, as on the read path. Without
-	// them, an update event fired by job.custom-field.value_changed would carry
-	// the record minus the very field that changed.
-	if usesCustomFields(objectName) && requestsMissingField(rawCopy, fieldSet) {
-		values, err := c.fetchCustomFieldValuesForRecord(ctx, objectName, recordID)
-		if err != nil {
-			return common.ReadResultRow{}, fmt.Errorf("fetch custom field values: %w", err)
-		}
+	fields, err := c.withCustomFields(ctx, objectName, recordID, fieldSet, rawCopy)
+	if err != nil {
+		return common.ReadResultRow{}, err
+	}
 
-		// Raw stays as AccuLynx returned it, matching the read path.
-		fields = maps.Clone(rawCopy)
-		for _, value := range values {
-			fields[slugFromLabel(value.Label)] = unwrapValueItems(value.Values)
+	if objectName == objectJobs && wantsMilestoneStatus(fieldSet.List()) {
+		if err := c.addMilestoneStatus(ctx, recordID, rawCopy, fields); err != nil {
+			return common.ReadResultRow{}, err
 		}
 	}
 
@@ -191,6 +185,35 @@ func (c *Connector) fetchSingleRecord(
 		Fields: pickFields(fields, fieldSet),
 		Raw:    rawCopy,
 	}, nil
+}
+
+// withCustomFields returns the record's fields: raw itself, or a clone with the
+// custom field values added when the caller asked for a field raw lacks.
+// Custom fields live behind their own endpoint, as on the read path. Without
+// them, an update event fired by job.custom-field.value_changed would carry the
+// record minus the very field that changed.
+func (c *Connector) withCustomFields(
+	ctx context.Context,
+	objectName, recordID string,
+	fieldSet datautils.StringSet,
+	raw map[string]any,
+) (map[string]any, error) {
+	if !usesCustomFields(objectName) || !requestsMissingField(raw, fieldSet) {
+		return raw, nil
+	}
+
+	values, err := c.fetchCustomFieldValuesForRecord(ctx, objectName, recordID)
+	if err != nil {
+		return nil, fmt.Errorf("fetch custom field values: %w", err)
+	}
+
+	// Raw stays as AccuLynx returned it, matching the read path.
+	fields := maps.Clone(raw)
+	for _, value := range values {
+		fields[slugFromLabel(value.Label)] = unwrapValueItems(value.Values)
+	}
+
+	return fields, nil
 }
 
 // requestsMissingField reports whether the caller wants a field the record
@@ -207,7 +230,9 @@ func requestsMissingField(raw map[string]any, fieldSet datautils.StringSet) bool
 	}
 
 	for field := range fieldSet {
-		if !keys.Has(strings.ToLower(field)) {
+		// The milestone status fields are added separately (workflowstatus.go),
+		// so they are never on the payload but don't need custom fields either.
+		if !keys.Has(strings.ToLower(field)) && !hasField(milestoneStatusFields, field) {
 			return true
 		}
 	}

@@ -82,6 +82,10 @@ func (l IndexedLists[ID, V]) GetBuckets() []ID {
 	return result
 }
 
+func (l IndexedLists[ID, V]) GetBucketSet() Set[ID] {
+	return NewSetFromList(l.GetBuckets())
+}
+
 func (l IndexedLists[ID, V]) CombinedLength() int {
 	length := 0
 	for _, list := range l {

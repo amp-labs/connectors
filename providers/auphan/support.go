@@ -52,13 +52,14 @@ var objectCategoryReport = datautils.Map[string, reportPayload]{ //nolint:gochec
 	"employees":       {dateLayout: time.DateTime},
 	"gfs_sku":         {},
 	"invoice_logs":    {dateLayout: time.DateTime},
-	"invoices":        selection("close_date"),
+	"invoices":        selection("close_date").with(map[string]any{"status": []int{2}}),
 	"message_actions": {dateLayout: time.DateTime},
 	"modifiers":       selection("close_date"),
 	"payment_txns":    {dateLayout: time.DateTime},
-	// payments and sales send defaults that Auphan lists in reports/types.get but does not apply
-	// when they are left out (checked live). Without them, payments counts the change given back
-	// on cash, and sales counts deleted and moved items and gift cards sold.
+	// invoices, payments and sales send defaults that Auphan lists in reports/types.get but does
+	// not apply when they are left out (checked live). Without them, invoices counts open, suspended
+	// and deleted orders in its totals, payments counts the change given back on cash, and sales
+	// counts deleted and moved items and gift cards sold.
 	"payments": selection("close_date").with(map[string]any{
 		"status": []int{2}, "remove_cash_change": 1, "net_cash_deducts_tips": 1,
 	}),

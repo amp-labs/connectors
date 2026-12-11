@@ -305,6 +305,19 @@ func main() {
 			utilsopenapi.ConvertMetadataFieldToFieldMetadataMapV2(field), nil, nil)
 	}
 
+	// The AMPERSAND-currentMilestoneStatus* virtual fields are not part of the
+	// /jobs payload: the read connector fetches them per job from
+	// GET /jobs/{jobId}/milestones/current when the caller selects one (see
+	// providers/acculynx/workflowstatus.go), so they are merged into the jobs
+	// schema here to make them selectable.
+	for _, field := range []metadatadef.Field{
+		{Name: "AMPERSAND-currentMilestoneStatus", Type: "object"},
+		{Name: "AMPERSAND-currentMilestoneStatusName", Type: "string"},
+	} {
+		schemas.Add(common.ModuleRoot, "jobs", "Jobs", "/api/v2/jobs", "items",
+			utilsopenapi.ConvertMetadataFieldToFieldMetadataMapV2(field), nil, nil)
+	}
+
 	goutils.MustBeNil(metadata.FileManager.SaveSchemas(schemas))
 	goutils.MustBeNil(metadata.FileManager.SaveQueryParamStats(scrapper.CalculateQueryParamStats(registry)))
 

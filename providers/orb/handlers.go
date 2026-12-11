@@ -46,7 +46,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		return nil, err
 	}
 
-	readURL.WithQueryParam("limit", strconv.Itoa(min(readhelper.PageSizeWithDefault(params, maxPageSize), maxPageSize)))
+	readURL.WithQueryParam("limit", strconv.Itoa(readhelper.PageSizeUpTo(params, maxPageSize)))
 
 	if params.ObjectName == objectNameInvoices {
 		readURL.WithQueryParamList("status[]", invoiceStatuses)

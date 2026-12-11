@@ -189,11 +189,6 @@ func cloneNodes(nodes []*ajson.Node) []*ajson.Node {
 	return clones
 }
 
-// reportNextPage ends the read after one call: Auphan has no paging inside a report.
-func reportNextPage(*ajson.Node) (string, error) {
-	return "", nil
-}
-
 // nextPage reads data.pagination {page, total_pages} from a list response.
 func nextPage(node *ajson.Node) (string, error) {
 	pagination := jsonquery.New(node, "data", "pagination")

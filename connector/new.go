@@ -333,6 +333,7 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.Sellsy:                            wrapper(newSellsyConnector),
 	providers.SendGrid:                          wrapper(newSendGridConnector),
 	providers.ServiceNow:                        wrapper(newServiceNowConnector),
+	providers.ServiceNowPKCE:                    wrapper(newServiceNowPKCEConnector),
 	providers.Shopify:                           wrapper(newShopifyConnector),
 	providers.Slack:                             wrapper(newSlackBotConnector),
 	providers.SlackUserScope:                    wrapper(newSlackUserConnector),
@@ -741,6 +742,7 @@ func newCustomerJourneysAppConnector(
 ) (*customerapp.Connector, error) {
 	return customerapp.NewConnector(
 		customerapp.WithAuthenticatedClient(params.AuthenticatedClient),
+		customerapp.WithMetadata(params.Metadata),
 	)
 }
 
@@ -959,6 +961,12 @@ func newServiceNowConnector(
 	params common.ConnectorParams,
 ) (*servicenow.Connector, error) {
 	return servicenow.NewConnector(params)
+}
+
+func newServiceNowPKCEConnector(
+	params common.ConnectorParams,
+) (*servicenow.Connector, error) {
+	return servicenow.NewPKCEConnector(params)
 }
 
 func newChiliPiperConnector(
