@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 )
 
@@ -29,7 +30,7 @@ func (a *Adapter) fetchPermissionSetID(ctx context.Context) (string, error) {
 	}
 
 	soql := (&core.SOQLBuilder{}).
-		SelectFields([]string{"Id", "Name"}).
+		SelectFields(datautils.NewSet("Id", "Name")).
 		From(PermissionSetType).
 		Where(fmt.Sprintf("Name='%v'", DefaultPermissionSetName)).
 		String()
