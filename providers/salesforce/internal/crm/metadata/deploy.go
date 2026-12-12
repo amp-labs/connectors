@@ -95,7 +95,7 @@ func (c CodeCoverage) Percent() float64 {
 // DeployMetadataZip initiates a deploy of a zip package to Salesforce via the Metadata API
 // SOAP deploy operation with testLevel=NoTestRun. Returns the async deployment ID for
 // status polling. Use CheckDeployStatus to poll for completion.
-func (a *Adapter) DeployMetadataZip(ctx context.Context, zipData []byte) (string, error) {
+func (a *Strategy) DeployMetadataZip(ctx context.Context, zipData []byte) (string, error) {
 	return a.DeployMetadataZipWithTests(ctx, zipData, TestLevelNoTestRun, nil)
 }
 
@@ -106,7 +106,7 @@ func (a *Adapter) DeployMetadataZip(ctx context.Context, zipData []byte) (string
 //
 // Salesforce requires testLevel=RunSpecifiedTests, RunLocalTests, or RunAllTestsInOrg
 // for deploys to production orgs; sandbox/dev deploys may use NoTestRun.
-func (a *Adapter) DeployMetadataZipWithTests(
+func (a *Strategy) DeployMetadataZipWithTests(
 	ctx context.Context, zipData []byte, testLevel TestLevel, runTests []string,
 ) (string, error) {
 	deployID, err := a.deploy(ctx, zipData, testLevel, runTests)
@@ -119,7 +119,7 @@ func (a *Adapter) DeployMetadataZipWithTests(
 
 // CheckDeployStatus checks the status of an async deployment once and returns the result.
 // The caller is responsible for polling in a loop until Done is true.
-func (a *Adapter) CheckDeployStatus(ctx context.Context, deployID string) (*DeployResult, error) {
+func (a *Strategy) CheckDeployStatus(ctx context.Context, deployID string) (*DeployResult, error) {
 	payload := fmt.Sprintf(`<md:checkDeployStatus xmlns:md="http://soap.sforce.com/2006/04/metadata">
   <md:asyncProcessId>%s</md:asyncProcessId>
   <md:includeDetails>true</md:includeDetails>
@@ -169,7 +169,7 @@ func (a *Adapter) CheckDeployStatus(ctx context.Context, deployID string) (*Depl
 // CheckDeployStatus until the deploy reports Done (final status "Canceled").
 // A deploy that has already finished cannot be canceled; Salesforce returns a
 // SOAP fault, surfaced here as an error.
-func (a *Adapter) CancelDeploy(ctx context.Context, deployID string) (*CancelDeployResult, error) {
+func (a *Strategy) CancelDeploy(ctx context.Context, deployID string) (*CancelDeployResult, error) {
 	payload := fmt.Sprintf(`<md:cancelDeploy xmlns:md="http://soap.sforce.com/2006/04/metadata">
   <md:asyncProcessId>%s</md:asyncProcessId>
 </md:cancelDeploy>`, deployID)
@@ -193,7 +193,7 @@ func (a *Adapter) CancelDeploy(ctx context.Context, deployID string) (*CancelDep
 // When testLevel is RunSpecifiedTests, the SOAP body emits one <md:runTests> element
 // per entry in runTests. The Salesforce SOAP API requires this element to appear once
 // per test class to run; ordering of DeployOptions sub-elements follows the WSDL.
-func (a *Adapter) deploy(
+func (a *Strategy) deploy(
 	ctx context.Context, zipData []byte, testLevel TestLevel, runTests []string,
 ) (string, error) {
 	encodedZip := base64.StdEncoding.EncodeToString(zipData)
