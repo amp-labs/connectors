@@ -32,8 +32,8 @@ func TestListObjectMetadata(t *testing.T) { //nolint:funlen
 			},
 		},
 		{
-			Name:       "Describe multiple objects",
-			Input:      []string{"transactions", "departments", "cards"},
+			Name:       "Describe generated, hand-written and new objects",
+			Input:      []string{"transactions", "departments", "cards", "funds", "vendors/credits", "cards/physical", "trips"},
 			Server:     mockserver.Dummy(),
 			Comparator: testconn.ComparatorSubsetMetadata,
 			Expected: &common.ListObjectMetadataResult{
@@ -56,6 +56,11 @@ func TestListObjectMetadata(t *testing.T) { //nolint:funlen
 								ValueType:    common.ValueTypeOther,
 								ProviderType: "number",
 							},
+							"fund_id": {
+								DisplayName:  "fund_id",
+								ValueType:    common.ValueTypeString,
+								ProviderType: "string",
+							},
 						},
 					},
 					"departments": {
@@ -73,6 +78,7 @@ func TestListObjectMetadata(t *testing.T) { //nolint:funlen
 							},
 						},
 					},
+					// cards is no longer in Ramp's spec and is kept in manual-objects.json.
 					"cards": {
 						DisplayName: "Cards",
 						Fields: map[string]common.FieldMetadata{
@@ -92,6 +98,62 @@ func TestListObjectMetadata(t *testing.T) { //nolint:funlen
 									{Value: "TERMINATED", DisplayValue: "TERMINATED"},
 									{Value: "UNACTIVATED", DisplayValue: "UNACTIVATED"},
 								},
+							},
+						},
+					},
+					"funds": {
+						DisplayName: "Funds",
+						Fields: map[string]common.FieldMetadata{
+							"id": {
+								DisplayName:  "id",
+								ValueType:    common.ValueTypeString,
+								ProviderType: "string",
+							},
+							"display_name": {
+								DisplayName:  "display_name",
+								ValueType:    common.ValueTypeString,
+								ProviderType: "string",
+							},
+						},
+					},
+					// The spec declares "data" as an array of arrays; the script unwraps it.
+					"vendors/credits": {
+						DisplayName: "Vendor Credits",
+						Fields: map[string]common.FieldMetadata{
+							"vendor_id": {
+								DisplayName:  "vendor_id",
+								ValueType:    common.ValueTypeString,
+								ProviderType: "string",
+							},
+							"total_amount": {
+								DisplayName: "total_amount",
+								ValueType:   common.ValueTypeOther,
+							},
+						},
+					},
+					"cards/physical": {
+						DisplayName: "Physical Cards",
+						Fields: map[string]common.FieldMetadata{
+							"id": {
+								DisplayName:  "id",
+								ValueType:    common.ValueTypeString,
+								ProviderType: "string",
+							},
+							"display_name": {
+								DisplayName:  "display_name",
+								ValueType:    common.ValueTypeString,
+								ProviderType: "string",
+							},
+						},
+					},
+					// trips used to be defined by hand with title-case field names; it is now generated.
+					"trips": {
+						DisplayName: "Trips",
+						Fields: map[string]common.FieldMetadata{
+							"name": {
+								DisplayName:  "name",
+								ValueType:    common.ValueTypeString,
+								ProviderType: "string",
 							},
 						},
 					},
