@@ -51,7 +51,7 @@ func (c *Connector) parseSingleHandlerResponse(
 	var firstRecord map[string]any
 
 	objectMetadata := common.NewObjectMetadata(
-		naming.CapitalizeFirstLetterEveryWord(objectName),
+		naming.CapitalizeFirstLetterEveryWord(naming.SeparateUnderscoreWords(objectName)),
 		make(common.FieldsMetadata),
 	)
 

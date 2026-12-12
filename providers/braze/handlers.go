@@ -52,7 +52,7 @@ func (c *Connector) parseMetadataResponse(
 	path := objectName
 
 	objectMetadata := common.NewObjectMetadata(
-		naming.CapitalizeFirstLetterEveryWord(objectName),
+		naming.CapitalizeFirstLetterEveryWord(naming.SeparateUnderscoreWords(objectName)),
 		make(common.FieldsMetadata),
 	)
 

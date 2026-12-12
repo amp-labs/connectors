@@ -99,7 +99,7 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 						},
 					},
 					"requisition_fields": {
-						DisplayName: "Requisition_fields",
+						DisplayName: "Requisition Fields",
 						Fields: map[string]common.FieldMetadata{
 							"id":         {DisplayName: "id"},
 							"text":       {DisplayName: "text"},

@@ -36,7 +36,7 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 	)
 
 	objectMetadata := common.NewObjectMetadata(
-		naming.CapitalizeFirstLetterEveryWord(objectName),
+		naming.CapitalizeFirstLetterEveryWord(naming.SeparateUnderscoreWords(objectName)),
 		make(common.FieldsMetadata),
 	)
 

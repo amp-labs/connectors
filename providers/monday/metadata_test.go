@@ -8,16 +8,14 @@ import (
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
+	"github.com/amp-labs/connectors/test/utils/testutils"
 )
 
 func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 	t.Parallel()
 
-	userTypeResponse := `{"data": {"__type": {"name": "User", "fields": [
-		{"name": "id", "type": {"name": null, "kind": "NON_NULL", "ofType": {"name": "ID"}}},
-		{"name": "name", "type": {"name": "String", "kind": "SCALAR", "ofType": null}},
-		{"name": "email", "type": {"name": null, "kind": "NON_NULL", "ofType": {"name": "String"}}}
-	]}}}`
+	usersIntrospectionRequest := testutils.DataFromFile(t, "metadata/users-introspection-request.json")
+	usersIntrospectionResponse := testutils.DataFromFile(t, "metadata/users-introspection-response.json")
 
 	tests := []testconn.TestCaseListObjectMetadata{
 		{
@@ -25,8 +23,12 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 			Input: []string{"users"},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
-				If:    mockcond.And{mockcond.MethodPOST(), mockcond.Path("/v2")},
-				Then:  mockserver.ResponseString(http.StatusOK, userTypeResponse),
+				If: mockcond.And{
+					mockcond.MethodPOST(),
+					mockcond.Path("/v2"),
+					mockcond.BodyBytes(usersIntrospectionRequest),
+				},
+				Then: mockserver.Response(http.StatusOK, usersIntrospectionResponse),
 			}.Server(),
 			Comparator: testconn.ComparatorSubsetMetadata,
 			Expected: &common.ListObjectMetadataResult{

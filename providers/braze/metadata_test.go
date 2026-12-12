@@ -40,7 +40,7 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 						},
 					},
 					"custom_attributes": {
-						DisplayName: "Custom_attributes",
+						DisplayName: "Custom Attributes",
 						Fields: map[string]common.FieldMetadata{
 							"name":      {DisplayName: "name"},
 							"data_type": {DisplayName: "data_type"},

@@ -90,7 +90,7 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 	response *common.JSONHTTPResponse,
 ) (*common.ObjectMetadata, error) {
 	objectMetadata := common.NewObjectMetadata(
-		naming.CapitalizeFirstLetterEveryWord(objectName),
+		naming.CapitalizeFirstLetterEveryWord(naming.SeparateUnderscoreWords(objectName)),
 		make(common.FieldsMetadata),
 	)
 
