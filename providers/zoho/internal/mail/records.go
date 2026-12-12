@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/amp-labs/amp-common/simultaneously"
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/jsonquery"
-	"github.com/amp-labs/connectors/internal/parallelfetch"
 	"github.com/spyzhov/ajson"
 )
 
@@ -58,47 +58,50 @@ func (a *Adapter) GetRecordsByIds(
 		return nil, errNoRecordIDs
 	}
 
-	// Fetches each id concurrently, keeping rows in requested order.
-	// Keyed by position so rows keep requested order.
-	tasks := make([]parallelfetch.Task[int, common.ReadResultRow], len(recordIds))
+	result := common.NewBatchReadResult([]common.ReadResultRow{})
 
+	// Fetches each id concurrently. Rows are added in the order their fetches finish.
+	// Each job marks its own index, so ids whose fetch never started can be reported below.
+	ran := make([]bool, len(recordIds))
+	jobs := make([]simultaneously.Job, len(recordIds))
+
+	// Build one job per id that adds its row or its failure to the result.
 	for i, recordID := range recordIds {
-		idx, currentID := i, recordID
+		jobs[i] = func(ctx context.Context) error {
+			ran[i] = true
 
-		tasks[idx] = func(ctx context.Context) (int, *common.ReadResultRow, error) {
 			var (
 				row common.ReadResultRow
 				err error
 			)
 
 			if objectName == objectNameTasks {
-				row, err = a.getTaskByID(ctx, currentID, fields)
+				row, err = a.getTaskByID(ctx, recordID, fields)
 			} else {
-				row, err = a.getMessageByID(ctx, currentID, fields)
+				row, err = a.getMessageByID(ctx, recordID, fields)
 			}
 
 			if err != nil {
-				return idx, nil, err
+				result.AddFailure(recordID, err)
+			} else {
+				result.AddSuccess(row)
 			}
 
-			return idx, &row, nil
+			// Never fails the job, so one failed id does not stop the others.
+			return nil
 		}
 	}
 
-	// Fetches every id, even when some fail.
-	result := parallelfetch.Execute(ctx, tasks, maxConcurrentRecordFetch)
+	doErr := simultaneously.DoCtx(ctx, maxConcurrentRecordFetch, jobs...)
 
-	rows := make([]common.ReadResultRow, 0, len(recordIds))
-	for i := range recordIds {
-		if row, ok := result.Records[i]; ok {
-			rows = append(rows, row)
+	// Report the ids whose fetch never started because the context ended first.
+	for i, recordID := range recordIds {
+		if !ran[i] {
+			result.AddFailure(recordID, doErr)
 		}
 	}
 
-	batch := common.NewBatchReadResult(rows)
-
-	// Every per-id error is a failure; the error joins the ones that are not not-found.
-	return batch, batch.ReportFetchErrors(recordIds, result.Errors)
+	return result, result.Err()
 }
 
 // getMessageByID fetches a single email's metadata. The folderId is mandatory,
