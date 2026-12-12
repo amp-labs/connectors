@@ -1,0 +1,9 @@
+{
+  "error_v2": {
+    "additional_info": {},
+    "error_code": "UNAUTHORIZED",
+    "error_id": "3f9a1c2e",
+    "message": "Invalid or expired access token",
+    "notes": null
+  }
+}

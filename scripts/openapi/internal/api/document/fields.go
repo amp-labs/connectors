@@ -70,11 +70,11 @@ func (l fieldDefinitionLocation) newNestedLocation(
 //
 // location represents the current node in the schema tree. Its paths field
 // encodes how to reach this node from the root by following $ref URIs. As
-// extractFields recurses through anyOf, allOf, and properties, it creates
+// extractFields recurses through anyOf, oneOf, allOf, and properties, it creates
 // child locations via newNestedLocation, extending this reference path.
 //
 // The function handles:
-//   - anyOf: merges fields from all alternative schemas, representing the
+//   - anyOf, oneOf: merges fields from all alternative schemas, representing the
 //     union of possible fields.
 //   - allOf: collects fields from all parent schemas, representing inherited
 //     fields.
@@ -94,11 +94,11 @@ func extractFields(
 ) spec.Fields {
 	combinedFields := make(spec.Fields)
 
-	if location.schema.AnyOf != nil {
-		// this object can be represented by various definitions
-		// we merge those fields to represent the whole domain of possible fields
-		// of course omitting duplicates.
-		for _, ref := range location.schema.AnyOf {
+	// this object can be represented by various definitions
+	// we merge those fields to represent the whole domain of possible fields
+	// of course omitting duplicates.
+	for _, alternatives := range []openapi3.SchemaRefs{location.schema.AnyOf, location.schema.OneOf} {
+		for _, ref := range alternatives {
 			nestedLocation := location.newNestedLocation(ref.Ref, ref.Value)
 			fields := extractFields(endpointPath, propertyFlattener, origin, nestedLocation)
 			combinedFields.AddMapValues(fields)
