@@ -1,0 +1,25 @@
+{
+  "from": "2026-11-03",
+  "to": "2026-12-02",
+  "page_count": 1,
+  "page_size": 300,
+  "total_records": 7,
+  "next_page_token": "",
+  "meetings": [
+    {
+      "uuid": "g/V6sgFvQcig9IDJRvILLA==",
+      "id": 82569841982,
+      "host_id": "vXmRiQjKSsSJGZVguLJMAQ",
+      "type": 8,
+      "topic": "House of the Dragon (Recurring)",
+      "user_name": "John",
+      "user_email": "john@test.com",
+      "start_time": "2026-11-21T04:05:57Z",
+      "end_time": "2026-11-21T04:12:41Z",
+      "duration": 7,
+      "total_minutes": 20,
+      "participants_count": 6,
+      "source": "Zoom"
+    }
+  ]
+}

@@ -868,6 +868,16 @@
           "path": "/jobs",
           "responseKey": "items",
           "fields": {
+            "AMPERSAND-currentMilestoneStatus": {
+              "displayName": "AMPERSAND-currentMilestoneStatus",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "AMPERSAND-currentMilestoneStatusName": {
+              "displayName": "AMPERSAND-currentMilestoneStatusName",
+              "valueType": "string",
+              "providerType": "string"
+            },
             "_link": {
               "displayName": "_link",
               "valueType": "string",

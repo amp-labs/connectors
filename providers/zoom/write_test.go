@@ -112,7 +112,7 @@ func TestWrite(t *testing.T) { //nolint:funlen
 
 		{
 			Name:  "Create contact group as POST",
-			Input: common.WriteParams{ObjectName: "contacts_groups", RecordData: "dummy"},
+			Input: common.WriteParams{ObjectName: "contact_groups", RecordData: "dummy"},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If:    mockcond.MethodPOST(),
@@ -137,7 +137,7 @@ func TestWrite(t *testing.T) { //nolint:funlen
 		t.Run(tt.Name, func(t *testing.T) {
 			t.Parallel()
 			tt.Run(t, func() (testconn.TestableWriter, error) {
-				return constructTestConnector(tt.Server.URL)
+				return constructTestConnector(tt.Server)
 			})
 		})
 	}

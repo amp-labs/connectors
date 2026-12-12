@@ -124,7 +124,7 @@ connector-gen:
 # Update OAuth token credentials
 .PHONY: update-creds
 update-creds:
-	go run scripts/oauth/token.go --writeCreds
+	go run ./scripts/oauth --writeCreds
 
 # Run proxy server for testing
 .PHONY: test-proxy

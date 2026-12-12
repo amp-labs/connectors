@@ -52,7 +52,8 @@ func NewConnector(opts ...Option) (conn *Connector, outErr error) {
 	conn = &Connector{
 		Client: &common.JSONHTTPClient{
 			HTTPClient: &common.HTTPClient{
-				Client: params.Caller.Client,
+				Client:       params.Caller.Client,
+				ErrorHandler: interpretError,
 			},
 		},
 	}

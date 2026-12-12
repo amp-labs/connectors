@@ -3,9 +3,11 @@ package acculynx
 import (
 	_ "embed"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -199,7 +201,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 					},
 				},
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment%2Ccontacts&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment%2Ccontacts&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -240,7 +242,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				// The assigned sweep is exhausted; the read continues into the
 				// unassigned population before it is Done.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -302,7 +304,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				// The assigned sweep is exhausted; the read continues into the
 				// unassigned population before it is Done.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -428,7 +430,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				// The assigned sweep is exhausted; the read continues into the
 				// unassigned population before it is Done.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&dateFilterType=ModifiedDate&endDate=2026-04-30&includes=initialAppointment&pageSize=25&pageStartIndex=0&startDate=2026-04-01",
+					"/api/v2/jobs?assignment=unassigned&dateFilterType=ModifiedDate&endDate=2026-04-30&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-04-01",
 				Done: false,
 			},
 		},
@@ -575,7 +577,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 					},
 				},
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -622,19 +624,25 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 						Fields: map[string]any{"jobid": "job-001", "balancedue": -2400.00},
 						Raw:    map[string]any{"jobId": "job-001", "balanceDue": -2400.00},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-001"}},
+							"jobs": {{
+								ObjectId: "job-001",
+								Raw:      map[string]any{"currentMilestone": "Lead"},
+							}},
 						},
 					},
 					{
 						Fields: map[string]any{"jobid": "job-002", "balancedue": 150.75},
 						Raw:    map[string]any{"jobId": "job-002", "balanceDue": 150.75},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-002"}},
+							"jobs": {{
+								ObjectId: "job-002",
+								Raw:      map[string]any{"currentMilestone": "Approved"}},
+							},
 						},
 					},
 				},
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -646,7 +654,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				ObjectName: "jobs",
 				Fields:     connectors.Fields("id"),
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 			},
 			Server: mockserver.Switch{
 				Setup: mockserver.ContentJSON(),
@@ -671,6 +679,261 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				Rows:     2,
 				NextPage: "",
 				Done:     true,
+			},
+		},
+		{
+			// The first page is already sorted by modifiedDate, so a list with
+			// more than 100000 matches keeps paging it: no restart from 0.
+			// The server answers only the sorted first page.
+			Name: "Read jobs with more than 100000 matches keeps paging the sorted list",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+			},
+			Server: jobsServer(map[string]string{
+				"startDate": "2026-01-01", "pageStartIndex": "0",
+				"sortBy": "ModifiedDate", "sortOrder": "Ascending",
+			}, jobsPage(150000, 0, 25, "2026-02-01T10:00:00Z", "2026-03-01T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 25,
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06&includes=initialAppointment" +
+					"&pageSize=25&pageStartIndex=25&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-01-01"),
+			},
+		},
+		{
+			// Jobs are always read sorted by modifiedDate, even when the list is
+			// small enough to reach its end in the default order. The server
+			// answers only the sorted first page.
+			Name: "Read jobs with 100000 matches or fewer is sorted by modifiedDate",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+			},
+			Server: jobsServer(map[string]string{
+				"startDate": "2026-01-01", "pageStartIndex": "0",
+				"sortBy": "ModifiedDate", "sortOrder": "Ascending",
+			}, jobsPage(247, 0, 25, "2026-02-01T10:00:00Z", "2026-03-01T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 25,
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06&includes=initialAppointment" +
+					"&pageSize=25&pageStartIndex=25&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-01-01"),
+			},
+		},
+		{
+			// A read with no Since/Until has no date filter, but is still sorted.
+			Name: "Read jobs without Since/Until is sorted by modifiedDate",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+			},
+			Server: jobsServer(map[string]string{
+				"pageStartIndex": "0", "sortBy": "ModifiedDate", "sortOrder": "Ascending",
+			}, jobsPage(247, 0, 25, "2026-02-01T10:00:00Z", "2026-03-01T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 25,
+				NextPage: jobsURL("includes=initialAppointment&pageSize=25&pageStartIndex=25" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending"),
+			},
+		},
+		{
+			Name: "Read jobs at the 100000 limit moves startDate to the day before the newest job",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=99975" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-01-01"),
+			},
+			Server: jobsServer(map[string]string{"pageStartIndex": "99975"},
+				jobsPage(150000, 99975, 25, "2026-07-14T08:00:00Z", "2026-07-14T09:30:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 25,
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06&includes=initialAppointment" +
+					"&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-07-13"),
+			},
+		},
+		{
+			// 99999 is under 100000, but 99999 + 3 is not: the limit is on where
+			// the page ends, not where it starts.
+			Name: "Read jobs with pageSize 3 moves startDate before a page that would end past 100000",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+				PageSize:   3,
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=3&pageStartIndex=99996" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-01-01"),
+			},
+			Server: jobsServer(map[string]string{"pageStartIndex": "99996"},
+				jobsPage(150000, 99996, 3, "2026-07-14T08:00:00Z", "2026-07-14T09:30:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 3,
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06&includes=initialAppointment" +
+					"&pageSize=3&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-07-13"),
+			},
+		},
+		{
+			// A cursor saved before this fix points at 100000 and only ever gets
+			// a 400. It must not be sent as is: the server below answers only
+			// the sorted restart.
+			Name: "Read jobs from a saved cursor past the limit restarts its list sorted",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=100000&startDate=2026-01-01"),
+			},
+			Server: jobsServer(
+				map[string]string{"sortBy": "ModifiedDate", "sortOrder": "Ascending", "pageStartIndex": "0"},
+				jobsPage(150000, 0, 25, "2026-01-02T10:00:00Z", "2026-01-03T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 25,
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06&includes=initialAppointment" +
+					"&pageSize=25&pageStartIndex=25&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-01-01"),
+			},
+		},
+		{
+			// With no Since/Until the URL has no endDate yet, so a year from now is used.
+			Name: "Read jobs without Since/Until adds a date filter at the 100000 limit",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				NextPage: jobsURL("includes=initialAppointment&pageSize=25" +
+					"&pageStartIndex=99975&sortBy=ModifiedDate&sortOrder=Ascending"),
+			},
+			Server: jobsServer(map[string]string{"pageStartIndex": "99975"},
+				jobsPage(150000, 99975, 25, "2026-07-14T08:00:00Z", "2026-07-14T09:30:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 25,
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=" + jobsOpenEndDate().Format(time.DateOnly) +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=0" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-07-13"),
+			},
+		},
+		{
+			// The new startDate (07-13) is not after the current one (07-13):
+			// more than 100000 jobs were modified within two days.
+			Name: "Read jobs past the limit with too many jobs in two days returns an error",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=99975" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-07-13"),
+			},
+			Server: jobsServer(map[string]string{"pageStartIndex": "99975"},
+				jobsPage(150000, 99975, 25, "2026-07-14T08:00:00Z", "2026-07-14T09:30:00Z")),
+			ExpectedErrs: []error{errJobsWindowStalled},
+		},
+		{
+			Name: "Read jobs at the limit with an unsorted page returns an error",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=99975" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-01-01"),
+			},
+			Server: jobsServer(map[string]string{"pageStartIndex": "99975"},
+				jobsPage(150000, 99975, 25, "2026-07-14T09:30:00Z", "2026-03-02T10:00:00Z")),
+			ExpectedErrs: []error{errJobsNotOrdered},
+		},
+		{
+			// The unassigned jobs are a new list: they start from the read's own
+			// dates, not from where the assigned list ended, and stay sorted.
+			Name: "Jobs unassigned sweep restores the read's dates and keeps the sort",
+			Input: common.ReadParams{
+				ObjectName: "jobs",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC),
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=50" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-07-13"),
+			},
+			Server: jobsServer(map[string]string{"pageStartIndex": "50"},
+				jobsPage(75, 50, 25, "2026-08-01T10:00:00Z", "2026-08-02T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows: 25,
+				NextPage: jobsURL("assignment=unassigned&dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=0" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-01-01"),
+			},
+		},
+		{
+			// jobs/* objects page the /jobs list too, so it is sorted for them as
+			// well. The server answers only the sorted first page.
+			Name: "Read jobs/representatives pages the job list sorted by modifiedDate",
+			Input: common.ReadParams{
+				ObjectName: "jobs/representatives",
+				Fields:     connectors.Fields("id"),
+			},
+			Server: jobsServer(map[string]string{
+				"pageStartIndex": "0", "sortBy": "ModifiedDate", "sortOrder": "Ascending",
+			}, jobsPage(150000, 0, 25, "2026-02-01T10:00:00Z", "2026-03-01T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				NextPage: jobsURL("includes=initialAppointment&pageSize=25&pageStartIndex=25" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending"),
+			},
+		},
+		{
+			// The server below answers only the sorted restart, not the saved URL.
+			Name: "Read jobs/representatives from a saved job-list cursor past the limit restarts it sorted",
+			Input: common.ReadParams{
+				ObjectName: "jobs/representatives",
+				Fields:     connectors.Fields("id"),
+				NextPage:   jobsURL("includes=initialAppointment&pageSize=25&pageStartIndex=100000"),
+			},
+			Server: jobsServer(
+				map[string]string{"sortBy": "ModifiedDate", "sortOrder": "Ascending", "pageStartIndex": "0"},
+				jobsPage(150000, 0, 25, "2026-01-02T10:00:00Z", "2026-01-03T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				NextPage: jobsURL("includes=initialAppointment&pageSize=25&pageStartIndex=25" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending"),
+			},
+		},
+		{
+			// A jobs/* read never sends its Since/Until on the /jobs list, so the
+			// unassigned list must start with no date filter, even when Since is set.
+			Name: "Read jobs/representatives with Since starts the unassigned job list with no date filter",
+			Input: common.ReadParams{
+				ObjectName: "jobs/representatives",
+				Fields:     connectors.Fields("id"),
+				Since:      time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				NextPage: jobsURL("dateFilterType=ModifiedDate&endDate=2026-11-06" +
+					"&includes=initialAppointment&pageSize=25&pageStartIndex=50" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending&startDate=2026-07-13"),
+			},
+			Server: jobsServer(map[string]string{"pageStartIndex": "50"},
+				jobsPage(75, 50, 25, "2026-08-01T10:00:00Z", "2026-08-02T10:00:00Z")),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				NextPage: jobsURL("assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0" +
+					"&sortBy=ModifiedDate&sortOrder=Ascending"),
 			},
 		},
 		{
@@ -714,7 +977,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 			Expected: &common.ReadResult{
 				Rows: 2,
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -758,7 +1021,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				// The assigned sweep is exhausted; the read continues into the
 				// unassigned population before it is Done.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -804,7 +1067,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				// The assigned sweep is exhausted; the read continues into the
 				// unassigned population before it is Done.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=2&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=2&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -844,7 +1107,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				// The assigned sweep is exhausted; the read continues into the
 				// unassigned population before it is Done.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -1009,19 +1272,25 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 						Fields: map[string]any{"id": "rep-1", "type": "SalesOwner"},
 						Raw:    map[string]any{"id": "rep-1", "type": "SalesOwner"},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-001"}},
+							"jobs": {{
+								ObjectId: "job-001",
+								Raw:      map[string]any{"currentMilestone": "Lead"},
+							}},
 						},
 					},
 					{
 						Fields: map[string]any{"id": "rep-2", "type": "ArOwner"},
 						Raw:    map[string]any{"id": "rep-2", "type": "ArOwner"},
 						Associations: map[string][]common.Association{
-							"jobs": {{ObjectId: "job-001"}},
+							"jobs": {{
+								ObjectId: "job-001",
+								Raw:      map[string]any{"currentMilestone": "Lead"},
+							}},
 						},
 					},
 				},
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -1061,7 +1330,7 @@ func TestRead(t *testing.T) { //nolint:funlen,maintidx
 				// The assigned sweep is exhausted; the read continues into the
 				// unassigned population before it is Done.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -1432,6 +1701,58 @@ func constructTestReadConnector(serverURL string) (*Connector, error) {
 	return connector, nil
 }
 
+// jobsServer serves the empty custom-field definitions plus one /jobs request
+// that must carry every given query param. For the jobs/representatives cases,
+// every /jobs/{id}/representatives request gets a 404, which the fan-out reads
+// as "no representatives". Any other request gets a 500.
+func jobsServer(query map[string]string, then http.HandlerFunc) *httptest.Server {
+	jobs := mockcond.And{mockcond.MethodGET(), mockcond.Path("/api/v2/jobs")}
+	for key, value := range query {
+		jobs = append(jobs, mockcond.QueryParam(key, value))
+	}
+
+	return mockserver.Switch{
+		Setup: mockserver.ContentJSON(),
+		Cases: []mockserver.Case{
+			{If: jobs, Then: then},
+			{
+				If:   mockcond.Path("/api/v2/company-settings/custom-fields"),
+				Then: mockserver.Response(http.StatusOK, customFieldDefinitionsEmptyResponse),
+			},
+			{
+				If: mockcond.Check(func(_ http.ResponseWriter, r *http.Request) bool {
+					return strings.HasSuffix(r.URL.Path, "/representatives")
+				}),
+				Then: mockserver.ResponseString(http.StatusNotFound, `{"title":"Not Found","status":404}`),
+			},
+		},
+		Default: mockserver.ResponseString(http.StatusInternalServerError, `{"error":"unexpected"}`),
+	}.Server()
+}
+
+// jobsPage answers with one /jobs page of size jobs, at position start of a
+// list holding count jobs. Every job is modified at first except the last one,
+// which is modified at last.
+func jobsPage(count, start, size int, first, last string) http.HandlerFunc {
+	items := make([]string, size)
+	for i := range items {
+		modified := first
+		if i == size-1 {
+			modified = last
+		}
+
+		items[i] = fmt.Sprintf(`{"id": "job-%d", "modifiedDate": %q}`, start+i, modified)
+	}
+
+	return mockserver.ResponseString(http.StatusOK, fmt.Sprintf(
+		`{"count": %d, "pageSize": %d, "pageStartIndex": %d, "items": [%s]}`,
+		count, size, start, strings.Join(items, ",")))
+}
+
+func jobsURL(query string) common.NextPageToken {
+	return common.NextPageToken(testconn.URLTestServer + "/api/v2/jobs?" + query)
+}
+
 // buildPaginationServer returns a server that answers every request with the
 // given envelope plus numItems dummy records, so each test case shows the
 // connector input, the envelope, and the expected pagination output in one
@@ -1488,7 +1809,7 @@ func TestReadPaginationTermination(t *testing.T) {
 				// The assigned sweep stops, and the read hands over to the
 				// unassigned population exactly once.
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -1505,7 +1826,7 @@ func TestReadPaginationTermination(t *testing.T) {
 			Expected: &common.ReadResult{
 				Rows: 25,
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?includes=initialAppointment&pageSize=25&pageStartIndex=25",
+					"/api/v2/jobs?includes=initialAppointment&pageSize=25&pageStartIndex=25&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -1524,7 +1845,7 @@ func TestReadPaginationTermination(t *testing.T) {
 			Expected: &common.ReadResult{
 				Rows: 25,
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -1543,7 +1864,7 @@ func TestReadPaginationTermination(t *testing.T) {
 			Expected: &common.ReadResult{
 				Rows: 25,
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},
@@ -1591,7 +1912,7 @@ func TestReadPaginationTermination(t *testing.T) {
 			Expected: &common.ReadResult{
 				Rows: 10,
 				NextPage: testconn.URLTestServer +
-					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0",
+					"/api/v2/jobs?assignment=unassigned&includes=initialAppointment&pageSize=25&pageStartIndex=0&sortBy=ModifiedDate&sortOrder=Ascending",
 				Done: false,
 			},
 		},

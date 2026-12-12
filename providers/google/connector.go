@@ -9,8 +9,8 @@ import (
 	"github.com/amp-labs/connectors/providers"
 	"github.com/amp-labs/connectors/providers/google/internal/calendar"
 	"github.com/amp-labs/connectors/providers/google/internal/contacts"
-	"github.com/amp-labs/connectors/providers/google/internal/core"
 	"github.com/amp-labs/connectors/providers/google/internal/mail"
+	"github.com/amp-labs/connectors/providers/google/internal/shared"
 )
 
 var (
@@ -23,7 +23,7 @@ var (
 //
 // It is defined in the shared internal/core package so individual Google modules
 // can consume it without importing this package (which would create a cycle).
-type ReadParamsOpts = core.ReadParamsOpts
+type ReadParamsOpts = shared.ReadParamsOpts
 
 // GmailSubscribeRequest is the request payload for Gmail watch subscriptions.
 type GmailSubscribeRequest = mail.WatchRequest
@@ -54,8 +54,8 @@ func NewConnector(params common.ConnectorParams) (*Connector, error) {
 // provider name. This allows twin providers like GoogleWorkspaceDelegation to reuse the
 // same connector implementation with a different auth configuration.
 func NewConnectorForProvider(provider providers.Provider, params common.ConnectorParams) (*Connector, error) {
-	connector, err := components.Initialize(provider, params,
-		func(base *components.Connector) (*Connector, error) {
+	connector, err := components.Init(provider, params,
+		func(_ common.ConnectorParams, base *components.Connector) (*Connector, error) {
 			return &Connector{Connector: base}, nil
 		},
 	)
@@ -250,7 +250,7 @@ func (c *Connector) GetRecordsByIds(ctx context.Context, // nolint: revive
 	recordIds []string, //nolint:revive
 	fields []string,
 	associations []string,
-) ([]common.ReadResultRow, error) {
+) (*common.BatchReadResult, error) {
 	if c.Calendar != nil {
 		return c.Calendar.GetRecordsByIds(ctx, objectName, recordIds, fields, associations)
 	}

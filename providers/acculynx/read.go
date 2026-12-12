@@ -163,7 +163,16 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 	}
 
 	if params.NextPage != "" {
-		return http.NewRequestWithContext(ctx, http.MethodGet, params.NextPage.String(), nil)
+		// This continues an earlier read: the caller saved this next-page URL
+		// from an earlier response. It already has all its query params (page,
+		// page size, dates), so we do not add them again. The one change: a jobs
+		// URL past the 100000 limit is fixed first (see nextPageURL).
+		nextPage, err := c.nextPageURL(params)
+		if err != nil {
+			return nil, err
+		}
+
+		return http.NewRequestWithContext(ctx, http.MethodGet, nextPage, nil)
 	}
 
 	url, err := c.buildInitialURL(params)
@@ -174,6 +183,27 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 	applyJobsIncrementalFilter(url, params)
 
 	return http.NewRequestWithContext(ctx, http.MethodGet, url.String(), nil)
+}
+
+// nextPageURL returns the next-page URL the caller saved from an earlier read.
+// A URL that pages the /jobs list goes through fitJobsCursorUnderCap like every
+// other jobs URL. We have no previous response here, so we pass nil.
+func (c *Connector) nextPageURL(params common.ReadParams) (string, error) {
+	listParams, ok := jobsListParams(params)
+	if !ok {
+		return params.NextPage.String(), nil
+	}
+
+	cursor, err := urlbuilder.New(params.NextPage.String())
+	if err != nil {
+		return "", err
+	}
+
+	if err := c.fitJobsCursorUnderCap(cursor, nil, listParams); err != nil {
+		return "", err
+	}
+
+	return cursor.String(), nil
 }
 
 // buildInitialURL returns the first-page URL. For nested objects it returns
@@ -196,6 +226,7 @@ func (c *Connector) buildInitialURL(params common.ReadParams) (*urlbuilder.URL, 
 
 	applyPagination(url, objectName, params)
 	applyIncludes(url, objectName, params)
+	applyJobsOrdering(url, objectName)
 
 	return url, nil
 }
@@ -284,6 +315,8 @@ func (c *Connector) parseReadResponse(
 //   - estimates hydration (opt-in, one detail call per row — see
 //     estimates.go), chained first so the association extractors below see
 //     the final rows;
+//   - jobs milestone status (only when an AMPERSAND-currentMilestoneStatus*
+//     field is selected, one call per row — see workflowstatus.go);
 //   - jobs -> contacts association: contact ids and isPrimary arrive via
 //     ?includes=contacts, pure reshape (the server hydrates the contacts);
 //   - estimates -> jobs association: the job stub ({id, _link}) and
@@ -297,6 +330,11 @@ func (c *Connector) readMarshaller(
 
 	if params.ObjectName == objectEstimates && shouldHydrateEstimates(params) {
 		marshaller = readhelper.ChainedMarshaller(marshaller, c.hydrateEstimateRows(ctx, params))
+	}
+
+	if params.ObjectName == objectJobs && wantsMilestoneStatus(params.Fields.List()) {
+		marshaller = readhelper.ChainedMarshaller(marshaller,
+			c.attachWorkflowStatusRows(ctx, params.Fields.List()))
 	}
 
 	if params.ObjectName == objectJobs &&
@@ -413,7 +451,14 @@ func (c *Connector) parseNestedResponse(
 		return nil, err
 	}
 
-	nextPage, err := c.makeNextPage(nested.parentObject, reqURL)(body)
+	nextPageFunc := c.makeNextPage(nested.parentObject, reqURL)
+
+	// A jobs/* object pages the /jobs list, so it has the same 100000 limit.
+	if listParams, ok := jobsListParams(params); ok {
+		nextPageFunc = c.makeJobsNextPage(listParams, reqURL, nextPageFunc)
+	}
+
+	nextPage, err := nextPageFunc(body)
 	if err != nil {
 		return nil, err
 	}
@@ -454,6 +499,8 @@ func (c *Connector) fetchChildrenForParents(
 		return nil, nil
 	}
 
+	parentJobs := parentJobsByID(params, parents)
+
 	results := make([][]common.ReadResultRow, len(ids))
 	jobs := make([]simultaneously.Job, len(ids))
 
@@ -461,7 +508,7 @@ func (c *Connector) fetchChildrenForParents(
 		idx, id := i, parentID
 
 		jobs[idx] = func(ctx context.Context) error {
-			rows, fetchErr := c.fetchChildPages(ctx, id, params, nested)
+			rows, fetchErr := c.fetchChildPages(ctx, id, parentJobs[id], params, nested)
 			if fetchErr != nil {
 				return fmt.Errorf("fetching %s for %s %s: %w",
 					nested.leafSuffix, nested.parentObject, id, fetchErr)
@@ -524,6 +571,7 @@ func (c *Connector) buildChildURL(
 func (c *Connector) fetchChildPages(
 	ctx context.Context,
 	parentID string,
+	parentRaw map[string]any,
 	params common.ReadParams,
 	nested nestedSpec,
 ) ([]common.ReadResultRow, error) {
@@ -565,7 +613,7 @@ func (c *Connector) fetchChildPages(
 			return nil, err
 		}
 
-		attachNestedAssociations(params, parentID, result.Data)
+		attachNestedAssociations(params, parentID, parentRaw, result.Data)
 		allRows = append(allRows, result.Data...)
 
 		if result.NextPage == "" {

@@ -1,10 +1,10 @@
 package zoom
 
 import (
+	"net/http/httptest"
 	"testing"
 
 	"github.com/amp-labs/connectors/common"
-	"github.com/amp-labs/connectors/test/utils/mockutils"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
 )
@@ -31,42 +31,39 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 			},
 		},
 		{
-			Name:       "Successfully describe multiple objects with metadata",
-			Input:      []string{"users", "groups"},
+			Name: "Successfully describe multiple objects with metadata",
+			Input: []string{
+				"users", "groups",
+				"activity_logs",
+				"device_groups",
+				"meetings",
+				"meeting_instances", "AMPERSAND-all_meeting_instances"},
 			Server:     mockserver.Dummy(),
 			Comparator: testconn.ComparatorSubsetMetadata,
 			Expected: &common.ListObjectMetadataResult{
 				Result: map[string]common.ObjectMetadata{
 					"users": {
 						DisplayName: "Users",
-						FieldsMap: map[string]string{
-							"display_name": "display_name",
-							"dept":         "dept",
-							"email":        "email",
-							"status":       "status",
+						Fields: map[string]common.FieldMetadata{
+							"email": {
+								DisplayName:  "email",
+								ValueType:    "string",
+								ProviderType: "string",
+							},
 						},
 					},
 					"groups": {
 						DisplayName: "Groups",
-						FieldsMap: map[string]string{
-							"name": "name",
-							"id":   "id",
+						Fields: map[string]common.FieldMetadata{
+							"name": {
+								DisplayName:  "name",
+								ValueType:    "string",
+								ProviderType: "string",
+							},
 						},
 					},
-				},
-				Errors: nil,
-			},
-			ExpectedErrs: nil,
-		},
-		{
-			Name:       "Successfully describe multiple objects with metadata",
-			Input:      []string{"activities_report", "devices_groups"},
-			Server:     mockserver.Dummy(),
-			Comparator: testconn.ComparatorSubsetMetadata,
-			Expected: &common.ListObjectMetadataResult{
-				Result: map[string]common.ObjectMetadata{
-					"activities_report": {
-						DisplayName: "Activities Report",
+					"activity_logs": {
+						DisplayName: "Activity Logs",
 						Fields: map[string]common.FieldMetadata{
 							"type": {
 								DisplayName:  "type",
@@ -81,15 +78,9 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 								}},
 							},
 						},
-						FieldsMap: map[string]string{
-							"client_type": "client_type",
-							"type":        "type",
-							"email":       "email",
-							"version":     "version",
-						},
 					},
-					"devices_groups": {
-						DisplayName: "Devices Groups",
+					"device_groups": {
+						DisplayName: "Device Groups",
 						Fields: map[string]common.FieldMetadata{
 							"zdm_group_id": {
 								DisplayName:  "zdm_group_id",
@@ -97,9 +88,35 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 								ProviderType: "string",
 							},
 						},
-						FieldsMap: map[string]string{
-							"name":        "name",
-							"description": "description",
+					},
+					"meetings": {
+						DisplayName: "My Meetings",
+						Fields: map[string]common.FieldMetadata{
+							"duration": {
+								DisplayName:  "duration",
+								ValueType:    "int",
+								ProviderType: "integer",
+							},
+						},
+					},
+					"meeting_instances": {
+						DisplayName: "My Meeting Instances",
+						Fields: map[string]common.FieldMetadata{
+							"start_time": {
+								DisplayName:  "start_time",
+								ValueType:    "string",
+								ProviderType: "string",
+							},
+						},
+					},
+					"AMPERSAND-all_meeting_instances": {
+						DisplayName: "All Meeting Instances",
+						Fields: map[string]common.FieldMetadata{
+							"start_time": {
+								DisplayName:  "start_time",
+								ValueType:    "string",
+								ProviderType: "string",
+							},
 						},
 					},
 				},
@@ -114,21 +131,21 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen
 		t.Run(tt.Name, func(t *testing.T) {
 			t.Parallel()
 			tt.Run(t, func() (testconn.TestableMetadataReader, error) {
-				return constructTestConnector(tt.Server.URL)
+				return constructTestConnector(tt.Server)
 			})
 		})
 	}
 }
 
-func constructTestConnector(serverURL string) (*Connector, error) {
-	connector, err := NewConnector(
-		WithAuthenticatedClient(mockutils.NewClient()),
-	)
+func constructTestConnector(server *httptest.Server) (*Connector, error) {
+	connector, err := NewConnector(common.ConnectorParams{
+		AuthenticatedClient: server.Client(),
+	})
 	if err != nil {
 		return nil, err
 	}
-	// for testing we want to redirect calls to our mock server.
-	connector.setBaseURL(mockutils.ReplaceURLOrigin(connector.HTTPClient().Base, serverURL))
+
+	connector.SetUnitTestMockServerBaseUrl(server.URL)
 
 	return connector, nil
 }

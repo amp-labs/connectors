@@ -37,6 +37,7 @@ func init() {
 			Proxy:     true,
 			Read:      true,
 			Subscribe: false,
+			Delete:    true,
 			Write:     true,
 			Search: SearchSupport{
 				Operators: SearchOperators{
@@ -58,18 +59,20 @@ func init() {
 				DisplayName: "NetSuite (REST API)",
 				BaseURL:     "https://{{.workspace}}.suitetalk.api.netsuite.com/services/rest/record",
 				Support: Support{
-					Proxy: true,
-					Read:  true,
-					Write: true,
+					Proxy:  true,
+					Read:   true,
+					Delete: true,
+					Write:  true,
 				},
 			},
 			ModuleNetsuiteRESTlet: {
 				DisplayName: "NetSuite (RESTlet)",
 				BaseURL:     "https://{{.workspace}}.restlets.api.netsuite.com",
 				Support: Support{
-					Proxy: true,
-					Read:  true,
-					Write: true,
+					Proxy:  true,
+					Read:   true,
+					Delete: true,
+					Write:  true,
 					Search: SearchSupport{
 						Operators: SearchOperators{
 							Equals: true,

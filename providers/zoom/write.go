@@ -5,36 +5,37 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/jsonquery"
+	"github.com/amp-labs/connectors/providers/zoom/internal/core"
 	"github.com/spyzhov/ajson"
 )
 
-func (c *Connector) Write(ctx context.Context, config common.WriteParams) (*common.WriteResult, error) { //nolint:funlen
-	err := config.ValidateParams()
+func (c *Connector) Write(ctx context.Context, params common.WriteParams) (*common.WriteResult, error) { //nolint:funlen
+	err := params.ValidateParams()
 	if err != nil {
 		return nil, err
 	}
 
-	if !supportedObjectsByWrite[common.ModuleRoot].Has(config.ObjectName) {
+	if !core.SupportedObjectsByWrite.Has(params.ObjectName) {
 		return nil, common.ErrOperationNotSupportedForObject
 	}
 
 	var write common.WriteMethod
 
-	url, err := c.getWriteURL(config.ObjectName)
+	url, err := c.GetWriteURL(params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
 
-	if len(config.RecordId) == 0 {
+	if len(params.RecordId) == 0 {
 		// writing to the entity without id means creating a new record.
-		write = c.Client.Post
+		write = c.JSONHTTPClient().Post
 	} else {
-		write = c.Client.Put
+		write = c.JSONHTTPClient().Put
 
-		url.AddPath(config.RecordId)
+		url.AddPath(params.RecordId)
 	}
 
-	res, err := write(ctx, url.String(), config.RecordData)
+	res, err := write(ctx, url.String(), params.RecordData)
 	if err != nil {
 		return nil, err
 	}
@@ -46,14 +47,17 @@ func (c *Connector) Write(ctx context.Context, config common.WriteParams) (*comm
 		}, nil
 	}
 
-	recordIdPath := objectNameToWriteResponseIdentifier[common.ModuleRoot].Get(config.ObjectName)
+	recordIdPath := objectNameToWriteResponseIdentifier.Get(params.ObjectName)
 
 	// write response with payload
-	return constructWriteResult(body, recordIdPath)
+	return constructWriteResult(body, recordIdPath, params)
 }
 
-func constructWriteResult(body *ajson.Node, recordIdLocation string) (*common.WriteResult, error) {
-	recordID, err := jsonquery.New(body).StringRequired(recordIdLocation)
+func constructWriteResult(body *ajson.Node,
+	recordIdLocation string,
+	params common.WriteParams,
+) (*common.WriteResult, error) {
+	recordID, err := jsonquery.New(body).TextWithDefault(recordIdLocation, params.RecordId)
 	if err != nil {
 		return nil, err
 	}

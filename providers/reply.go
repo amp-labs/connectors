@@ -51,8 +51,13 @@ func init() {
 			Delete:    true,
 			Proxy:     true,
 			Read:      true,
-			Subscribe: false,
+			Subscribe: true,
 			Write:     true,
+		},
+		SubscribeRequirements: &SubscribeRequirements{
+			// Reply supports creating webhook subscriptions via API.
+			// https://docs.reply.io/api-reference/webhooks/create-a-webhook-subscription
+			SubscribeByAPI: new(true),
 		},
 	})
 }
