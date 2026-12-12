@@ -59,7 +59,7 @@ var recordsPath = datautils.NewDefaultMap(datautils.Map[string, string]{ //nolin
 })
 
 func supportedOperations() components.EndpointRegistryInput {
-	readSupport := metadata.Schemas.ObjectNames().GetList(common.ModuleRoot)
+	readSupport := metadata.Catalog.Objects.Keys()
 
 	return components.EndpointRegistryInput{
 		common.ModuleRoot: {
