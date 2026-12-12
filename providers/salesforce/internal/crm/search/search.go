@@ -5,6 +5,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/urlbuilder"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/composite"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 )
 
@@ -19,7 +20,7 @@ func (s Strategy) Search(ctx context.Context, params *common.SearchParams) (*com
 		return nil, err
 	}
 
-	rsp, err := s.base.JSONHTTPClient().Get(ctx, url.String())
+	rsp, err := composite.DoGet(ctx, s.base, url)
 	if err != nil {
 		return nil, err
 	}

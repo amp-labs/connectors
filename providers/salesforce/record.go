@@ -6,6 +6,7 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/composite"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 )
 
@@ -34,7 +35,7 @@ func (c *Connector) GetRecordsByIds( // nolint:revive
 		return nil, err
 	}
 
-	rsp, err := c.Client.Get(ctx, url.String())
+	rsp, err := composite.DoGet(ctx, c.crmAdapter.Base, url)
 	if err != nil {
 		return nil, err
 	}
