@@ -32,10 +32,7 @@ func NewDemoConnector(params common.ConnectorParams) (*Connector, error) {
 func constructor(base *components.Connector) (*Connector, error) {
 	connector := &Connector{Connector: base}
 
-	connector.SchemaProvider = schema.NewOpenAPISchemaProvider(
-		connector.ProviderContext.Module(),
-		metadata.Schemas,
-	)
+	connector.SchemaProvider = schema.NewCatalogSchemaProvider(metadata.Catalog)
 
 	registry, err := components.NewEndpointRegistry(supportedOperations())
 	if err != nil {
