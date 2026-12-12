@@ -156,12 +156,7 @@ func ParseJSONResponse(ctx context.Context, res *http.Response, body []byte) (*J
 	if len(body) == 0 {
 		// Empty response. Both object and error are returned.
 		// Caller must check for error.
-		return &JSONHTTPResponse{
-			bodyBytes: make([]byte, 0),
-			Code:      res.StatusCode,
-			Headers:   res.Header,
-			body:      nil,
-		}, nil
+		return NewJsonHttpResponse(make([]byte, 0), res.StatusCode, res.Header, nil), nil
 	}
 
 	// Ensure the response is JSON.
@@ -199,12 +194,17 @@ func ParseJSONResponse(ctx context.Context, res *http.Response, body []byte) (*J
 		return nil, NewHTTPError(res.StatusCode, body, headers, wrapped)
 	}
 
+	return NewJsonHttpResponse(body, res.StatusCode, res.Header, jsonBody), nil
+}
+
+func NewJsonHttpResponse(body []byte, code int, header http.Header, jsonBody *ajson.Node) *JSONHTTPResponse {
+	// TODO, we don't need to pass JsonBody. the body []byte is enough.
 	return &JSONHTTPResponse{
 		bodyBytes: body,
-		Code:      res.StatusCode,
-		Headers:   res.Header,
+		Code:      code,
+		Headers:   header,
 		body:      jsonBody,
-	}, nil
+	}
 }
 
 // UnmarshalJSON deserializes the response body into the given type.
