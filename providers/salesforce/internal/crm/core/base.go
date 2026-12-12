@@ -36,3 +36,7 @@ func constructor(params common.ConnectorParams, base *components.Connector) (*Ba
 func (b Base) GetCompositeUrl() (*urlbuilder.URL, error) {
 	return urlbuilder.New(b.ModuleInfo().BaseURL, RestAPISuffix, "composite")
 }
+
+func (b Base) GetRelativeUrlSobjectsDescribe(objectName string) (*urlbuilder.URL, error) {
+	return urlbuilder.New(URISobjects, objectName, "describe")
+}
