@@ -1,133 +1,192 @@
 {
-  "audit-logs/events": {
-    "displayName": "Audit Logs",
-    "path": "/developer/v1/audit-logs/events",
+  "cards": {
+    "path": "/developer/v1/cards",
+    "displayName": "Cards",
     "fields": {
-      "actor_details": {
-        "displayName": "Actor Details",
-        "valueType": "other",
-        "providerType": "object"
-      },
-      "actor_id": {
-        "displayName": "Actor Id",
+      "card_program_id": {
+        "displayName": "card_program_id",
         "valueType": "string",
         "providerType": "string"
       },
-      "actor_type": {
-        "displayName": "Actor Type",
+      "cardholder_id": {
+        "displayName": "cardholder_id",
         "valueType": "string",
         "providerType": "string"
       },
-      "additional_details": {
-        "displayName": "Additional Details",
+      "cardholder_name": {
+        "displayName": "cardholder_name",
         "valueType": "string",
         "providerType": "string"
       },
-      "event_details": {
-        "displayName": "Event Details",
-        "valueType": "other",
-        "providerType": "object"
-      },
-      "event_time": {
-        "displayName": "Event Time",
+      "created_at": {
+        "displayName": "created_at",
         "valueType": "string",
         "providerType": "string"
       },
-      "event_type": {
-        "displayName": "Event Type",
+      "display_name": {
+        "displayName": "display_name",
         "valueType": "string",
         "providerType": "string"
+      },
+      "entity_id": {
+        "displayName": "entity_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "expiration": {
+        "displayName": "expiration",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "fulfillment": {
+        "displayName": "fulfillment",
+        "valueType": "other"
+      },
+      "has_program_overridden": {
+        "displayName": "has_program_overridden",
+        "valueType": "boolean",
+        "providerType": "boolean"
       },
       "id": {
-        "displayName": "Id",
+        "displayName": "id",
         "valueType": "string",
         "providerType": "string"
       },
-      "primary_reference": {
-        "displayName": "Primary Reference",
-        "valueType": "other",
-        "providerType": "object"
+      "is_physical": {
+        "displayName": "is_physical",
+        "valueType": "boolean",
+        "providerType": "boolean"
       },
-      "user_details": {
-        "displayName": "User Details",
-        "valueType": "other",
-        "providerType": "object"
+      "last_four": {
+        "displayName": "last_four",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "spending_restrictions": {
+        "displayName": "spending_restrictions",
+        "valueType": "other"
+      },
+      "state": {
+        "displayName": "state",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACTIVE",
+            "displayValue": "ACTIVE"
+          },
+          {
+            "value": "CHIP_LOCKED",
+            "displayValue": "CHIP_LOCKED"
+          },
+          {
+            "value": "SUSPENDED",
+            "displayValue": "SUSPENDED"
+          },
+          {
+            "value": "TERMINATED",
+            "displayValue": "TERMINATED"
+          },
+          {
+            "value": "UNACTIVATED",
+            "displayValue": "UNACTIVATED"
+          }
+        ]
       }
     }
   },
-  "trips": {
-    "displayName": "Trips",
-    "path": "/developer/v1/trips",
+  "limits": {
+    "path": "/developer/v1/limits",
+    "displayName": "Limits",
     "fields": {
+      "balance": {
+        "displayName": "balance",
+        "valueType": "other"
+      },
+      "cards": {
+        "displayName": "cards",
+        "valueType": "other",
+        "providerType": "array"
+      },
       "created_at": {
-        "displayName": "Created At",
+        "displayName": "created_at",
         "valueType": "string",
         "providerType": "string"
       },
-      "description": {
-        "displayName": "Description",
+      "display_name": {
+        "displayName": "display_name",
         "valueType": "string",
         "providerType": "string"
       },
-      "end_date": {
-        "displayName": "End Date",
+      "entity_id": {
+        "displayName": "entity_id",
         "valueType": "string",
         "providerType": "string"
+      },
+      "has_program_overridden": {
+        "displayName": "has_program_overridden",
+        "valueType": "boolean",
+        "providerType": "boolean"
       },
       "id": {
-        "displayName": "Id",
+        "displayName": "id",
         "valueType": "string",
         "providerType": "string"
       },
-      "length_in_days": {
-        "displayName": "Length In Days",
-        "valueType": "int",
-        "providerType": "integer"
+      "is_exempt_from_policy_agent": {
+        "displayName": "is_exempt_from_policy_agent",
+        "valueType": "boolean",
+        "providerType": "boolean"
       },
-      "locations": {
-        "displayName": "Locations",
+      "is_shareable": {
+        "displayName": "is_shareable",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "permitted_spend_types": {
+        "displayName": "permitted_spend_types",
+        "valueType": "other"
+      },
+      "restrictions": {
+        "displayName": "restrictions",
+        "valueType": "other"
+      },
+      "spend_program_id": {
+        "displayName": "spend_program_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "state": {
+        "displayName": "state",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACTIVE",
+            "displayValue": "ACTIVE"
+          },
+          {
+            "value": "ARCHIVED",
+            "displayValue": "ARCHIVED"
+          },
+          {
+            "value": "SUSPENDED",
+            "displayValue": "SUSPENDED"
+          },
+          {
+            "value": "TERMINATED",
+            "displayValue": "TERMINATED"
+          }
+        ]
+      },
+      "suspension": {
+        "displayName": "suspension",
+        "valueType": "other"
+      },
+      "users": {
+        "displayName": "users",
         "valueType": "other",
         "providerType": "array"
-      },
-      "name": {
-        "displayName": "Name",
-        "valueType": "string",
-        "providerType": "string"
-      },
-      "spend_events": {
-        "displayName": "Spend Events",
-        "valueType": "other",
-        "providerType": "array"
-      },
-      "start_date": {
-        "displayName": "Start Date",
-        "valueType": "string",
-        "providerType": "string"
-      },
-      "status": {
-        "displayName": "Status",
-        "valueType": "string",
-        "providerType": "string"
-      },
-      "total_spend": {
-        "displayName": "Total Spend",
-        "valueType": "float",
-        "providerType": "number"
-      },
-      "travel_types": {
-        "displayName": "Travel Types",
-        "valueType": "other",
-        "providerType": "array"
-      },
-      "updated_at": {
-        "displayName": "Updated At",
-        "valueType": "string",
-        "providerType": "string"
-      },
-      "user_id": {
-        "displayName": "User Id",
-        "valueType": "string",
-        "providerType": "string"
       }
     }
   }

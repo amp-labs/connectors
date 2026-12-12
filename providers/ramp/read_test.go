@@ -17,6 +17,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 	t.Parallel()
 
 	responseTransactions := testutils.DataFromFile(t, "read/transactions/response.json")
+	responseFunds := testutils.DataFromFile(t, "read/funds/response.json")
 	responseCards := testutils.DataFromFile(t, "read/cards/response.json")
 	responseUnifiedRequests := testutils.DataFromFile(t, "read/unified-requests/response.json")
 	responseEmpty := testutils.DataFromFile(t, "read/empty-response.json")
@@ -154,6 +155,76 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: nil,
 		},
 		{
+			Name: "Read last page of funds is done",
+			Input: common.ReadParams{
+				ObjectName: "funds",
+				Fields:     connectors.Fields("id", "display_name"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodGET(),
+					mockcond.Path("/developer/v1/funds"),
+					mockcond.QueryParam("page_size", "100"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseFunds),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{
+						"id":           "a3f1c2d4-6b7e-4f80-9a1b-2c3d4e5f6a7b",
+						"display_name": "Team offsite",
+					},
+					Raw: map[string]any{
+						"id":           "a3f1c2d4-6b7e-4f80-9a1b-2c3d4e5f6a7b",
+						"state":        "ACTIVE",
+						"is_shareable": true,
+					},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Incremental read of funds uses created_after",
+			Input: common.ReadParams{
+				ObjectName: "funds",
+				Fields:     connectors.Fields("id"),
+				Since:      since,
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/developer/v1/funds"),
+					mockcond.QueryParam("created_after", "2026-11-01T08:30:00Z"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
+			}.Server(),
+			Expected:     &common.ReadResult{Rows: 0, Data: []common.ReadResultRow{}, Done: true},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Incremental read of vendor credits uses from_created_at",
+			Input: common.ReadParams{
+				ObjectName: "vendors/credits",
+				Fields:     connectors.Fields("id"),
+				Since:      since,
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/developer/v1/vendors/credits"),
+					mockcond.QueryParam("from_created_at", "2026-11-01T08:30:00Z"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseEmpty),
+			}.Server(),
+			Expected:     &common.ReadResult{Rows: 0, Data: []common.ReadResultRow{}, Done: true},
+			ExpectedErrs: nil,
+		},
+		{
 			Name: "Read of object without incremental support ignores Since",
 			Input: common.ReadParams{
 				ObjectName: "departments",
@@ -173,7 +244,8 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: nil,
 		},
 		{
-			Name: "Read last page of cards is done",
+			// cards is no longer in Ramp's published OpenAPI spec but is kept for existing integrations.
+			Name: "Read last page of legacy cards object is done",
 			Input: common.ReadParams{
 				ObjectName: "cards",
 				Fields:     connectors.Fields("id", "last_four"),

@@ -57,6 +57,11 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "entity_remote_ids": {
+        "displayName": "entity_remote_ids",
+        "valueType": "other",
+        "providerType": "array"
+      },
       "gl_account_category_info": {
         "displayName": "gl_account_category_info",
         "valueType": "other"
@@ -90,6 +95,21 @@
         "displayName": "updated_at",
         "valueType": "string",
         "providerType": "string"
+      },
+      "visibility": {
+        "displayName": "visibility",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "HIDDEN",
+            "displayValue": "HIDDEN"
+          },
+          {
+            "value": "VISIBLE",
+            "displayValue": "VISIBLE"
+          }
+        ]
       }
     }
   },
@@ -177,6 +197,42 @@
       }
     }
   },
+  "accounting/tax/rates": {
+    "path": "/developer/v1/accounting/tax/rates",
+    "displayName": "Accounting Tax Rates",
+    "fields": {
+      "accounting_connection_id": {
+        "displayName": "accounting_connection_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "accounting_gl_account_id": {
+        "displayName": "accounting_gl_account_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "name": {
+        "displayName": "name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "ramp_id": {
+        "displayName": "ramp_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "rate": {
+        "displayName": "rate",
+        "valueType": "string",
+        "providerType": "string"
+      }
+    }
+  },
   "accounting/vendors": {
     "path": "/developer/v1/accounting/vendors",
     "displayName": "Accounting Vendors",
@@ -195,6 +251,11 @@
         "displayName": "created_at",
         "valueType": "string",
         "providerType": "string"
+      },
+      "entity_remote_ids": {
+        "displayName": "entity_remote_ids",
+        "valueType": "other",
+        "providerType": "array"
       },
       "id": {
         "displayName": "id",
@@ -242,54 +303,2808 @@
     "displayName": "Audit Logs",
     "fields": {
       "actor_details": {
-        "displayName": "Actor Details",
-        "valueType": "other",
-        "providerType": "object"
+        "displayName": "actor_details",
+        "valueType": "other"
       },
       "actor_id": {
-        "displayName": "Actor Id",
+        "displayName": "actor_id",
         "valueType": "string",
         "providerType": "string"
       },
       "actor_type": {
-        "displayName": "Actor Type",
-        "valueType": "string",
-        "providerType": "string"
+        "displayName": "actor_type",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "policy_agent",
+            "displayValue": "policy_agent"
+          },
+          {
+            "value": "ramp",
+            "displayValue": "ramp"
+          },
+          {
+            "value": "spend_request_agent",
+            "displayValue": "spend_request_agent"
+          },
+          {
+            "value": "user",
+            "displayValue": "user"
+          }
+        ]
       },
       "additional_details": {
-        "displayName": "Additional Details",
+        "displayName": "additional_details",
         "valueType": "string",
         "providerType": "string"
       },
+      "agent_details": {
+        "displayName": "agent_details",
+        "valueType": "other"
+      },
       "event_details": {
-        "displayName": "Event Details",
+        "displayName": "event_details",
+        "valueType": "other"
+      },
+      "event_schema": {
+        "displayName": "event_schema",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "event_specific_details": {
+        "displayName": "event_specific_details",
         "valueType": "other",
         "providerType": "object"
       },
       "event_time": {
-        "displayName": "Event Time",
+        "displayName": "event_time",
         "valueType": "string",
         "providerType": "string"
       },
       "event_type": {
-        "displayName": "Event Type",
-        "valueType": "string",
-        "providerType": "string"
+        "displayName": "event_type",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "1099 additional spend imported",
+            "displayValue": "1099 additional spend imported"
+          },
+          {
+            "value": "ABK agent blocked on user",
+            "displayValue": "ABK agent blocked on user"
+          },
+          {
+            "value": "ABK agent review requested",
+            "displayValue": "ABK agent review requested"
+          },
+          {
+            "value": "ABK agent schedule failed",
+            "displayValue": "ABK agent schedule failed"
+          },
+          {
+            "value": "ABK agent started",
+            "displayValue": "ABK agent started"
+          },
+          {
+            "value": "AI custom field config executed",
+            "displayValue": "AI custom field config executed"
+          },
+          {
+            "value": "AI onboarding answers updated",
+            "displayValue": "AI onboarding answers updated"
+          },
+          {
+            "value": "AI provider data re-sync requested",
+            "displayValue": "AI provider data re-sync requested"
+          },
+          {
+            "value": "AI spend anomaly review state changed",
+            "displayValue": "AI spend anomaly review state changed"
+          },
+          {
+            "value": "AI spend spike alert settings changed",
+            "displayValue": "AI spend spike alert settings changed"
+          },
+          {
+            "value": "AI spend spike setup completed",
+            "displayValue": "AI spend spike setup completed"
+          },
+          {
+            "value": "AI spend weekly briefing started",
+            "displayValue": "AI spend weekly briefing started"
+          },
+          {
+            "value": "AI usage limits updated",
+            "displayValue": "AI usage limits updated"
+          },
+          {
+            "value": "AP intake coworker setup completed",
+            "displayValue": "AP intake coworker setup completed"
+          },
+          {
+            "value": "Account closed",
+            "displayValue": "Account closed"
+          },
+          {
+            "value": "Account details previewed",
+            "displayValue": "Account details previewed"
+          },
+          {
+            "value": "Account details viewed",
+            "displayValue": "Account details viewed"
+          },
+          {
+            "value": "Account document downloaded",
+            "displayValue": "Account document downloaded"
+          },
+          {
+            "value": "Account number deleted",
+            "displayValue": "Account number deleted"
+          },
+          {
+            "value": "Account number generated",
+            "displayValue": "Account number generated"
+          },
+          {
+            "value": "Account number renamed",
+            "displayValue": "Account number renamed"
+          },
+          {
+            "value": "Account opened",
+            "displayValue": "Account opened"
+          },
+          {
+            "value": "Account renamed",
+            "displayValue": "Account renamed"
+          },
+          {
+            "value": "Accounting ai auto mark ready",
+            "displayValue": "Accounting ai auto mark ready"
+          },
+          {
+            "value": "Accounting coding rules updated",
+            "displayValue": "Accounting coding rules updated"
+          },
+          {
+            "value": "Accounting fields updated",
+            "displayValue": "Accounting fields updated"
+          },
+          {
+            "value": "Accounting fixed asset changed",
+            "displayValue": "Accounting fixed asset changed"
+          },
+          {
+            "value": "Accounting fixed asset class changed",
+            "displayValue": "Accounting fixed asset class changed"
+          },
+          {
+            "value": "Accounting lease changed",
+            "displayValue": "Accounting lease changed"
+          },
+          {
+            "value": "Accounting provider access changed",
+            "displayValue": "Accounting provider access changed"
+          },
+          {
+            "value": "Accounting settings updated",
+            "displayValue": "Accounting settings updated"
+          },
+          {
+            "value": "Accounting split templates updated",
+            "displayValue": "Accounting split templates updated"
+          },
+          {
+            "value": "Activated card",
+            "displayValue": "Activated card"
+          },
+          {
+            "value": "Ad-hoc journal entry creation setting changed",
+            "displayValue": "Ad-hoc journal entry creation setting changed"
+          },
+          {
+            "value": "Added bill field",
+            "displayValue": "Added bill field"
+          },
+          {
+            "value": "Added card acceptance policy",
+            "displayValue": "Added card acceptance policy"
+          },
+          {
+            "value": "Added procurement field",
+            "displayValue": "Added procurement field"
+          },
+          {
+            "value": "Added user to funds",
+            "displayValue": "Added user to funds"
+          },
+          {
+            "value": "Added vendor field",
+            "displayValue": "Added vendor field"
+          },
+          {
+            "value": "Admin changed email",
+            "displayValue": "Admin changed email"
+          },
+          {
+            "value": "Admin changed phone",
+            "displayValue": "Admin changed phone"
+          },
+          {
+            "value": "Agent access request resolved",
+            "displayValue": "Agent access request resolved"
+          },
+          {
+            "value": "Agent access requested",
+            "displayValue": "Agent access requested"
+          },
+          {
+            "value": "Agent created",
+            "displayValue": "Agent created"
+          },
+          {
+            "value": "Agent current version changed",
+            "displayValue": "Agent current version changed"
+          },
+          {
+            "value": "Agent permissions updated",
+            "displayValue": "Agent permissions updated"
+          },
+          {
+            "value": "Agent version created",
+            "displayValue": "Agent version created"
+          },
+          {
+            "value": "Agent version published",
+            "displayValue": "Agent version published"
+          },
+          {
+            "value": "Airline negotiated fare changed",
+            "displayValue": "Airline negotiated fare changed"
+          },
+          {
+            "value": "Amortization schedule updated",
+            "displayValue": "Amortization schedule updated"
+          },
+          {
+            "value": "Analysis archive status changed",
+            "displayValue": "Analysis archive status changed"
+          },
+          {
+            "value": "Analysis email requested",
+            "displayValue": "Analysis email requested"
+          },
+          {
+            "value": "Analysis renamed",
+            "displayValue": "Analysis renamed"
+          },
+          {
+            "value": "Analysis sharing changed",
+            "displayValue": "Analysis sharing changed"
+          },
+          {
+            "value": "App Store app disconnected",
+            "displayValue": "App Store app disconnected"
+          },
+          {
+            "value": "Applied agent suggestion",
+            "displayValue": "Applied agent suggestion"
+          },
+          {
+            "value": "Approval authority changed",
+            "displayValue": "Approval authority changed"
+          },
+          {
+            "value": "Approval chain updated",
+            "displayValue": "Approval chain updated"
+          },
+          {
+            "value": "Approval policy set as default",
+            "displayValue": "Approval policy set as default"
+          },
+          {
+            "value": "Approval projection repaired",
+            "displayValue": "Approval projection repaired"
+          },
+          {
+            "value": "Approval step added",
+            "displayValue": "Approval step added"
+          },
+          {
+            "value": "Approval step approved",
+            "displayValue": "Approval step approved"
+          },
+          {
+            "value": "Approval step rejected",
+            "displayValue": "Approval step rejected"
+          },
+          {
+            "value": "Approval step skipped",
+            "displayValue": "Approval step skipped"
+          },
+          {
+            "value": "Approval step terminated",
+            "displayValue": "Approval step terminated"
+          },
+          {
+            "value": "Approved by manager",
+            "displayValue": "Approved by manager"
+          },
+          {
+            "value": "Approved card edit request with modifications",
+            "displayValue": "Approved card edit request with modifications"
+          },
+          {
+            "value": "Approved card edit request",
+            "displayValue": "Approved card edit request"
+          },
+          {
+            "value": "Approved funds edit request with modifications",
+            "displayValue": "Approved funds edit request with modifications"
+          },
+          {
+            "value": "Approved funds edit request",
+            "displayValue": "Approved funds edit request"
+          },
+          {
+            "value": "Approved individual reused",
+            "displayValue": "Approved individual reused"
+          },
+          {
+            "value": "Approved new card request with modifications",
+            "displayValue": "Approved new card request with modifications"
+          },
+          {
+            "value": "Approved new card request",
+            "displayValue": "Approved new card request"
+          },
+          {
+            "value": "Approved procurement change request",
+            "displayValue": "Approved procurement change request"
+          },
+          {
+            "value": "Approved request for new funds with modifications",
+            "displayValue": "Approved request for new funds with modifications"
+          },
+          {
+            "value": "Approved request for new funds",
+            "displayValue": "Approved request for new funds"
+          },
+          {
+            "value": "Ascenda credit redeemed",
+            "displayValue": "Ascenda credit redeemed"
+          },
+          {
+            "value": "Attendee split",
+            "displayValue": "Attendee split"
+          },
+          {
+            "value": "Authorization letter downloaded",
+            "displayValue": "Authorization letter downloaded"
+          },
+          {
+            "value": "Automatic investment transfer canceled",
+            "displayValue": "Automatic investment transfer canceled"
+          },
+          {
+            "value": "Automatic rule management actions reviewed",
+            "displayValue": "Automatic rule management actions reviewed"
+          },
+          {
+            "value": "Automation deleted",
+            "displayValue": "Automation deleted"
+          },
+          {
+            "value": "Bank account ACH details viewed",
+            "displayValue": "Bank account ACH details viewed"
+          },
+          {
+            "value": "Bank account balance export requested",
+            "displayValue": "Bank account balance export requested"
+          },
+          {
+            "value": "Bank account entity owner changed",
+            "displayValue": "Bank account entity owner changed"
+          },
+          {
+            "value": "Bank account sensitive details viewed",
+            "displayValue": "Bank account sensitive details viewed"
+          },
+          {
+            "value": "Bank account updated",
+            "displayValue": "Bank account updated"
+          },
+          {
+            "value": "Bank letter downloaded",
+            "displayValue": "Bank letter downloaded"
+          },
+          {
+            "value": "Bank statement deleted",
+            "displayValue": "Bank statement deleted"
+          },
+          {
+            "value": "Bank transaction export requested",
+            "displayValue": "Bank transaction export requested"
+          },
+          {
+            "value": "Bill Pay policy files retained",
+            "displayValue": "Bill Pay policy files retained"
+          },
+          {
+            "value": "Bill Pay setup progress updated",
+            "displayValue": "Bill Pay setup progress updated"
+          },
+          {
+            "value": "Bill approvals regenerated",
+            "displayValue": "Bill approvals regenerated"
+          },
+          {
+            "value": "Bill created by AP coworker",
+            "displayValue": "Bill created by AP coworker"
+          },
+          {
+            "value": "Bill linked to PO",
+            "displayValue": "Bill linked to PO"
+          },
+          {
+            "value": "Bill linked to contract",
+            "displayValue": "Bill linked to contract"
+          },
+          {
+            "value": "Bill linked",
+            "displayValue": "Bill linked"
+          },
+          {
+            "value": "Bill pay AP coworker questions answered",
+            "displayValue": "Bill pay AP coworker questions answered"
+          },
+          {
+            "value": "Bill pay accepted PDR bank account ownership match",
+            "displayValue": "Bill pay accepted PDR bank account ownership match"
+          },
+          {
+            "value": "Bill pay accepted sync for bank account from vendor network",
+            "displayValue": "Bill pay accepted sync for bank account from vendor network"
+          },
+          {
+            "value": "Bill pay accepted sync for vendor card acceptance policy from vendor network",
+            "displayValue": "Bill pay accepted sync for vendor card acceptance policy from vendor network"
+          },
+          {
+            "value": "Bill pay accepted sync for vendor check mailing address from vendor network",
+            "displayValue": "Bill pay accepted sync for vendor check mailing address from vendor network"
+          },
+          {
+            "value": "Bill pay accepted sync for vendor information from vendor network",
+            "displayValue": "Bill pay accepted sync for vendor information from vendor network"
+          },
+          {
+            "value": "Bill pay accepted sync for vendor tax info from vendor network",
+            "displayValue": "Bill pay accepted sync for vendor tax info from vendor network"
+          },
+          {
+            "value": "Bill pay accounting manual user action",
+            "displayValue": "Bill pay accounting manual user action"
+          },
+          {
+            "value": "Bill pay accounting sync triggered",
+            "displayValue": "Bill pay accounting sync triggered"
+          },
+          {
+            "value": "Bill pay accrual synced",
+            "displayValue": "Bill pay accrual synced"
+          },
+          {
+            "value": "Bill pay approval policy updated",
+            "displayValue": "Bill pay approval policy updated"
+          },
+          {
+            "value": "Bill pay automatic card payment no longer eligible",
+            "displayValue": "Bill pay automatic card payment no longer eligible"
+          },
+          {
+            "value": "Bill pay automatic card payment",
+            "displayValue": "Bill pay automatic card payment"
+          },
+          {
+            "value": "Bill pay bank account updated",
+            "displayValue": "Bill pay bank account updated"
+          },
+          {
+            "value": "Bill pay batch payment initiated",
+            "displayValue": "Bill pay batch payment initiated"
+          },
+          {
+            "value": "Bill pay business vendor unlinked from vendor network",
+            "displayValue": "Bill pay business vendor unlinked from vendor network"
+          },
+          {
+            "value": "Bill pay card delivery",
+            "displayValue": "Bill pay card delivery"
+          },
+          {
+            "value": "Bill pay check address update",
+            "displayValue": "Bill pay check address update"
+          },
+          {
+            "value": "Bill pay check tracking update",
+            "displayValue": "Bill pay check tracking update"
+          },
+          {
+            "value": "Bill pay deleted bill",
+            "displayValue": "Bill pay deleted bill"
+          },
+          {
+            "value": "Bill pay delivered payment",
+            "displayValue": "Bill pay delivered payment"
+          },
+          {
+            "value": "Bill pay dismissed fraud alert",
+            "displayValue": "Bill pay dismissed fraud alert"
+          },
+          {
+            "value": "Bill pay edited payee address",
+            "displayValue": "Bill pay edited payee address"
+          },
+          {
+            "value": "Bill pay edited payment method",
+            "displayValue": "Bill pay edited payment method"
+          },
+          {
+            "value": "Bill pay initiated payment refund",
+            "displayValue": "Bill pay initiated payment refund"
+          },
+          {
+            "value": "Bill pay mailed check payment",
+            "displayValue": "Bill pay mailed check payment"
+          },
+          {
+            "value": "Bill pay marked as paid",
+            "displayValue": "Bill pay marked as paid"
+          },
+          {
+            "value": "Bill pay marked as unpaid",
+            "displayValue": "Bill pay marked as unpaid"
+          },
+          {
+            "value": "Bill pay matched transaction to bill",
+            "displayValue": "Bill pay matched transaction to bill"
+          },
+          {
+            "value": "Bill pay matched transfer to bill",
+            "displayValue": "Bill pay matched transfer to bill"
+          },
+          {
+            "value": "Bill pay payment failed",
+            "displayValue": "Bill pay payment failed"
+          },
+          {
+            "value": "Bill pay payment posted",
+            "displayValue": "Bill pay payment posted"
+          },
+          {
+            "value": "Bill pay payment reversal failed",
+            "displayValue": "Bill pay payment reversal failed"
+          },
+          {
+            "value": "Bill pay payment reversal posted",
+            "displayValue": "Bill pay payment reversal posted"
+          },
+          {
+            "value": "Bill pay payment reversal succeeded",
+            "displayValue": "Bill pay payment reversal succeeded"
+          },
+          {
+            "value": "Bill pay recurrence info changed for recurring series",
+            "displayValue": "Bill pay recurrence info changed for recurring series"
+          },
+          {
+            "value": "Bill pay rejected PDR bank account ownership match",
+            "displayValue": "Bill pay rejected PDR bank account ownership match"
+          },
+          {
+            "value": "Bill pay rejected sync for bank account from vendor network",
+            "displayValue": "Bill pay rejected sync for bank account from vendor network"
+          },
+          {
+            "value": "Bill pay rejected sync for vendor card acceptance policy from vendor network",
+            "displayValue": "Bill pay rejected sync for vendor card acceptance policy from vendor network"
+          },
+          {
+            "value": "Bill pay rejected sync for vendor check mailing address from vendor network",
+            "displayValue": "Bill pay rejected sync for vendor check mailing address from vendor network"
+          },
+          {
+            "value": "Bill pay rejected sync for vendor information from vendor network",
+            "displayValue": "Bill pay rejected sync for vendor information from vendor network"
+          },
+          {
+            "value": "Bill pay rejected sync for vendor tax info from vendor network",
+            "displayValue": "Bill pay rejected sync for vendor tax info from vendor network"
+          },
+          {
+            "value": "Bill pay retried payment",
+            "displayValue": "Bill pay retried payment"
+          },
+          {
+            "value": "Bill pay returned funds",
+            "displayValue": "Bill pay returned funds"
+          },
+          {
+            "value": "Bill pay submission policy updated",
+            "displayValue": "Bill pay submission policy updated"
+          },
+          {
+            "value": "Bill pay unmatched transfer from bill",
+            "displayValue": "Bill pay unmatched transfer from bill"
+          },
+          {
+            "value": "Bill unlinked from PO",
+            "displayValue": "Bill unlinked from PO"
+          },
+          {
+            "value": "Bill unlinked from contract",
+            "displayValue": "Bill unlinked from contract"
+          },
+          {
+            "value": "Bill unlinked",
+            "displayValue": "Bill unlinked"
+          },
+          {
+            "value": "Billing bank account updated",
+            "displayValue": "Billing bank account updated"
+          },
+          {
+            "value": "Billing charge posted",
+            "displayValue": "Billing charge posted"
+          },
+          {
+            "value": "Billing config updated",
+            "displayValue": "Billing config updated"
+          },
+          {
+            "value": "Billing fee calculated",
+            "displayValue": "Billing fee calculated"
+          },
+          {
+            "value": "Billing group primary business changed",
+            "displayValue": "Billing group primary business changed"
+          },
+          {
+            "value": "Billing refund planned",
+            "displayValue": "Billing refund planned"
+          },
+          {
+            "value": "Billing schedule invoice recipients updated",
+            "displayValue": "Billing schedule invoice recipients updated"
+          },
+          {
+            "value": "Billing schedule invoice template updated",
+            "displayValue": "Billing schedule invoice template updated"
+          },
+          {
+            "value": "Blank canvas workflow execution updated",
+            "displayValue": "Blank canvas workflow execution updated"
+          },
+          {
+            "value": "Blank canvas workflow pause status updated",
+            "displayValue": "Blank canvas workflow pause status updated"
+          },
+          {
+            "value": "Booking action by travel agency",
+            "displayValue": "Booking action by travel agency"
+          },
+          {
+            "value": "Booking fields changed",
+            "displayValue": "Booking fields changed"
+          },
+          {
+            "value": "Booking request approval policy updated",
+            "displayValue": "Booking request approval policy updated"
+          },
+          {
+            "value": "Booking request marked as failed",
+            "displayValue": "Booking request marked as failed"
+          },
+          {
+            "value": "Bookkeeping agent browser control changed",
+            "displayValue": "Bookkeeping agent browser control changed"
+          },
+          {
+            "value": "Bookkeeping agent response stopped",
+            "displayValue": "Bookkeeping agent response stopped"
+          },
+          {
+            "value": "Briefing subscription created",
+            "displayValue": "Briefing subscription created"
+          },
+          {
+            "value": "Brokerage order updated",
+            "displayValue": "Brokerage order updated"
+          },
+          {
+            "value": "Browser agent visited site",
+            "displayValue": "Browser agent visited site"
+          },
+          {
+            "value": "Browser login changed",
+            "displayValue": "Browser login changed"
+          },
+          {
+            "value": "Browser policy changed",
+            "displayValue": "Browser policy changed"
+          },
+          {
+            "value": "Business bank account added",
+            "displayValue": "Business bank account added"
+          },
+          {
+            "value": "Business bank account changed",
+            "displayValue": "Business bank account changed"
+          },
+          {
+            "value": "Business bank account removed",
+            "displayValue": "Business bank account removed"
+          },
+          {
+            "value": "Business communication preferences changed",
+            "displayValue": "Business communication preferences changed"
+          },
+          {
+            "value": "Cancel revision request",
+            "displayValue": "Cancel revision request"
+          },
+          {
+            "value": "Canceled physical card request",
+            "displayValue": "Canceled physical card request"
+          },
+          {
+            "value": "Cancelled by customer",
+            "displayValue": "Cancelled by customer"
+          },
+          {
+            "value": "Cancelled by ramp",
+            "displayValue": "Cancelled by ramp"
+          },
+          {
+            "value": "Card branding changed",
+            "displayValue": "Card branding changed"
+          },
+          {
+            "value": "Card delivered",
+            "displayValue": "Card delivered"
+          },
+          {
+            "value": "Card limits by default changed",
+            "displayValue": "Card limits by default changed"
+          },
+          {
+            "value": "Card offer accepted",
+            "displayValue": "Card offer accepted"
+          },
+          {
+            "value": "Card offer declined",
+            "displayValue": "Card offer declined"
+          },
+          {
+            "value": "Card payment initiated (audit)",
+            "displayValue": "Card payment initiated (audit)"
+          },
+          {
+            "value": "Card payment initiated",
+            "displayValue": "Card payment initiated"
+          },
+          {
+            "value": "Card transaction accrual selections updated",
+            "displayValue": "Card transaction accrual selections updated"
+          },
+          {
+            "value": "Cash Manager settings updated",
+            "displayValue": "Cash Manager settings updated"
+          },
+          {
+            "value": "Cash agent recommendation updated",
+            "displayValue": "Cash agent recommendation updated"
+          },
+          {
+            "value": "Cash app rerun started",
+            "displayValue": "Cash app rerun started"
+          },
+          {
+            "value": "Cash application agent action",
+            "displayValue": "Cash application agent action"
+          },
+          {
+            "value": "Cash flow category proposal accepted",
+            "displayValue": "Cash flow category proposal accepted"
+          },
+          {
+            "value": "Cash manager recommendation reviewed",
+            "displayValue": "Cash manager recommendation reviewed"
+          },
+          {
+            "value": "Cashback redeemed",
+            "displayValue": "Cashback redeemed"
+          },
+          {
+            "value": "Catalog CSV import submitted",
+            "displayValue": "Catalog CSV import submitted"
+          },
+          {
+            "value": "Catalog spend program reassigned",
+            "displayValue": "Catalog spend program reassigned"
+          },
+          {
+            "value": "Cellular ledger balance adjusted",
+            "displayValue": "Cellular ledger balance adjusted"
+          },
+          {
+            "value": "Change order workflow restarted due to change order request modification",
+            "displayValue": "Change order workflow restarted due to change order request modification"
+          },
+          {
+            "value": "Changed bank account on bill",
+            "displayValue": "Changed bank account on bill"
+          },
+          {
+            "value": "Changed card holder",
+            "displayValue": "Changed card holder"
+          },
+          {
+            "value": "Changed funds user",
+            "displayValue": "Changed funds user"
+          },
+          {
+            "value": "Check PDF downloaded",
+            "displayValue": "Check PDF downloaded"
+          },
+          {
+            "value": "Check stop payment placed",
+            "displayValue": "Check stop payment placed"
+          },
+          {
+            "value": "Check stop payment removed",
+            "displayValue": "Check stop payment removed"
+          },
+          {
+            "value": "Checking Account terms accepted",
+            "displayValue": "Checking Account terms accepted"
+          },
+          {
+            "value": "Checklist task groups changed",
+            "displayValue": "Checklist task groups changed"
+          },
+          {
+            "value": "Close task restored",
+            "displayValue": "Close task restored"
+          },
+          {
+            "value": "Close tasks self-assigned",
+            "displayValue": "Close tasks self-assigned"
+          },
+          {
+            "value": "Combined contracts with this contract",
+            "displayValue": "Combined contracts with this contract"
+          },
+          {
+            "value": "Communication sent",
+            "displayValue": "Communication sent"
+          },
+          {
+            "value": "Complete revision",
+            "displayValue": "Complete revision"
+          },
+          {
+            "value": "Compliance flag updated",
+            "displayValue": "Compliance flag updated"
+          },
+          {
+            "value": "Contract economics changed",
+            "displayValue": "Contract economics changed"
+          },
+          {
+            "value": "Contract family refresh requested",
+            "displayValue": "Contract family refresh requested"
+          },
+          {
+            "value": "Contract linked to card transaction",
+            "displayValue": "Contract linked to card transaction"
+          },
+          {
+            "value": "Contract term transitioned",
+            "displayValue": "Contract term transitioned"
+          },
+          {
+            "value": "Contract unlinked from card transaction",
+            "displayValue": "Contract unlinked from card transaction"
+          },
+          {
+            "value": "Counterparty created",
+            "displayValue": "Counterparty created"
+          },
+          {
+            "value": "Counterparty details changed",
+            "displayValue": "Counterparty details changed"
+          },
+          {
+            "value": "Counterparty details configuration changed",
+            "displayValue": "Counterparty details configuration changed"
+          },
+          {
+            "value": "Counterparty details configuration created",
+            "displayValue": "Counterparty details configuration created"
+          },
+          {
+            "value": "Counterparty details deleted",
+            "displayValue": "Counterparty details deleted"
+          },
+          {
+            "value": "Created accounting split line item",
+            "displayValue": "Created accounting split line item"
+          },
+          {
+            "value": "Created card",
+            "displayValue": "Created card"
+          },
+          {
+            "value": "Created catalog items",
+            "displayValue": "Created catalog items"
+          },
+          {
+            "value": "Created fund from purchase order",
+            "displayValue": "Created fund from purchase order"
+          },
+          {
+            "value": "Created merchant error",
+            "displayValue": "Created merchant error"
+          },
+          {
+            "value": "Created unrecognized charge",
+            "displayValue": "Created unrecognized charge"
+          },
+          {
+            "value": "Created",
+            "displayValue": "Created"
+          },
+          {
+            "value": "Customer payment deleted",
+            "displayValue": "Customer payment deleted"
+          },
+          {
+            "value": "Debit settings updated",
+            "displayValue": "Debit settings updated"
+          },
+          {
+            "value": "Default card limits changed",
+            "displayValue": "Default card limits changed"
+          },
+          {
+            "value": "Default product access updated",
+            "displayValue": "Default product access updated"
+          },
+          {
+            "value": "Deleted bill field",
+            "displayValue": "Deleted bill field"
+          },
+          {
+            "value": "Deleted card acceptance policy",
+            "displayValue": "Deleted card acceptance policy"
+          },
+          {
+            "value": "Deleted procurement field",
+            "displayValue": "Deleted procurement field"
+          },
+          {
+            "value": "Deleted request draft",
+            "displayValue": "Deleted request draft"
+          },
+          {
+            "value": "Deleted vendor field",
+            "displayValue": "Deleted vendor field"
+          },
+          {
+            "value": "Deleted",
+            "displayValue": "Deleted"
+          },
+          {
+            "value": "Demoted co-owner to member",
+            "displayValue": "Demoted co-owner to member"
+          },
+          {
+            "value": "Detached funds from spend program",
+            "displayValue": "Detached funds from spend program"
+          },
+          {
+            "value": "Developer API client deleted",
+            "displayValue": "Developer API client deleted"
+          },
+          {
+            "value": "Developer API client secret rotated",
+            "displayValue": "Developer API client secret rotated"
+          },
+          {
+            "value": "Direct Bank connection added",
+            "displayValue": "Direct Bank connection added"
+          },
+          {
+            "value": "Direct Bank credentials activated",
+            "displayValue": "Direct Bank credentials activated"
+          },
+          {
+            "value": "Direct Bank credentials saved",
+            "displayValue": "Direct Bank credentials saved"
+          },
+          {
+            "value": "Dismissed agent suggestion",
+            "displayValue": "Dismissed agent suggestion"
+          },
+          {
+            "value": "DocuSign IAM Workflow updated",
+            "displayValue": "DocuSign IAM Workflow updated"
+          },
+          {
+            "value": "Document labeled",
+            "displayValue": "Document labeled"
+          },
+          {
+            "value": "Document updated",
+            "displayValue": "Document updated"
+          },
+          {
+            "value": "Docusign envelope updated",
+            "displayValue": "Docusign envelope updated"
+          },
+          {
+            "value": "Domain DNS verification removed",
+            "displayValue": "Domain DNS verification removed"
+          },
+          {
+            "value": "Dormant funds automation changed",
+            "displayValue": "Dormant funds automation changed"
+          },
+          {
+            "value": "Draft invite monthly limits changed",
+            "displayValue": "Draft invite monthly limits changed"
+          },
+          {
+            "value": "Draft provenance recorded",
+            "displayValue": "Draft provenance recorded"
+          },
+          {
+            "value": "Draft vendor changed by AP coworker",
+            "displayValue": "Draft vendor changed by AP coworker"
+          },
+          {
+            "value": "Draft vendor created",
+            "displayValue": "Draft vendor created"
+          },
+          {
+            "value": "Draft vendor deleted",
+            "displayValue": "Draft vendor deleted"
+          },
+          {
+            "value": "Draft vendor published",
+            "displayValue": "Draft vendor published"
+          },
+          {
+            "value": "Duplicate payment review confirmed",
+            "displayValue": "Duplicate payment review confirmed"
+          },
+          {
+            "value": "Earn account opened",
+            "displayValue": "Earn account opened"
+          },
+          {
+            "value": "Edited bill field",
+            "displayValue": "Edited bill field"
+          },
+          {
+            "value": "Edited card acceptance policy",
+            "displayValue": "Edited card acceptance policy"
+          },
+          {
+            "value": "Edited contract tracking setting",
+            "displayValue": "Edited contract tracking setting"
+          },
+          {
+            "value": "Edited custom field",
+            "displayValue": "Edited custom field"
+          },
+          {
+            "value": "Edited procurement field",
+            "displayValue": "Edited procurement field"
+          },
+          {
+            "value": "Edited spend allocation request",
+            "displayValue": "Edited spend allocation request"
+          },
+          {
+            "value": "Edited spend intent",
+            "displayValue": "Edited spend intent"
+          },
+          {
+            "value": "Edited tin",
+            "displayValue": "Edited tin"
+          },
+          {
+            "value": "Edited vendor field",
+            "displayValue": "Edited vendor field"
+          },
+          {
+            "value": "Edited wallet automation",
+            "displayValue": "Edited wallet automation"
+          },
+          {
+            "value": "Email updated",
+            "displayValue": "Email updated"
+          },
+          {
+            "value": "Emailed purchase order",
+            "displayValue": "Emailed purchase order"
+          },
+          {
+            "value": "Employee handbook signatures requested",
+            "displayValue": "Employee handbook signatures requested"
+          },
+          {
+            "value": "Employee handbook unpublished",
+            "displayValue": "Employee handbook unpublished"
+          },
+          {
+            "value": "Employee policy signed",
+            "displayValue": "Employee policy signed"
+          },
+          {
+            "value": "Entity created",
+            "displayValue": "Entity created"
+          },
+          {
+            "value": "Entity deleted",
+            "displayValue": "Entity deleted"
+          },
+          {
+            "value": "Exception given from dispute resolution",
+            "displayValue": "Exception given from dispute resolution"
+          },
+          {
+            "value": "Exception given from repayment",
+            "displayValue": "Exception given from repayment"
+          },
+          {
+            "value": "Exception request approved",
+            "displayValue": "Exception request approved"
+          },
+          {
+            "value": "Exception request cancelled",
+            "displayValue": "Exception request cancelled"
+          },
+          {
+            "value": "Exception request denied",
+            "displayValue": "Exception request denied"
+          },
+          {
+            "value": "Exception requested",
+            "displayValue": "Exception requested"
+          },
+          {
+            "value": "Expense fixed asset changed",
+            "displayValue": "Expense fixed asset changed"
+          },
+          {
+            "value": "External agent credential rotated",
+            "displayValue": "External agent credential rotated"
+          },
+          {
+            "value": "External agent key created",
+            "displayValue": "External agent key created"
+          },
+          {
+            "value": "External agent key revoked",
+            "displayValue": "External agent key revoked"
+          },
+          {
+            "value": "External agent key updated",
+            "displayValue": "External agent key updated"
+          },
+          {
+            "value": "External agent wallet execution changed",
+            "displayValue": "External agent wallet execution changed"
+          },
+          {
+            "value": "External ticket created asana",
+            "displayValue": "External ticket created asana"
+          },
+          {
+            "value": "External ticket created jira",
+            "displayValue": "External ticket created jira"
+          },
+          {
+            "value": "External ticket created linear",
+            "displayValue": "External ticket created linear"
+          },
+          {
+            "value": "External ticket created zendesk",
+            "displayValue": "External ticket created zendesk"
+          },
+          {
+            "value": "Flex fee redeemed",
+            "displayValue": "Flex fee redeemed"
+          },
+          {
+            "value": "Flexible limits default changed",
+            "displayValue": "Flexible limits default changed"
+          },
+          {
+            "value": "Flight change outcome settled",
+            "displayValue": "Flight change outcome settled"
+          },
+          {
+            "value": "Flight change receipt regenerated",
+            "displayValue": "Flight change receipt regenerated"
+          },
+          {
+            "value": "Forecast chat updated",
+            "displayValue": "Forecast chat updated"
+          },
+          {
+            "value": "Forecast custom input added",
+            "displayValue": "Forecast custom input added"
+          },
+          {
+            "value": "Forecast custom input deleted",
+            "displayValue": "Forecast custom input deleted"
+          },
+          {
+            "value": "Forecast custom input updated",
+            "displayValue": "Forecast custom input updated"
+          },
+          {
+            "value": "Forecast settings updated",
+            "displayValue": "Forecast settings updated"
+          },
+          {
+            "value": "Fraud Omni investigation started",
+            "displayValue": "Fraud Omni investigation started"
+          },
+          {
+            "value": "Funds activated from reissued virtual card",
+            "displayValue": "Funds activated from reissued virtual card"
+          },
+          {
+            "value": "Funds attached to invite",
+            "displayValue": "Funds attached to invite"
+          },
+          {
+            "value": "Generated renewal brief for contract",
+            "displayValue": "Generated renewal brief for contract"
+          },
+          {
+            "value": "Glass waitlist answers updated",
+            "displayValue": "Glass waitlist answers updated"
+          },
+          {
+            "value": "Governed change applied",
+            "displayValue": "Governed change applied"
+          },
+          {
+            "value": "Governed change became stale",
+            "displayValue": "Governed change became stale"
+          },
+          {
+            "value": "Governed change rejected",
+            "displayValue": "Governed change rejected"
+          },
+          {
+            "value": "Governed change submitted for review",
+            "displayValue": "Governed change submitted for review"
+          },
+          {
+            "value": "Governed changes turned off",
+            "displayValue": "Governed changes turned off"
+          },
+          {
+            "value": "Governed changes turned on",
+            "displayValue": "Governed changes turned on"
+          },
+          {
+            "value": "HRIS integration setting updated",
+            "displayValue": "HRIS integration setting updated"
+          },
+          {
+            "value": "IP allowlist updated",
+            "displayValue": "IP allowlist updated"
+          },
+          {
+            "value": "Identity locked",
+            "displayValue": "Identity locked"
+          },
+          {
+            "value": "Identity unlocked",
+            "displayValue": "Identity unlocked"
+          },
+          {
+            "value": "Impersonation Disabled",
+            "displayValue": "Impersonation Disabled"
+          },
+          {
+            "value": "Impersonation Enabled",
+            "displayValue": "Impersonation Enabled"
+          },
+          {
+            "value": "Impersonation upgraded to read-write",
+            "displayValue": "Impersonation upgraded to read-write"
+          },
+          {
+            "value": "Incentive offer enrolled",
+            "displayValue": "Incentive offer enrolled"
+          },
+          {
+            "value": "Initiated digital wallet provisioning (audit)",
+            "displayValue": "Initiated digital wallet provisioning (audit)"
+          },
+          {
+            "value": "Internal bank transfer link changed",
+            "displayValue": "Internal bank transfer link changed"
+          },
+          {
+            "value": "Internal impersonation upgraded to read-write",
+            "displayValue": "Internal impersonation upgraded to read-write"
+          },
+          {
+            "value": "International payment initiated",
+            "displayValue": "International payment initiated"
+          },
+          {
+            "value": "Investment Account closed",
+            "displayValue": "Investment Account closed"
+          },
+          {
+            "value": "Investment Account created",
+            "displayValue": "Investment Account created"
+          },
+          {
+            "value": "Investment Account opened",
+            "displayValue": "Investment Account opened"
+          },
+          {
+            "value": "Investment Account renamed",
+            "displayValue": "Investment Account renamed"
+          },
+          {
+            "value": "Investment Account terms accepted",
+            "displayValue": "Investment Account terms accepted"
+          },
+          {
+            "value": "Investment Account updated",
+            "displayValue": "Investment Account updated"
+          },
+          {
+            "value": "Invoice payment page requested",
+            "displayValue": "Invoice payment page requested"
+          },
+          {
+            "value": "Ironclad settings updated",
+            "displayValue": "Ironclad settings updated"
+          },
+          {
+            "value": "Ironclad workflow updated",
+            "displayValue": "Ironclad workflow updated"
+          },
+          {
+            "value": "Issued funds",
+            "displayValue": "Issued funds"
+          },
+          {
+            "value": "Issuing compliance information changed",
+            "displayValue": "Issuing compliance information changed"
+          },
+          {
+            "value": "Item receipt accounting sync",
+            "displayValue": "Item receipt accounting sync"
+          },
+          {
+            "value": "Journal entry batch retry requested",
+            "displayValue": "Journal entry batch retry requested"
+          },
+          {
+            "value": "Large transfer initiated",
+            "displayValue": "Large transfer initiated"
+          },
+          {
+            "value": "Left funds",
+            "displayValue": "Left funds"
+          },
+          {
+            "value": "Legal agreement accepted",
+            "displayValue": "Legal agreement accepted"
+          },
+          {
+            "value": "Legal entity updated",
+            "displayValue": "Legal entity updated"
+          },
+          {
+            "value": "Linked funds to spend program",
+            "displayValue": "Linked funds to spend program"
+          },
+          {
+            "value": "Locked access to funds",
+            "displayValue": "Locked access to funds"
+          },
+          {
+            "value": "Locked card",
+            "displayValue": "Locked card"
+          },
+          {
+            "value": "Login methods updated",
+            "displayValue": "Login methods updated"
+          },
+          {
+            "value": "Managed portfolio transfer updated",
+            "displayValue": "Managed portfolio transfer updated"
+          },
+          {
+            "value": "Manager updated",
+            "displayValue": "Manager updated"
+          },
+          {
+            "value": "Manual redemption redeemed",
+            "displayValue": "Manual redemption redeemed"
+          },
+          {
+            "value": "Mark as accidental",
+            "displayValue": "Mark as accidental"
+          },
+          {
+            "value": "Marketplace plugin changed",
+            "displayValue": "Marketplace plugin changed"
+          },
+          {
+            "value": "Mass payout initiated",
+            "displayValue": "Mass payout initiated"
+          },
+          {
+            "value": "Matched purchase order to transaction",
+            "displayValue": "Matched purchase order to transaction"
+          },
+          {
+            "value": "Matched transaction to purchase order",
+            "displayValue": "Matched transaction to purchase order"
+          },
+          {
+            "value": "Memo updated",
+            "displayValue": "Memo updated"
+          },
+          {
+            "value": "Merged vendors",
+            "displayValue": "Merged vendors"
+          },
+          {
+            "value": "Name updated hris",
+            "displayValue": "Name updated hris"
+          },
+          {
+            "value": "Name updated",
+            "displayValue": "Name updated"
+          },
+          {
+            "value": "New vendor approval policy updated",
+            "displayValue": "New vendor approval policy updated"
+          },
+          {
+            "value": "New virtual card issued for currency migration",
+            "displayValue": "New virtual card issued for currency migration"
+          },
+          {
+            "value": "Nightly bank sync setting changed",
+            "displayValue": "Nightly bank sync setting changed"
+          },
+          {
+            "value": "Notification sent due to change order request modification",
+            "displayValue": "Notification sent due to change order request modification"
+          },
+          {
+            "value": "Notification sent due to purchase order request modification",
+            "displayValue": "Notification sent due to purchase order request modification"
+          },
+          {
+            "value": "Outlook Calendar setup updated",
+            "displayValue": "Outlook Calendar setup updated"
+          },
+          {
+            "value": "Passkey created",
+            "displayValue": "Passkey created"
+          },
+          {
+            "value": "Passkey deleted",
+            "displayValue": "Passkey deleted"
+          },
+          {
+            "value": "Passkey removal request denied",
+            "displayValue": "Passkey removal request denied"
+          },
+          {
+            "value": "Password reset required",
+            "displayValue": "Password reset required"
+          },
+          {
+            "value": "Password reset user",
+            "displayValue": "Password reset user"
+          },
+          {
+            "value": "Password updated user",
+            "displayValue": "Password updated user"
+          },
+          {
+            "value": "Payback cancelled",
+            "displayValue": "Payback cancelled"
+          },
+          {
+            "value": "Payback payment failed",
+            "displayValue": "Payback payment failed"
+          },
+          {
+            "value": "Payback payment manually paid",
+            "displayValue": "Payback payment manually paid"
+          },
+          {
+            "value": "Payback payment retried",
+            "displayValue": "Payback payment retried"
+          },
+          {
+            "value": "Payback payment succeeded",
+            "displayValue": "Payback payment succeeded"
+          },
+          {
+            "value": "Payback request approved by user",
+            "displayValue": "Payback request approved by user"
+          },
+          {
+            "value": "Payback request cancelled by manager",
+            "displayValue": "Payback request cancelled by manager"
+          },
+          {
+            "value": "Payback request rejected by user",
+            "displayValue": "Payback request rejected by user"
+          },
+          {
+            "value": "Payback requested by manager",
+            "displayValue": "Payback requested by manager"
+          },
+          {
+            "value": "Payback triggered by user",
+            "displayValue": "Payback triggered by user"
+          },
+          {
+            "value": "Payee linked to accounting",
+            "displayValue": "Payee linked to accounting"
+          },
+          {
+            "value": "Payment run action",
+            "displayValue": "Payment run action"
+          },
+          {
+            "value": "Payment run updated",
+            "displayValue": "Payment run updated"
+          },
+          {
+            "value": "Payment to new counterparty",
+            "displayValue": "Payment to new counterparty"
+          },
+          {
+            "value": "Payment updated",
+            "displayValue": "Payment updated"
+          },
+          {
+            "value": "Payout details request redirected",
+            "displayValue": "Payout details request redirected"
+          },
+          {
+            "value": "Phone change request reviewed",
+            "displayValue": "Phone change request reviewed"
+          },
+          {
+            "value": "Phone change request superseded",
+            "displayValue": "Phone change request superseded"
+          },
+          {
+            "value": "Phone change requested",
+            "displayValue": "Phone change requested"
+          },
+          {
+            "value": "Phone updated",
+            "displayValue": "Phone updated"
+          },
+          {
+            "value": "Plugin demo sandbox created",
+            "displayValue": "Plugin demo sandbox created"
+          },
+          {
+            "value": "Plugin demo sandbox requested",
+            "displayValue": "Plugin demo sandbox requested"
+          },
+          {
+            "value": "Points exchange redeemed",
+            "displayValue": "Points exchange redeemed"
+          },
+          {
+            "value": "Policy agent suggestion feedback submitted",
+            "displayValue": "Policy agent suggestion feedback submitted"
+          },
+          {
+            "value": "Post spend approval policy updated",
+            "displayValue": "Post spend approval policy updated"
+          },
+          {
+            "value": "Preferred name updated",
+            "displayValue": "Preferred name updated"
+          },
+          {
+            "value": "Preview mode entered",
+            "displayValue": "Preview mode entered"
+          },
+          {
+            "value": "Procurement  unmatched purchase order from transaction",
+            "displayValue": "Procurement  unmatched purchase order from transaction"
+          },
+          {
+            "value": "Procurement  unmatched transaction from purchase order",
+            "displayValue": "Procurement  unmatched transaction from purchase order"
+          },
+          {
+            "value": "Procurement agent run completed",
+            "displayValue": "Procurement agent run completed"
+          },
+          {
+            "value": "Procurement change request approval policy updated",
+            "displayValue": "Procurement change request approval policy updated"
+          },
+          {
+            "value": "Procurement send global form",
+            "displayValue": "Procurement send global form"
+          },
+          {
+            "value": "Procurement submit global form response",
+            "displayValue": "Procurement submit global form response"
+          },
+          {
+            "value": "Procurement vendor onboarding submitted",
+            "displayValue": "Procurement vendor onboarding submitted"
+          },
+          {
+            "value": "Procurement vendor onboarding triggered",
+            "displayValue": "Procurement vendor onboarding triggered"
+          },
+          {
+            "value": "Product access granted",
+            "displayValue": "Product access granted"
+          },
+          {
+            "value": "Product access revoked",
+            "displayValue": "Product access revoked"
+          },
+          {
+            "value": "Product billing settings override",
+            "displayValue": "Product billing settings override"
+          },
+          {
+            "value": "Program entity restrictions changed",
+            "displayValue": "Program entity restrictions changed"
+          },
+          {
+            "value": "Promoted member to co-owner",
+            "displayValue": "Promoted member to co-owner"
+          },
+          {
+            "value": "Purchase order accounting sync created vendor",
+            "displayValue": "Purchase order accounting sync created vendor"
+          },
+          {
+            "value": "Purchase order accounting sync failed",
+            "displayValue": "Purchase order accounting sync failed"
+          },
+          {
+            "value": "Purchase order accounting sync success",
+            "displayValue": "Purchase order accounting sync success"
+          },
+          {
+            "value": "Purchase order accrual lines updated",
+            "displayValue": "Purchase order accrual lines updated"
+          },
+          {
+            "value": "Purchase order accrual synced",
+            "displayValue": "Purchase order accrual synced"
+          },
+          {
+            "value": "Purchase order delivery acknowledged",
+            "displayValue": "Purchase order delivery acknowledged"
+          },
+          {
+            "value": "Purchase order marked as synced",
+            "displayValue": "Purchase order marked as synced"
+          },
+          {
+            "value": "Purchase orders marked as synced",
+            "displayValue": "Purchase orders marked as synced"
+          },
+          {
+            "value": "Question created",
+            "displayValue": "Question created"
+          },
+          {
+            "value": "Question deleted",
+            "displayValue": "Question deleted"
+          },
+          {
+            "value": "Question updated",
+            "displayValue": "Question updated"
+          },
+          {
+            "value": "RFX clarification answered",
+            "displayValue": "RFX clarification answered"
+          },
+          {
+            "value": "RFX clarification question submitted",
+            "displayValue": "RFX clarification question submitted"
+          },
+          {
+            "value": "RFX close date changed",
+            "displayValue": "RFX close date changed"
+          },
+          {
+            "value": "RFX closed",
+            "displayValue": "RFX closed"
+          },
+          {
+            "value": "RFX collaborator added",
+            "displayValue": "RFX collaborator added"
+          },
+          {
+            "value": "RFX collaborator removed",
+            "displayValue": "RFX collaborator removed"
+          },
+          {
+            "value": "RFX created",
+            "displayValue": "RFX created"
+          },
+          {
+            "value": "RFX graded",
+            "displayValue": "RFX graded"
+          },
+          {
+            "value": "RFX publish approval rejected",
+            "displayValue": "RFX publish approval rejected"
+          },
+          {
+            "value": "RFX published",
+            "displayValue": "RFX published"
+          },
+          {
+            "value": "RFX response deadline changed",
+            "displayValue": "RFX response deadline changed"
+          },
+          {
+            "value": "RFX response redacted",
+            "displayValue": "RFX response redacted"
+          },
+          {
+            "value": "RFX response submitted",
+            "displayValue": "RFX response submitted"
+          },
+          {
+            "value": "RFX returned to draft",
+            "displayValue": "RFX returned to draft"
+          },
+          {
+            "value": "RFX submitted for publish approval",
+            "displayValue": "RFX submitted for publish approval"
+          },
+          {
+            "value": "RFX vendor accepted",
+            "displayValue": "RFX vendor accepted"
+          },
+          {
+            "value": "RFX vendor added",
+            "displayValue": "RFX vendor added"
+          },
+          {
+            "value": "RFX vendor contact changed",
+            "displayValue": "RFX vendor contact changed"
+          },
+          {
+            "value": "RFX vendor declined",
+            "displayValue": "RFX vendor declined"
+          },
+          {
+            "value": "RFX vendor removed",
+            "displayValue": "RFX vendor removed"
+          },
+          {
+            "value": "Receipt created",
+            "displayValue": "Receipt created"
+          },
+          {
+            "value": "Receipt deleted",
+            "displayValue": "Receipt deleted"
+          },
+          {
+            "value": "Receipt downloaded for transfer",
+            "displayValue": "Receipt downloaded for transfer"
+          },
+          {
+            "value": "Receipt matched",
+            "displayValue": "Receipt matched"
+          },
+          {
+            "value": "Receipt reprocessed",
+            "displayValue": "Receipt reprocessed"
+          },
+          {
+            "value": "Recurring task approvers updated",
+            "displayValue": "Recurring task approvers updated"
+          },
+          {
+            "value": "Refund cleared",
+            "displayValue": "Refund cleared"
+          },
+          {
+            "value": "Refund paid",
+            "displayValue": "Refund paid"
+          },
+          {
+            "value": "Reimbursement bank account updated",
+            "displayValue": "Reimbursement bank account updated"
+          },
+          {
+            "value": "Reimbursement field changed",
+            "displayValue": "Reimbursement field changed"
+          },
+          {
+            "value": "Reimbursement from user",
+            "displayValue": "Reimbursement from user"
+          },
+          {
+            "value": "Reimbursement manual payment recorded",
+            "displayValue": "Reimbursement manual payment recorded"
+          },
+          {
+            "value": "Reimbursement marked as unsynced",
+            "displayValue": "Reimbursement marked as unsynced"
+          },
+          {
+            "value": "Reimbursement policy agent suggestion feedback submitted",
+            "displayValue": "Reimbursement policy agent suggestion feedback submitted"
+          },
+          {
+            "value": "Reimbursement submitted",
+            "displayValue": "Reimbursement submitted"
+          },
+          {
+            "value": "Reimbursement to user",
+            "displayValue": "Reimbursement to user"
+          },
+          {
+            "value": "Reimbursements disabled",
+            "displayValue": "Reimbursements disabled"
+          },
+          {
+            "value": "Reimbursements enabled",
+            "displayValue": "Reimbursements enabled"
+          },
+          {
+            "value": "Reissued card",
+            "displayValue": "Reissued card"
+          },
+          {
+            "value": "Rejected card edit request",
+            "displayValue": "Rejected card edit request"
+          },
+          {
+            "value": "Rejected funds edit request",
+            "displayValue": "Rejected funds edit request"
+          },
+          {
+            "value": "Rejected new card request",
+            "displayValue": "Rejected new card request"
+          },
+          {
+            "value": "Rejected procurement change request",
+            "displayValue": "Rejected procurement change request"
+          },
+          {
+            "value": "Rejected request for new funds",
+            "displayValue": "Rejected request for new funds"
+          },
+          {
+            "value": "Reminded to approve items",
+            "displayValue": "Reminded to approve items"
+          },
+          {
+            "value": "Reminded to upload missing items",
+            "displayValue": "Reminded to upload missing items"
+          },
+          {
+            "value": "Removed user from funds",
+            "displayValue": "Removed user from funds"
+          },
+          {
+            "value": "Repayment accounting sync success",
+            "displayValue": "Repayment accounting sync success"
+          },
+          {
+            "value": "Report reset to default",
+            "displayValue": "Report reset to default"
+          },
+          {
+            "value": "Request revision",
+            "displayValue": "Request revision"
+          },
+          {
+            "value": "Requested an edit to these funds",
+            "displayValue": "Requested an edit to these funds"
+          },
+          {
+            "value": "Requested new card",
+            "displayValue": "Requested new card"
+          },
+          {
+            "value": "Requested new funds",
+            "displayValue": "Requested new funds"
+          },
+          {
+            "value": "Reset offline card PIN",
+            "displayValue": "Reset offline card PIN"
+          },
+          {
+            "value": "Resolved by ramp",
+            "displayValue": "Resolved by ramp"
+          },
+          {
+            "value": "Review needed",
+            "displayValue": "Review needed"
+          },
+          {
+            "value": "Reviewed by ramp",
+            "displayValue": "Reviewed by ramp"
+          },
+          {
+            "value": "Role updated",
+            "displayValue": "Role updated"
+          },
+          {
+            "value": "Router API key status changed",
+            "displayValue": "Router API key status changed"
+          },
+          {
+            "value": "Router person limit unlocked",
+            "displayValue": "Router person limit unlocked"
+          },
+          {
+            "value": "Router spend limit changed",
+            "displayValue": "Router spend limit changed"
+          },
+          {
+            "value": "SFTP Authentication Failed",
+            "displayValue": "SFTP Authentication Failed"
+          },
+          {
+            "value": "SFTP Authentication IP and Username Matched",
+            "displayValue": "SFTP Authentication IP and Username Matched"
+          },
+          {
+            "value": "SFTP Configuration Changed",
+            "displayValue": "SFTP Configuration Changed"
+          },
+          {
+            "value": "SFTP Export Changed",
+            "displayValue": "SFTP Export Changed"
+          },
+          {
+            "value": "SFTP Export Run Started",
+            "displayValue": "SFTP Export Run Started"
+          },
+          {
+            "value": "SFTP Import Changed",
+            "displayValue": "SFTP Import Changed"
+          },
+          {
+            "value": "SSO certificate updated",
+            "displayValue": "SSO certificate updated"
+          },
+          {
+            "value": "SSO domain DNS verification challenge created",
+            "displayValue": "SSO domain DNS verification challenge created"
+          },
+          {
+            "value": "SSO domain DNS verification changed",
+            "displayValue": "SSO domain DNS verification changed"
+          },
+          {
+            "value": "SSO domain-sharing request resolved",
+            "displayValue": "SSO domain-sharing request resolved"
+          },
+          {
+            "value": "SSO provider created",
+            "displayValue": "SSO provider created"
+          },
+          {
+            "value": "SSO provider deleted",
+            "displayValue": "SSO provider deleted"
+          },
+          {
+            "value": "SSO provider domains updated",
+            "displayValue": "SSO provider domains updated"
+          },
+          {
+            "value": "SaaS fee redeemed",
+            "displayValue": "SaaS fee redeemed"
+          },
+          {
+            "value": "Sales tax filing inbox changed",
+            "displayValue": "Sales tax filing inbox changed"
+          },
+          {
+            "value": "Sandbox agent session activity",
+            "displayValue": "Sandbox agent session activity"
+          },
+          {
+            "value": "Sandbox business names updated",
+            "displayValue": "Sandbox business names updated"
+          },
+          {
+            "value": "Sandbox seeding activity",
+            "displayValue": "Sandbox seeding activity"
+          },
+          {
+            "value": "Separation of duties disabled",
+            "displayValue": "Separation of duties disabled"
+          },
+          {
+            "value": "Separation of duties enabled",
+            "displayValue": "Separation of duties enabled"
+          },
+          {
+            "value": "Set member limit on shared fund",
+            "displayValue": "Set member limit on shared fund"
+          },
+          {
+            "value": "Shortfall coverage updated",
+            "displayValue": "Shortfall coverage updated"
+          },
+          {
+            "value": "Smart OCR provenance recorded",
+            "displayValue": "Smart OCR provenance recorded"
+          },
+          {
+            "value": "Snowflake connection configuration changed",
+            "displayValue": "Snowflake connection configuration changed"
+          },
+          {
+            "value": "Snowflake connection created",
+            "displayValue": "Snowflake connection created"
+          },
+          {
+            "value": "Snowflake connection removed",
+            "displayValue": "Snowflake connection removed"
+          },
+          {
+            "value": "Snowflake connection scope changed",
+            "displayValue": "Snowflake connection scope changed"
+          },
+          {
+            "value": "Sourcing event created",
+            "displayValue": "Sourcing event created"
+          },
+          {
+            "value": "Sourcing event status changed",
+            "displayValue": "Sourcing event status changed"
+          },
+          {
+            "value": "Spend allocation change request approval policy updated",
+            "displayValue": "Spend allocation change request approval policy updated"
+          },
+          {
+            "value": "Spend approved",
+            "displayValue": "Spend approved"
+          },
+          {
+            "value": "Spend export queued",
+            "displayValue": "Spend export queued"
+          },
+          {
+            "value": "Spend outcome recorded",
+            "displayValue": "Spend outcome recorded"
+          },
+          {
+            "value": "Spend rejected",
+            "displayValue": "Spend rejected"
+          },
+          {
+            "value": "Spend request approval policy updated",
+            "displayValue": "Spend request approval policy updated"
+          },
+          {
+            "value": "Spend settings updated",
+            "displayValue": "Spend settings updated"
+          },
+          {
+            "value": "Stack chat sharing changed",
+            "displayValue": "Stack chat sharing changed"
+          },
+          {
+            "value": "Stack connector updated",
+            "displayValue": "Stack connector updated"
+          },
+          {
+            "value": "Status updated by intake agent",
+            "displayValue": "Status updated by intake agent"
+          },
+          {
+            "value": "Status updated",
+            "displayValue": "Status updated"
+          },
+          {
+            "value": "Strict MFA setting updated",
+            "displayValue": "Strict MFA setting updated"
+          },
+          {
+            "value": "Submission policy updated",
+            "displayValue": "Submission policy updated"
+          },
+          {
+            "value": "Submitted procurement change request",
+            "displayValue": "Submitted procurement change request"
+          },
+          {
+            "value": "Subscription changed",
+            "displayValue": "Subscription changed"
+          },
+          {
+            "value": "Subscription created",
+            "displayValue": "Subscription created"
+          },
+          {
+            "value": "Subscription entitlements changed",
+            "displayValue": "Subscription entitlements changed"
+          },
+          {
+            "value": "Subscription grandfathered",
+            "displayValue": "Subscription grandfathered"
+          },
+          {
+            "value": "Subscription pricing application skipped",
+            "displayValue": "Subscription pricing application skipped"
+          },
+          {
+            "value": "Subscription pricing applied",
+            "displayValue": "Subscription pricing applied"
+          },
+          {
+            "value": "Subscription renewed",
+            "displayValue": "Subscription renewed"
+          },
+          {
+            "value": "Subscription terminated",
+            "displayValue": "Subscription terminated"
+          },
+          {
+            "value": "Subscription trial transitioned",
+            "displayValue": "Subscription trial transitioned"
+          },
+          {
+            "value": "Synced draft policy from workflow",
+            "displayValue": "Synced draft policy from workflow"
+          },
+          {
+            "value": "System role created",
+            "displayValue": "System role created"
+          },
+          {
+            "value": "Tango gift card redeemed",
+            "displayValue": "Tango gift card redeemed"
+          },
+          {
+            "value": "Teammate reminded about a payment details request",
+            "displayValue": "Teammate reminded about a payment details request"
+          },
+          {
+            "value": "Temporarily unlocked access to funds",
+            "displayValue": "Temporarily unlocked access to funds"
+          },
+          {
+            "value": "Terminated card",
+            "displayValue": "Terminated card"
+          },
+          {
+            "value": "Terminated funds",
+            "displayValue": "Terminated funds"
+          },
+          {
+            "value": "Test invoice email requested",
+            "displayValue": "Test invoice email requested"
+          },
+          {
+            "value": "Test",
+            "displayValue": "Test"
+          },
+          {
+            "value": "Third party risk management vendor review updated",
+            "displayValue": "Third party risk management vendor review updated"
+          },
+          {
+            "value": "Third-party checks updated",
+            "displayValue": "Third-party checks updated"
+          },
+          {
+            "value": "This contract was combined with another contract",
+            "displayValue": "This contract was combined with another contract"
+          },
+          {
+            "value": "Ticket approvers updated",
+            "displayValue": "Ticket approvers updated"
+          },
+          {
+            "value": "Ticket assignee updated",
+            "displayValue": "Ticket assignee updated"
+          },
+          {
+            "value": "Ticket status updated",
+            "displayValue": "Ticket status updated"
+          },
+          {
+            "value": "Totp authenticator created",
+            "displayValue": "Totp authenticator created"
+          },
+          {
+            "value": "Totp authenticator deleted",
+            "displayValue": "Totp authenticator deleted"
+          },
+          {
+            "value": "Totp authenticator updated",
+            "displayValue": "Totp authenticator updated"
+          },
+          {
+            "value": "Training registration submitted",
+            "displayValue": "Training registration submitted"
+          },
+          {
+            "value": "Transaction added to trip",
+            "displayValue": "Transaction added to trip"
+          },
+          {
+            "value": "Transaction approval policy updated",
+            "displayValue": "Transaction approval policy updated"
+          },
+          {
+            "value": "Transaction approval regeneration requested",
+            "displayValue": "Transaction approval regeneration requested"
+          },
+          {
+            "value": "Transaction cleared",
+            "displayValue": "Transaction cleared"
+          },
+          {
+            "value": "Transaction entity changed",
+            "displayValue": "Transaction entity changed"
+          },
+          {
+            "value": "Transaction fraud label deleted",
+            "displayValue": "Transaction fraud label deleted"
+          },
+          {
+            "value": "Transaction fraud status changed",
+            "displayValue": "Transaction fraud status changed"
+          },
+          {
+            "value": "Transaction linked to contract",
+            "displayValue": "Transaction linked to contract"
+          },
+          {
+            "value": "Transaction marked as unsynced",
+            "displayValue": "Transaction marked as unsynced"
+          },
+          {
+            "value": "Transaction missing item reminder event",
+            "displayValue": "Transaction missing item reminder event"
+          },
+          {
+            "value": "Transaction paid",
+            "displayValue": "Transaction paid"
+          },
+          {
+            "value": "Transaction receipt updated",
+            "displayValue": "Transaction receipt updated"
+          },
+          {
+            "value": "Transaction removed from trip",
+            "displayValue": "Transaction removed from trip"
+          },
+          {
+            "value": "Transaction submission policy exemption event",
+            "displayValue": "Transaction submission policy exemption event"
+          },
+          {
+            "value": "Transaction tax expense category updated",
+            "displayValue": "Transaction tax expense category updated"
+          },
+          {
+            "value": "Transaction unlinked from contract",
+            "displayValue": "Transaction unlinked from contract"
+          },
+          {
+            "value": "Transfer created",
+            "displayValue": "Transfer created"
+          },
+          {
+            "value": "Transfer initiated",
+            "displayValue": "Transfer initiated"
+          },
+          {
+            "value": "Transferred ownership of funds",
+            "displayValue": "Transferred ownership of funds"
+          },
+          {
+            "value": "Travel agent signs changed",
+            "displayValue": "Travel agent signs changed"
+          },
+          {
+            "value": "Travel booking manually matched to transaction",
+            "displayValue": "Travel booking manually matched to transaction"
+          },
+          {
+            "value": "Travel integration connected",
+            "displayValue": "Travel integration connected"
+          },
+          {
+            "value": "Travel integration settings updated",
+            "displayValue": "Travel integration settings updated"
+          },
+          {
+            "value": "Travel policy selection updated",
+            "displayValue": "Travel policy selection updated"
+          },
+          {
+            "value": "Trip changed",
+            "displayValue": "Trip changed"
+          },
+          {
+            "value": "Trip question answered",
+            "displayValue": "Trip question answered"
+          },
+          {
+            "value": "Unarchived funds",
+            "displayValue": "Unarchived funds"
+          },
+          {
+            "value": "Undid marking transaction as accidental",
+            "displayValue": "Undid marking transaction as accidental"
+          },
+          {
+            "value": "Unlocked access to funds",
+            "displayValue": "Unlocked access to funds"
+          },
+          {
+            "value": "Unlocked card temporarily",
+            "displayValue": "Unlocked card temporarily"
+          },
+          {
+            "value": "Unlocked card",
+            "displayValue": "Unlocked card"
+          },
+          {
+            "value": "Unmark as accidental",
+            "displayValue": "Unmark as accidental"
+          },
+          {
+            "value": "Updated card program",
+            "displayValue": "Updated card program"
+          },
+          {
+            "value": "Updated card",
+            "displayValue": "Updated card"
+          },
+          {
+            "value": "Updated funds",
+            "displayValue": "Updated funds"
+          },
+          {
+            "value": "Updated policy to include Guest",
+            "displayValue": "Updated policy to include Guest"
+          },
+          {
+            "value": "Updated spend program",
+            "displayValue": "Updated spend program"
+          },
+          {
+            "value": "Updated workflow to include Guest",
+            "displayValue": "Updated workflow to include Guest"
+          },
+          {
+            "value": "User accepted invite",
+            "displayValue": "User accepted invite"
+          },
+          {
+            "value": "User assigned by external firm",
+            "displayValue": "User assigned by external firm"
+          },
+          {
+            "value": "User assigned through external firm merge",
+            "displayValue": "User assigned through external firm merge"
+          },
+          {
+            "value": "User created",
+            "displayValue": "User created"
+          },
+          {
+            "value": "User deactivated",
+            "displayValue": "User deactivated"
+          },
+          {
+            "value": "User deleted",
+            "displayValue": "User deleted"
+          },
+          {
+            "value": "User invited",
+            "displayValue": "User invited"
+          },
+          {
+            "value": "User locked",
+            "displayValue": "User locked"
+          },
+          {
+            "value": "User logged out of all sessions",
+            "displayValue": "User logged out of all sessions"
+          },
+          {
+            "value": "User logged out",
+            "displayValue": "User logged out"
+          },
+          {
+            "value": "User login",
+            "displayValue": "User login"
+          },
+          {
+            "value": "User merchant allowlist updated",
+            "displayValue": "User merchant allowlist updated"
+          },
+          {
+            "value": "User previewed",
+            "displayValue": "User previewed"
+          },
+          {
+            "value": "User reactivated",
+            "displayValue": "User reactivated"
+          },
+          {
+            "value": "User undeleted",
+            "displayValue": "User undeleted"
+          },
+          {
+            "value": "User unlocked",
+            "displayValue": "User unlocked"
+          },
+          {
+            "value": "Vendor Network connection migrated",
+            "displayValue": "Vendor Network connection migrated"
+          },
+          {
+            "value": "Vendor Network updates enabled",
+            "displayValue": "Vendor Network updates enabled"
+          },
+          {
+            "value": "Vendor added to group",
+            "displayValue": "Vendor added to group"
+          },
+          {
+            "value": "Vendor awarded",
+            "displayValue": "Vendor awarded"
+          },
+          {
+            "value": "Vendor credit action",
+            "displayValue": "Vendor credit action"
+          },
+          {
+            "value": "Vendor edit approval policy updated",
+            "displayValue": "Vendor edit approval policy updated"
+          },
+          {
+            "value": "Vendor hold released",
+            "displayValue": "Vendor hold released"
+          },
+          {
+            "value": "Vendor imported from erp",
+            "displayValue": "Vendor imported from erp"
+          },
+          {
+            "value": "Vendor management  vendor added to managed list",
+            "displayValue": "Vendor management  vendor added to managed list"
+          },
+          {
+            "value": "Vendor management  vendor removed from managed list",
+            "displayValue": "Vendor management  vendor removed from managed list"
+          },
+          {
+            "value": "Vendor management agreement deleted document",
+            "displayValue": "Vendor management agreement deleted document"
+          },
+          {
+            "value": "Vendor management agreement deleted",
+            "displayValue": "Vendor management agreement deleted"
+          },
+          {
+            "value": "Vendor management agreement linked document",
+            "displayValue": "Vendor management agreement linked document"
+          },
+          {
+            "value": "Vendor management agreement linked purchase order",
+            "displayValue": "Vendor management agreement linked purchase order"
+          },
+          {
+            "value": "Vendor management agreement notification type switched",
+            "displayValue": "Vendor management agreement notification type switched"
+          },
+          {
+            "value": "Vendor management agreement reminder sent",
+            "displayValue": "Vendor management agreement reminder sent"
+          },
+          {
+            "value": "Vendor management agreement status changed",
+            "displayValue": "Vendor management agreement status changed"
+          },
+          {
+            "value": "Vendor management agreement unlinked document",
+            "displayValue": "Vendor management agreement unlinked document"
+          },
+          {
+            "value": "Vendor management agreement unlinked purchase order",
+            "displayValue": "Vendor management agreement unlinked purchase order"
+          },
+          {
+            "value": "Vendor management agreement uploaded document",
+            "displayValue": "Vendor management agreement uploaded document"
+          },
+          {
+            "value": "Vendor management edited agreement field",
+            "displayValue": "Vendor management edited agreement field"
+          },
+          {
+            "value": "Vendor management expansion request status changed",
+            "displayValue": "Vendor management expansion request status changed"
+          },
+          {
+            "value": "Vendor management vendor network invite sent",
+            "displayValue": "Vendor management vendor network invite sent"
+          },
+          {
+            "value": "Vendor memory file setting updated",
+            "displayValue": "Vendor memory file setting updated"
+          },
+          {
+            "value": "Vendor parent set",
+            "displayValue": "Vendor parent set"
+          },
+          {
+            "value": "Vendor parent unset",
+            "displayValue": "Vendor parent unset"
+          },
+          {
+            "value": "Vendor payment approval policy updated",
+            "displayValue": "Vendor payment approval policy updated"
+          },
+          {
+            "value": "Vendor placed on hold",
+            "displayValue": "Vendor placed on hold"
+          },
+          {
+            "value": "Vendor portal merge suggestion declined",
+            "displayValue": "Vendor portal merge suggestion declined"
+          },
+          {
+            "value": "Vendor portal merged",
+            "displayValue": "Vendor portal merged"
+          },
+          {
+            "value": "Vendor portal purchase order invoice updated",
+            "displayValue": "Vendor portal purchase order invoice updated"
+          },
+          {
+            "value": "Vendor portal user walkthrough completed",
+            "displayValue": "Vendor portal user walkthrough completed"
+          },
+          {
+            "value": "Vendor profile access created",
+            "displayValue": "Vendor profile access created"
+          },
+          {
+            "value": "Vendor profile access denied",
+            "displayValue": "Vendor profile access denied"
+          },
+          {
+            "value": "Vendor profile access edited",
+            "displayValue": "Vendor profile access edited"
+          },
+          {
+            "value": "Vendor profile access email sent",
+            "displayValue": "Vendor profile access email sent"
+          },
+          {
+            "value": "Vendor profile access requested",
+            "displayValue": "Vendor profile access requested"
+          },
+          {
+            "value": "Vendor profile access revoked",
+            "displayValue": "Vendor profile access revoked"
+          },
+          {
+            "value": "Vendor profile all documents downloaded",
+            "displayValue": "Vendor profile all documents downloaded"
+          },
+          {
+            "value": "Vendor profile document downloaded",
+            "displayValue": "Vendor profile document downloaded"
+          },
+          {
+            "value": "Vendor removed from group",
+            "displayValue": "Vendor removed from group"
+          },
+          {
+            "value": "Vendor sync failure",
+            "displayValue": "Vendor sync failure"
+          },
+          {
+            "value": "Viewed sensitive card details",
+            "displayValue": "Viewed sensitive card details"
+          },
+          {
+            "value": "Violation from manager",
+            "displayValue": "Violation from manager"
+          },
+          {
+            "value": "Violation from rule",
+            "displayValue": "Violation from rule"
+          },
+          {
+            "value": "Violation from user",
+            "displayValue": "Violation from user"
+          },
+          {
+            "value": "Virtual card reissued",
+            "displayValue": "Virtual card reissued"
+          },
+          {
+            "value": "Voided check downloaded",
+            "displayValue": "Voided check downloaded"
+          },
+          {
+            "value": "WBX approval approved",
+            "displayValue": "WBX approval approved"
+          },
+          {
+            "value": "WBX approval attachment added",
+            "displayValue": "WBX approval attachment added"
+          },
+          {
+            "value": "WBX approval attachment removed",
+            "displayValue": "WBX approval attachment removed"
+          },
+          {
+            "value": "WBX approval fields updated",
+            "displayValue": "WBX approval fields updated"
+          },
+          {
+            "value": "WBX approval opened",
+            "displayValue": "WBX approval opened"
+          },
+          {
+            "value": "WBX approval rejected",
+            "displayValue": "WBX approval rejected"
+          },
+          {
+            "value": "WBX approver approved",
+            "displayValue": "WBX approver approved"
+          },
+          {
+            "value": "WBX approver rejected",
+            "displayValue": "WBX approver rejected"
+          },
+          {
+            "value": "WBX policy created",
+            "displayValue": "WBX policy created"
+          },
+          {
+            "value": "WBX policy deleted",
+            "displayValue": "WBX policy deleted"
+          },
+          {
+            "value": "WBX policy draft discarded",
+            "displayValue": "WBX policy draft discarded"
+          },
+          {
+            "value": "WBX policy draft published",
+            "displayValue": "WBX policy draft published"
+          },
+          {
+            "value": "WBX policy draft started",
+            "displayValue": "WBX policy draft started"
+          },
+          {
+            "value": "WBX policy renamed",
+            "displayValue": "WBX policy renamed"
+          },
+          {
+            "value": "WBX policy workflow generated from draft",
+            "displayValue": "WBX policy workflow generated from draft"
+          },
+          {
+            "value": "WBX request admin approved entire workflow",
+            "displayValue": "WBX request admin approved entire workflow"
+          },
+          {
+            "value": "WBX request archived",
+            "displayValue": "WBX request archived"
+          },
+          {
+            "value": "WBX request attachment added",
+            "displayValue": "WBX request attachment added"
+          },
+          {
+            "value": "WBX request attachment removed",
+            "displayValue": "WBX request attachment removed"
+          },
+          {
+            "value": "WBX request created",
+            "displayValue": "WBX request created"
+          },
+          {
+            "value": "WBX request deleted",
+            "displayValue": "WBX request deleted"
+          },
+          {
+            "value": "WBX request fields updated",
+            "displayValue": "WBX request fields updated"
+          },
+          {
+            "value": "WBX request submitted",
+            "displayValue": "WBX request submitted"
+          },
+          {
+            "value": "Wallet redeemed",
+            "displayValue": "Wallet redeemed"
+          },
+          {
+            "value": "Wizard task assignment changed",
+            "displayValue": "Wizard task assignment changed"
+          },
+          {
+            "value": "Workflow restarted due to purchase order request modification",
+            "displayValue": "Workflow restarted due to purchase order request modification"
+          },
+          {
+            "value": "Workflow updated",
+            "displayValue": "Workflow updated"
+          },
+          {
+            "value": "iMessage invitation consent granted",
+            "displayValue": "iMessage invitation consent granted"
+          },
+          {
+            "value": "iMessage invitation consent revoked",
+            "displayValue": "iMessage invitation consent revoked"
+          }
+        ]
       },
       "id": {
-        "displayName": "Id",
+        "displayName": "id",
         "valueType": "string",
         "providerType": "string"
       },
       "primary_reference": {
-        "displayName": "Primary Reference",
-        "valueType": "other",
-        "providerType": "object"
+        "displayName": "primary_reference",
+        "valueType": "other"
       },
       "user_details": {
-        "displayName": "User Details",
-        "valueType": "other",
-        "providerType": "object"
+        "displayName": "user_details",
+        "valueType": "other"
       }
     }
   },
@@ -307,13 +3122,113 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "account_subtype": {
+        "displayName": "account_subtype",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "connection_provider": {
+        "displayName": "connection_provider",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "finicity",
+            "displayValue": "finicity"
+          },
+          {
+            "value": "manual",
+            "displayValue": "manual"
+          },
+          {
+            "value": "plaid",
+            "displayValue": "plaid"
+          },
+          {
+            "value": "ramp_brokerage",
+            "displayValue": "ramp_brokerage"
+          },
+          {
+            "value": "ramp_wallet",
+            "displayValue": "ramp_wallet"
+          },
+          {
+            "value": "teller",
+            "displayValue": "teller"
+          }
+        ]
+      },
       "financial_institution_name": {
         "displayName": "financial_institution_name",
         "valueType": "string",
         "providerType": "string"
       },
+      "has_ach_details": {
+        "displayName": "has_ach_details",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
       "id": {
         "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      }
+    }
+  },
+  "banking/accounts": {
+    "path": "/developer/v1/banking/accounts",
+    "displayName": "Banking Accounts",
+    "fields": {
+      "account_type": {
+        "displayName": "account_type",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "BROKERAGE_ACCOUNT",
+            "displayValue": "BROKERAGE_ACCOUNT"
+          },
+          {
+            "value": "MANAGED_PORTFOLIO_ACCOUNT",
+            "displayValue": "MANAGED_PORTFOLIO_ACCOUNT"
+          },
+          {
+            "value": "WALLET_ACCOUNT",
+            "displayValue": "WALLET_ACCOUNT"
+          }
+        ]
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "name": {
+        "displayName": "name",
+        "valueType": "string",
+        "providerType": "string"
+      }
+    }
+  },
+  "billing/statements": {
+    "path": "/developer/v1/billing/statements",
+    "displayName": "Billing Statements",
+    "fields": {
+      "amount": {
+        "displayName": "amount",
+        "valueType": "other"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "statement_period": {
+        "displayName": "statement_period",
+        "valueType": "other"
+      },
+      "statement_url": {
+        "displayName": "statement_url",
         "valueType": "string",
         "providerType": "string"
       }
@@ -335,6 +3250,10 @@
       },
       "amount": {
         "displayName": "amount",
+        "valueType": "other"
+      },
+      "applied_early_payment_discount": {
+        "displayName": "applied_early_payment_discount",
         "valueType": "other"
       },
       "applied_vendor_credits": {
@@ -373,6 +3292,11 @@
         "displayName": "archived_at",
         "valueType": "string",
         "providerType": "string"
+      },
+      "attachments": {
+        "displayName": "attachments",
+        "valueType": "other",
+        "providerType": "array"
       },
       "bill_owner": {
         "displayName": "bill_owner",
@@ -438,6 +3362,16 @@
         "valueType": "other",
         "providerType": "array"
       },
+      "is_payment_sync_ready": {
+        "displayName": "is_payment_sync_ready",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "is_withholding_release": {
+        "displayName": "is_withholding_release",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
       "issued_at": {
         "displayName": "issued_at",
         "valueType": "string",
@@ -477,6 +3411,11 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "related_bills": {
+        "displayName": "related_bills",
+        "valueType": "other",
+        "providerType": "array"
+      },
       "remote_id": {
         "displayName": "remote_id",
         "valueType": "string",
@@ -513,6 +3452,10 @@
           {
             "value": "ARCHIVED",
             "displayValue": "ARCHIVED"
+          },
+          {
+            "value": "AWAITING_PAYMENT",
+            "displayValue": "AWAITING_PAYMENT"
           },
           {
             "value": "AWAITING_RELEASE",
@@ -563,8 +3506,16 @@
             "displayValue": "PENDING_VENDOR_APPROVAL"
           },
           {
+            "value": "TRANSACTION_PENDING",
+            "displayValue": "TRANSACTION_PENDING"
+          },
+          {
             "value": "WAITING_FOR_TRANSACTION_MATCH",
             "displayValue": "WAITING_FOR_TRANSACTION_MATCH"
+          },
+          {
+            "value": "WAITING_FOR_TRANSFER_MATCH",
+            "displayValue": "WAITING_FOR_TRANSFER_MATCH"
           },
           {
             "value": "WAITING_FOR_VENDOR",
@@ -679,6 +3630,85 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "payment_method": {
+        "displayName": "payment_method",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACH",
+            "displayValue": "ACH"
+          },
+          {
+            "value": "AUTOMATIC_CARD_PAYMENT",
+            "displayValue": "AUTOMATIC_CARD_PAYMENT"
+          },
+          {
+            "value": "CARD",
+            "displayValue": "CARD"
+          },
+          {
+            "value": "CHECK",
+            "displayValue": "CHECK"
+          },
+          {
+            "value": "CRYPTO_WALLET_TRANSFER",
+            "displayValue": "CRYPTO_WALLET_TRANSFER"
+          },
+          {
+            "value": "DIRECT_DEBIT",
+            "displayValue": "DIRECT_DEBIT"
+          },
+          {
+            "value": "DOMESTIC_WIRE",
+            "displayValue": "DOMESTIC_WIRE"
+          },
+          {
+            "value": "EARLY_PAYMENT_DISCOUNT",
+            "displayValue": "EARLY_PAYMENT_DISCOUNT"
+          },
+          {
+            "value": "FED_NOW",
+            "displayValue": "FED_NOW"
+          },
+          {
+            "value": "INTERNATIONAL",
+            "displayValue": "INTERNATIONAL"
+          },
+          {
+            "value": "LOCAL_BANK_TRANSFER",
+            "displayValue": "LOCAL_BANK_TRANSFER"
+          },
+          {
+            "value": "ONE_TIME_CARD",
+            "displayValue": "ONE_TIME_CARD"
+          },
+          {
+            "value": "ONE_TIME_CARD_DELIVERY",
+            "displayValue": "ONE_TIME_CARD_DELIVERY"
+          },
+          {
+            "value": "PAID_MANUALLY",
+            "displayValue": "PAID_MANUALLY"
+          },
+          {
+            "value": "RTP",
+            "displayValue": "RTP"
+          },
+          {
+            "value": "SWIFT",
+            "displayValue": "SWIFT"
+          },
+          {
+            "value": "UNSPECIFIED",
+            "displayValue": "UNSPECIFIED"
+          },
+          {
+            "value": "VENDOR_CREDIT",
+            "displayValue": "VENDOR_CREDIT"
+          }
+        ]
+      },
       "posting_date": {
         "displayName": "posting_date",
         "valueType": "string",
@@ -686,6 +3716,11 @@
       },
       "remote_id": {
         "displayName": "remote_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "source_bank_account_id": {
+        "displayName": "source_bank_account_id",
         "valueType": "string",
         "providerType": "string"
       },
@@ -700,6 +3735,11 @@
       "vendor": {
         "displayName": "vendor",
         "valueType": "other"
+      },
+      "vendor_account_id": {
+        "displayName": "vendor_account_id",
+        "valueType": "string",
+        "providerType": "string"
       },
       "vendor_memo": {
         "displayName": "vendor_memo",
@@ -801,6 +3841,139 @@
             "displayValue": "UNACTIVATED"
           }
         ]
+      }
+    }
+  },
+  "cards/physical": {
+    "path": "/developer/v1/cards/physical",
+    "displayName": "Physical Cards",
+    "fields": {
+      "automatic_routing_enabled": {
+        "displayName": "automatic_routing_enabled",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "cardholder_id": {
+        "displayName": "cardholder_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "cardholder_name": {
+        "displayName": "cardholder_name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "created_at": {
+        "displayName": "created_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "display_name": {
+        "displayName": "display_name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "expiration": {
+        "displayName": "expiration",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "fulfillment": {
+        "displayName": "fulfillment",
+        "valueType": "other"
+      },
+      "fund_id": {
+        "displayName": "fund_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "has_program_overridden": {
+        "displayName": "has_program_overridden",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "is_physical": {
+        "displayName": "is_physical",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "is_primary": {
+        "displayName": "is_primary",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "is_suspended": {
+        "displayName": "is_suspended",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "last_four": {
+        "displayName": "last_four",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "state": {
+        "displayName": "state",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACTIVE",
+            "displayValue": "ACTIVE"
+          },
+          {
+            "value": "CHIP_LOCKED",
+            "displayValue": "CHIP_LOCKED"
+          },
+          {
+            "value": "SUSPENDED",
+            "displayValue": "SUSPENDED"
+          },
+          {
+            "value": "TERMINATED",
+            "displayValue": "TERMINATED"
+          },
+          {
+            "value": "UNACTIVATED",
+            "displayValue": "UNACTIVATED"
+          }
+        ]
+      }
+    }
+  },
+  "cards/virtual": {
+    "path": "/developer/v1/cards/virtual",
+    "displayName": "Virtual Cards",
+    "fields": {
+      "created_at": {
+        "displayName": "created_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "fund_id": {
+        "displayName": "fund_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "is_card_suspended": {
+        "displayName": "is_card_suspended",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "user_id": {
+        "displayName": "user_id",
+        "valueType": "string",
+        "providerType": "string"
       }
     }
   },
@@ -1331,6 +4504,10 @@
             "displayValue": "OMR"
           },
           {
+            "value": "OPEN_USD",
+            "displayValue": "OPEN_USD"
+          },
+          {
             "value": "PAB",
             "displayValue": "PAB"
           },
@@ -1499,6 +4676,10 @@
             "displayValue": "USDC"
           },
           {
+            "value": "USDG",
+            "displayValue": "USDG"
+          },
+          {
             "value": "USDT",
             "displayValue": "USDT"
           },
@@ -1640,6 +4821,16 @@
           }
         ]
       },
+      "custom_record_fields": {
+        "displayName": "custom_record_fields",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "default_bill_pay_payment_account_id": {
+        "displayName": "default_bill_pay_payment_account_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
       "entity_name": {
         "displayName": "entity_name",
         "valueType": "string",
@@ -1664,6 +4855,101 @@
         "displayName": "payment_accounts",
         "valueType": "other",
         "providerType": "array"
+      }
+    }
+  },
+  "funds": {
+    "path": "/developer/v1/funds",
+    "displayName": "Funds",
+    "fields": {
+      "balance": {
+        "displayName": "balance",
+        "valueType": "other"
+      },
+      "cards": {
+        "displayName": "cards",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "created_at": {
+        "displayName": "created_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "display_name": {
+        "displayName": "display_name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "entity_id": {
+        "displayName": "entity_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "is_exempt_from_policy_agent": {
+        "displayName": "is_exempt_from_policy_agent",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "is_shareable": {
+        "displayName": "is_shareable",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "members": {
+        "displayName": "members",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "overrides_spend_program": {
+        "displayName": "overrides_spend_program",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "permitted_spend_types": {
+        "displayName": "permitted_spend_types",
+        "valueType": "other"
+      },
+      "spend_program_id": {
+        "displayName": "spend_program_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "spending_restrictions": {
+        "displayName": "spending_restrictions",
+        "valueType": "other"
+      },
+      "state": {
+        "displayName": "state",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACTIVE",
+            "displayValue": "ACTIVE"
+          },
+          {
+            "value": "ARCHIVED",
+            "displayValue": "ARCHIVED"
+          },
+          {
+            "value": "SUSPENDED",
+            "displayValue": "SUSPENDED"
+          },
+          {
+            "value": "TERMINATED",
+            "displayValue": "TERMINATED"
+          }
+        ]
+      },
+      "suspension": {
+        "displayName": "suspension",
+        "valueType": "other"
       }
     }
   },
@@ -1876,6 +5162,366 @@
       },
       "sk_category_name": {
         "displayName": "sk_category_name",
+        "valueType": "string",
+        "providerType": "string"
+      }
+    }
+  },
+  "payments": {
+    "path": "/developer/v1/payments",
+    "displayName": "Payments",
+    "fields": {
+      "amount": {
+        "displayName": "amount",
+        "valueType": "other"
+      },
+      "check_details": {
+        "displayName": "check_details",
+        "valueType": "other"
+      },
+      "customer_friendly_payment_id": {
+        "displayName": "customer_friendly_payment_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "entity_id": {
+        "displayName": "entity_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "external_invoice_number": {
+        "displayName": "external_invoice_number",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "external_ref": {
+        "displayName": "external_ref",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "failure_reason": {
+        "displayName": "failure_reason",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACCOUNT_HOLDER_DECEASED",
+            "displayValue": "ACCOUNT_HOLDER_DECEASED"
+          },
+          {
+            "value": "CARD_DECLINED",
+            "displayValue": "CARD_DECLINED"
+          },
+          {
+            "value": "CARD_DETAILS_INVALID",
+            "displayValue": "CARD_DETAILS_INVALID"
+          },
+          {
+            "value": "CARD_INSUFFICIENT_FUNDS",
+            "displayValue": "CARD_INSUFFICIENT_FUNDS"
+          },
+          {
+            "value": "CARD_PROCESSING_ERROR",
+            "displayValue": "CARD_PROCESSING_ERROR"
+          },
+          {
+            "value": "CARD_REVERIFICATION_REQUIRED",
+            "displayValue": "CARD_REVERIFICATION_REQUIRED"
+          },
+          {
+            "value": "CHECK_ATTACHMENT_REJECTED",
+            "displayValue": "CHECK_ATTACHMENT_REJECTED"
+          },
+          {
+            "value": "CHECK_DELIVERY_FAILURE",
+            "displayValue": "CHECK_DELIVERY_FAILURE"
+          },
+          {
+            "value": "CHECK_DEPOSIT_REJECTED",
+            "displayValue": "CHECK_DEPOSIT_REJECTED"
+          },
+          {
+            "value": "CHECK_DEPOSIT_RETURNED",
+            "displayValue": "CHECK_DEPOSIT_RETURNED"
+          },
+          {
+            "value": "CHECK_EXPIRED",
+            "displayValue": "CHECK_EXPIRED"
+          },
+          {
+            "value": "CHECK_VOIDED",
+            "displayValue": "CHECK_VOIDED"
+          },
+          {
+            "value": "CHECK_WITHDRAWAL_COMPLIANCE_REVIEW",
+            "displayValue": "CHECK_WITHDRAWAL_COMPLIANCE_REVIEW"
+          },
+          {
+            "value": "CHECK_WITHDRAWAL_FRAUD_RISK",
+            "displayValue": "CHECK_WITHDRAWAL_FRAUD_RISK"
+          },
+          {
+            "value": "CHECK_WITHDRAWAL_INSUFFICIENT_BALANCE",
+            "displayValue": "CHECK_WITHDRAWAL_INSUFFICIENT_BALANCE"
+          },
+          {
+            "value": "CHECK_WITHDRAWAL_RECIPIENT_NAME_MISMATCH",
+            "displayValue": "CHECK_WITHDRAWAL_RECIPIENT_NAME_MISMATCH"
+          },
+          {
+            "value": "CHECK_WITHDRAWAL_RETURNED",
+            "displayValue": "CHECK_WITHDRAWAL_RETURNED"
+          },
+          {
+            "value": "CHECK_WITHDRAWAL_STOP_PAYMENT",
+            "displayValue": "CHECK_WITHDRAWAL_STOP_PAYMENT"
+          },
+          {
+            "value": "DEBIT_DISPUTED",
+            "displayValue": "DEBIT_DISPUTED"
+          },
+          {
+            "value": "DUPLICATE_ACH_ENTRY",
+            "displayValue": "DUPLICATE_ACH_ENTRY"
+          },
+          {
+            "value": "FAILURE_NOT_RECOGNIZED",
+            "displayValue": "FAILURE_NOT_RECOGNIZED"
+          },
+          {
+            "value": "INTERNATIONAL_DIRECT_DEBIT_INSTRUMENT_UNAVAILABLE",
+            "displayValue": "INTERNATIONAL_DIRECT_DEBIT_INSTRUMENT_UNAVAILABLE"
+          },
+          {
+            "value": "INTERNATIONAL_PROVIDER_UNAVAILABLE",
+            "displayValue": "INTERNATIONAL_PROVIDER_UNAVAILABLE"
+          },
+          {
+            "value": "INVALID_BANK_BRANCH",
+            "displayValue": "INVALID_BANK_BRANCH"
+          },
+          {
+            "value": "INVALID_ROUTING_NUMBER",
+            "displayValue": "INVALID_ROUTING_NUMBER"
+          },
+          {
+            "value": "MANDATE_DATA_MISMATCH",
+            "displayValue": "MANDATE_DATA_MISMATCH"
+          },
+          {
+            "value": "MISSING_PAYEE_BANK_ACCOUNT",
+            "displayValue": "MISSING_PAYEE_BANK_ACCOUNT"
+          },
+          {
+            "value": "MISSING_PAYER_BANK_ACCOUNT",
+            "displayValue": "MISSING_PAYER_BANK_ACCOUNT"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_CLOSED",
+            "displayValue": "PAYEE_ACCOUNT_CLOSED"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_FROZEN",
+            "displayValue": "PAYEE_ACCOUNT_FROZEN"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_INVALID_BENEFICIARY_DETAILS",
+            "displayValue": "PAYEE_ACCOUNT_INVALID_BENEFICIARY_DETAILS"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_NON_TRANSACTIONAL",
+            "displayValue": "PAYEE_ACCOUNT_NON_TRANSACTIONAL"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_NOT_FOUND",
+            "displayValue": "PAYEE_ACCOUNT_NOT_FOUND"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_REJECTED_PAYMENT",
+            "displayValue": "PAYEE_ACCOUNT_REJECTED_PAYMENT"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_WRONG_CURRENCY",
+            "displayValue": "PAYEE_ACCOUNT_WRONG_CURRENCY"
+          },
+          {
+            "value": "PAYEE_ACCOUNT_WRONG_NAME",
+            "displayValue": "PAYEE_ACCOUNT_WRONG_NAME"
+          },
+          {
+            "value": "PAYER_ACCOUNT_CLOSED",
+            "displayValue": "PAYER_ACCOUNT_CLOSED"
+          },
+          {
+            "value": "PAYER_ACCOUNT_DEBIT_BLOCK",
+            "displayValue": "PAYER_ACCOUNT_DEBIT_BLOCK"
+          },
+          {
+            "value": "PAYER_ACCOUNT_FROZEN",
+            "displayValue": "PAYER_ACCOUNT_FROZEN"
+          },
+          {
+            "value": "PAYER_ACCOUNT_INSUFFICIENT_FUNDS",
+            "displayValue": "PAYER_ACCOUNT_INSUFFICIENT_FUNDS"
+          },
+          {
+            "value": "PAYER_ACCOUNT_NON_TRANSACTIONAL",
+            "displayValue": "PAYER_ACCOUNT_NON_TRANSACTIONAL"
+          },
+          {
+            "value": "PAYER_ACCOUNT_NOT_FOUND",
+            "displayValue": "PAYER_ACCOUNT_NOT_FOUND"
+          },
+          {
+            "value": "PAYER_ACCOUNT_WRONG_CURRENCY",
+            "displayValue": "PAYER_ACCOUNT_WRONG_CURRENCY"
+          },
+          {
+            "value": "PAYER_ACCOUNT_WRONG_NAME",
+            "displayValue": "PAYER_ACCOUNT_WRONG_NAME"
+          },
+          {
+            "value": "PAYER_OUTSTANDING_BALANCE",
+            "displayValue": "PAYER_OUTSTANDING_BALANCE"
+          },
+          {
+            "value": "PAYMENT_FREEZE",
+            "displayValue": "PAYMENT_FREEZE"
+          },
+          {
+            "value": "PAYMENT_RETURNED_BY_PROVIDER",
+            "displayValue": "PAYMENT_RETURNED_BY_PROVIDER"
+          },
+          {
+            "value": "PROVIDER_ACCOUNT_FROZEN",
+            "displayValue": "PROVIDER_ACCOUNT_FROZEN"
+          },
+          {
+            "value": "PROVIDER_FUNDING_WINDOW_EXPIRED",
+            "displayValue": "PROVIDER_FUNDING_WINDOW_EXPIRED"
+          },
+          {
+            "value": "QUOTE_REJECTED_BY_PROVIDER",
+            "displayValue": "QUOTE_REJECTED_BY_PROVIDER"
+          },
+          {
+            "value": "QUOTE_TRANSFER_TOO_EXPENSIVE",
+            "displayValue": "QUOTE_TRANSFER_TOO_EXPENSIVE"
+          },
+          {
+            "value": "SETTLEMENT_PAYMENT_CANCELED",
+            "displayValue": "SETTLEMENT_PAYMENT_CANCELED"
+          },
+          {
+            "value": "UNRESOLVED_COMPLIANCE_RFI",
+            "displayValue": "UNRESOLVED_COMPLIANCE_RFI"
+          },
+          {
+            "value": "UNRESOLVED_NO_DQ_INSUFFICIENT_FUNDS",
+            "displayValue": "UNRESOLVED_NO_DQ_INSUFFICIENT_FUNDS"
+          },
+          {
+            "value": "UNSUPPORTED_BY_BANKING_PARTNER",
+            "displayValue": "UNSUPPORTED_BY_BANKING_PARTNER"
+          },
+          {
+            "value": "WIRE_INCORRECT_ACCOUNT_NUMBER",
+            "displayValue": "WIRE_INCORRECT_ACCOUNT_NUMBER"
+          },
+          {
+            "value": "WIRE_INCORRECT_BENEFICIARY_DETAILS",
+            "displayValue": "WIRE_INCORRECT_BENEFICIARY_DETAILS"
+          }
+        ]
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "is_cancelable": {
+        "displayName": "is_cancelable",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "payment_method": {
+        "displayName": "payment_method",
+        "valueType": "other"
+      },
+      "scheduled_date": {
+        "displayName": "scheduled_date",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "source_bank_account_id": {
+        "displayName": "source_bank_account_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "status": {
+        "displayName": "status",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "CANCELED",
+            "displayValue": "CANCELED"
+          },
+          {
+            "value": "COMPLETED",
+            "displayValue": "COMPLETED"
+          },
+          {
+            "value": "ERROR",
+            "displayValue": "ERROR"
+          },
+          {
+            "value": "PROCESSING",
+            "displayValue": "PROCESSING"
+          },
+          {
+            "value": "SCHEDULED",
+            "displayValue": "SCHEDULED"
+          }
+        ]
+      },
+      "status_detail": {
+        "displayName": "status_detail",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "CANCELED",
+            "displayValue": "CANCELED"
+          },
+          {
+            "value": "DEBITING",
+            "displayValue": "DEBITING"
+          },
+          {
+            "value": "DELIVERED",
+            "displayValue": "DELIVERED"
+          },
+          {
+            "value": "FAILED",
+            "displayValue": "FAILED"
+          },
+          {
+            "value": "INITIATED",
+            "displayValue": "INITIATED"
+          },
+          {
+            "value": "SCHEDULED",
+            "displayValue": "SCHEDULED"
+          },
+          {
+            "value": "TRANSFERRING_TO_VENDOR",
+            "displayValue": "TRANSFERRING_TO_VENDOR"
+          }
+        ]
+      },
+      "vendor_id": {
+        "displayName": "vendor_id",
         "valueType": "string",
         "providerType": "string"
       }
@@ -2119,6 +5765,11 @@
         "displayName": "vendor_id",
         "valueType": "string",
         "providerType": "string"
+      },
+      "withholding_default_rate": {
+        "displayName": "withholding_default_rate",
+        "valueType": "string",
+        "providerType": "string"
       }
     }
   },
@@ -2136,8 +5787,17 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "ocr": {
+        "displayName": "ocr",
+        "valueType": "other"
+      },
       "receipt_url": {
         "displayName": "receipt_url",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "reimbursement_id": {
+        "displayName": "reimbursement_id",
         "valueType": "string",
         "providerType": "string"
       },
@@ -2167,11 +5827,6 @@
         "valueType": "other",
         "providerType": "array"
       },
-      "amount": {
-        "displayName": "amount",
-        "valueType": "other",
-        "providerType": "number"
-      },
       "approved_at": {
         "displayName": "approved_at",
         "valueType": "string",
@@ -2184,11 +5839,6 @@
       },
       "created_at": {
         "displayName": "created_at",
-        "valueType": "string",
-        "providerType": "string"
-      },
-      "currency": {
-        "displayName": "currency",
         "valueType": "string",
         "providerType": "string"
       },
@@ -2222,10 +5872,51 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "entity_amount": {
+        "displayName": "entity_amount",
+        "valueType": "other"
+      },
       "entity_id": {
         "displayName": "entity_id",
         "valueType": "string",
         "providerType": "string"
+      },
+      "external_approval": {
+        "displayName": "external_approval",
+        "valueType": "other"
+      },
+      "fund_id": {
+        "displayName": "fund_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "funding_payment_id": {
+        "displayName": "funding_payment_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "funding_source": {
+        "displayName": "funding_source",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "NOT_RAMP_FUNDED",
+            "displayValue": "NOT_RAMP_FUNDED"
+          },
+          {
+            "value": "PAID_OUTSIDE_RAMP",
+            "displayValue": "PAID_OUTSIDE_RAMP"
+          },
+          {
+            "value": "PENDING",
+            "displayValue": "PENDING"
+          },
+          {
+            "value": "RAMP_FUNDED",
+            "displayValue": "RAMP_FUNDED"
+          }
+        ]
       },
       "id": {
         "displayName": "id",
@@ -2247,14 +5938,14 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "merchant_amount": {
+        "displayName": "merchant_amount",
+        "valueType": "other"
+      },
       "merchant_id": {
         "displayName": "merchant_id",
         "valueType": "string",
         "providerType": "string"
-      },
-      "original_reimbursement_amount": {
-        "displayName": "original_reimbursement_amount",
-        "valueType": "other"
       },
       "payee_amount": {
         "displayName": "payee_amount",
@@ -2360,6 +6051,14 @@
             "displayValue": "MISSING_ACH"
           },
           {
+            "value": "PAYROLL_FAILED",
+            "displayValue": "PAYROLL_FAILED"
+          },
+          {
+            "value": "PAYROLL_SUBMITTED",
+            "displayValue": "PAYROLL_SUBMITTED"
+          },
+          {
             "value": "PENDING",
             "displayValue": "PENDING"
           },
@@ -2378,6 +6077,10 @@
           {
             "value": "REIMBURSED",
             "displayValue": "REIMBURSED"
+          },
+          {
+            "value": "REIMBURSED_VIA_PAYROLL",
+            "displayValue": "REIMBURSED_VIA_PAYROLL"
           },
           {
             "value": "REIMBURSED_VIA_PUSH",
@@ -2417,6 +6120,10 @@
         "displayName": "synced_at",
         "valueType": "string",
         "providerType": "string"
+      },
+      "toll_amount": {
+        "displayName": "toll_amount",
+        "valueType": "other"
       },
       "trace_id": {
         "displayName": "trace_id",
@@ -2478,6 +6185,293 @@
         "displayName": "user_id",
         "valueType": "string",
         "providerType": "string"
+      },
+      "vehicle_mileage_class": {
+        "displayName": "vehicle_mileage_class",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "AUSTRIA_BICYCLE",
+            "displayValue": "AUSTRIA_BICYCLE"
+          },
+          {
+            "value": "AUSTRIA_CAR",
+            "displayValue": "AUSTRIA_CAR"
+          },
+          {
+            "value": "AUSTRIA_CAR_WITH_PASSENGER",
+            "displayValue": "AUSTRIA_CAR_WITH_PASSENGER"
+          },
+          {
+            "value": "AUSTRIA_MOTORBIKE",
+            "displayValue": "AUSTRIA_MOTORBIKE"
+          },
+          {
+            "value": "CZECH_CAR",
+            "displayValue": "CZECH_CAR"
+          },
+          {
+            "value": "CZECH_MOTORCYCLE",
+            "displayValue": "CZECH_MOTORCYCLE"
+          },
+          {
+            "value": "DENMARK_BIKE_SCOOTER",
+            "displayValue": "DENMARK_BIKE_SCOOTER"
+          },
+          {
+            "value": "DENMARK_CAR_MOTORCYCLE",
+            "displayValue": "DENMARK_CAR_MOTORCYCLE"
+          },
+          {
+            "value": "FINLAND_ATV",
+            "displayValue": "FINLAND_ATV"
+          },
+          {
+            "value": "FINLAND_CAR",
+            "displayValue": "FINLAND_CAR"
+          },
+          {
+            "value": "FINLAND_CAR_HEAVY_CARGO",
+            "displayValue": "FINLAND_CAR_HEAVY_CARGO"
+          },
+          {
+            "value": "FINLAND_CAR_TOWING_CARAVAN",
+            "displayValue": "FINLAND_CAR_TOWING_CARAVAN"
+          },
+          {
+            "value": "FINLAND_CAR_TOWING_HEAVY_LOAD",
+            "displayValue": "FINLAND_CAR_TOWING_HEAVY_LOAD"
+          },
+          {
+            "value": "FINLAND_CAR_TOWING_TRAILER",
+            "displayValue": "FINLAND_CAR_TOWING_TRAILER"
+          },
+          {
+            "value": "FINLAND_CAR_TRANSPORTING_DOG",
+            "displayValue": "FINLAND_CAR_TRANSPORTING_DOG"
+          },
+          {
+            "value": "FINLAND_CAR_UNPAVED_ROADS",
+            "displayValue": "FINLAND_CAR_UNPAVED_ROADS"
+          },
+          {
+            "value": "FINLAND_COMPANY_CAR",
+            "displayValue": "FINLAND_COMPANY_CAR"
+          },
+          {
+            "value": "FINLAND_MOPED",
+            "displayValue": "FINLAND_MOPED"
+          },
+          {
+            "value": "FINLAND_MOTORBOAT_50_HP_OR_LESS",
+            "displayValue": "FINLAND_MOTORBOAT_50_HP_OR_LESS"
+          },
+          {
+            "value": "FINLAND_MOTORBOAT_OVER_50_HP",
+            "displayValue": "FINLAND_MOTORBOAT_OVER_50_HP"
+          },
+          {
+            "value": "FINLAND_MOTORCYCLE",
+            "displayValue": "FINLAND_MOTORCYCLE"
+          },
+          {
+            "value": "FINLAND_OTHER",
+            "displayValue": "FINLAND_OTHER"
+          },
+          {
+            "value": "FINLAND_SNOWMOBILE",
+            "displayValue": "FINLAND_SNOWMOBILE"
+          },
+          {
+            "value": "FRANCE_3_CV_AND_LESS",
+            "displayValue": "FRANCE_3_CV_AND_LESS"
+          },
+          {
+            "value": "FRANCE_3_CV_AND_LESS_ELECTRIC",
+            "displayValue": "FRANCE_3_CV_AND_LESS_ELECTRIC"
+          },
+          {
+            "value": "FRANCE_4_CV",
+            "displayValue": "FRANCE_4_CV"
+          },
+          {
+            "value": "FRANCE_4_CV_ELECTRIC",
+            "displayValue": "FRANCE_4_CV_ELECTRIC"
+          },
+          {
+            "value": "FRANCE_5_CV",
+            "displayValue": "FRANCE_5_CV"
+          },
+          {
+            "value": "FRANCE_5_CV_ELECTRIC",
+            "displayValue": "FRANCE_5_CV_ELECTRIC"
+          },
+          {
+            "value": "FRANCE_6_CV",
+            "displayValue": "FRANCE_6_CV"
+          },
+          {
+            "value": "FRANCE_6_CV_ELECTRIC",
+            "displayValue": "FRANCE_6_CV_ELECTRIC"
+          },
+          {
+            "value": "FRANCE_7_CV_AND_MORE",
+            "displayValue": "FRANCE_7_CV_AND_MORE"
+          },
+          {
+            "value": "FRANCE_7_CV_AND_MORE_ELECTRIC",
+            "displayValue": "FRANCE_7_CV_AND_MORE_ELECTRIC"
+          },
+          {
+            "value": "IRELAND_1200_CC_AND_LESS",
+            "displayValue": "IRELAND_1200_CC_AND_LESS"
+          },
+          {
+            "value": "IRELAND_1201_CC_TO_1500_CC",
+            "displayValue": "IRELAND_1201_CC_TO_1500_CC"
+          },
+          {
+            "value": "IRELAND_1501_CC_AND_MORE",
+            "displayValue": "IRELAND_1501_CC_AND_MORE"
+          },
+          {
+            "value": "NETHERLANDS_CAR_DIESEL",
+            "displayValue": "NETHERLANDS_CAR_DIESEL"
+          },
+          {
+            "value": "NETHERLANDS_CAR_FULLY_ELECTRIC",
+            "displayValue": "NETHERLANDS_CAR_FULLY_ELECTRIC"
+          },
+          {
+            "value": "NETHERLANDS_CAR_GASOLINE",
+            "displayValue": "NETHERLANDS_CAR_GASOLINE"
+          },
+          {
+            "value": "NETHERLANDS_CAR_OTHER_FUELS",
+            "displayValue": "NETHERLANDS_CAR_OTHER_FUELS"
+          },
+          {
+            "value": "NETHERLANDS_CAR_PLUG_IN_HYBRID",
+            "displayValue": "NETHERLANDS_CAR_PLUG_IN_HYBRID"
+          },
+          {
+            "value": "NETHERLANDS_CYCLING_WALKING",
+            "displayValue": "NETHERLANDS_CYCLING_WALKING"
+          },
+          {
+            "value": "NETHERLANDS_MOPED_SCOOTER_ELECTRIC",
+            "displayValue": "NETHERLANDS_MOPED_SCOOTER_ELECTRIC"
+          },
+          {
+            "value": "NETHERLANDS_MOPED_SCOOTER_PETROL",
+            "displayValue": "NETHERLANDS_MOPED_SCOOTER_PETROL"
+          },
+          {
+            "value": "NETHERLANDS_MOTORCYCLE_ELECTRIC",
+            "displayValue": "NETHERLANDS_MOTORCYCLE_ELECTRIC"
+          },
+          {
+            "value": "NETHERLANDS_MOTORCYCLE_GASOLINE",
+            "displayValue": "NETHERLANDS_MOTORCYCLE_GASOLINE"
+          },
+          {
+            "value": "NETHERLANDS_PUBLIC_TRANSPORT",
+            "displayValue": "NETHERLANDS_PUBLIC_TRANSPORT"
+          },
+          {
+            "value": "NEW_ZEALAND_DIESEL",
+            "displayValue": "NEW_ZEALAND_DIESEL"
+          },
+          {
+            "value": "NEW_ZEALAND_ELECTRIC",
+            "displayValue": "NEW_ZEALAND_ELECTRIC"
+          },
+          {
+            "value": "NEW_ZEALAND_PETROL",
+            "displayValue": "NEW_ZEALAND_PETROL"
+          },
+          {
+            "value": "NEW_ZEALAND_PETROL_HYBRID",
+            "displayValue": "NEW_ZEALAND_PETROL_HYBRID"
+          },
+          {
+            "value": "NORWAY_CAR",
+            "displayValue": "NORWAY_CAR"
+          },
+          {
+            "value": "NORWAY_HEAVY_MOTORCYCLE",
+            "displayValue": "NORWAY_HEAVY_MOTORCYCLE"
+          },
+          {
+            "value": "NORWAY_MOPED_LIGHT_MOTORCYCLE",
+            "displayValue": "NORWAY_MOPED_LIGHT_MOTORCYCLE"
+          },
+          {
+            "value": "POLAND_900_CC_AND_LESS",
+            "displayValue": "POLAND_900_CC_AND_LESS"
+          },
+          {
+            "value": "POLAND_900_CC_AND_MORE",
+            "displayValue": "POLAND_900_CC_AND_MORE"
+          },
+          {
+            "value": "UK_BICYCLES",
+            "displayValue": "UK_BICYCLES"
+          },
+          {
+            "value": "UK_CARS_AND_VANS",
+            "displayValue": "UK_CARS_AND_VANS"
+          },
+          {
+            "value": "UK_COMPANY_DIESEL_1600_CC_AND_LESS",
+            "displayValue": "UK_COMPANY_DIESEL_1600_CC_AND_LESS"
+          },
+          {
+            "value": "UK_COMPANY_DIESEL_1601_TO_2000_CC",
+            "displayValue": "UK_COMPANY_DIESEL_1601_TO_2000_CC"
+          },
+          {
+            "value": "UK_COMPANY_DIESEL_OVER_2000_CC",
+            "displayValue": "UK_COMPANY_DIESEL_OVER_2000_CC"
+          },
+          {
+            "value": "UK_COMPANY_ELECTRIC_HOME",
+            "displayValue": "UK_COMPANY_ELECTRIC_HOME"
+          },
+          {
+            "value": "UK_COMPANY_ELECTRIC_PUBLIC",
+            "displayValue": "UK_COMPANY_ELECTRIC_PUBLIC"
+          },
+          {
+            "value": "UK_COMPANY_LPG_1400_CC_AND_LESS",
+            "displayValue": "UK_COMPANY_LPG_1400_CC_AND_LESS"
+          },
+          {
+            "value": "UK_COMPANY_LPG_1401_TO_2000_CC",
+            "displayValue": "UK_COMPANY_LPG_1401_TO_2000_CC"
+          },
+          {
+            "value": "UK_COMPANY_LPG_OVER_2000_CC",
+            "displayValue": "UK_COMPANY_LPG_OVER_2000_CC"
+          },
+          {
+            "value": "UK_COMPANY_PETROL_1400_CC_AND_LESS",
+            "displayValue": "UK_COMPANY_PETROL_1400_CC_AND_LESS"
+          },
+          {
+            "value": "UK_COMPANY_PETROL_1401_TO_2000_CC",
+            "displayValue": "UK_COMPANY_PETROL_1401_TO_2000_CC"
+          },
+          {
+            "value": "UK_COMPANY_PETROL_OVER_2000_CC",
+            "displayValue": "UK_COMPANY_PETROL_OVER_2000_CC"
+          },
+          {
+            "value": "UK_MOTORCYCLES",
+            "displayValue": "UK_MOTORCYCLES"
+          }
+        ]
       },
       "waypoints": {
         "displayName": "waypoints",
@@ -2547,6 +6541,33 @@
           {
             "value": "REQUESTED_BY_REVIEWER",
             "displayValue": "REQUESTED_BY_REVIEWER"
+          }
+        ]
+      },
+      "sync_status": {
+        "displayName": "sync_status",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "IN_PROGRESS",
+            "displayValue": "IN_PROGRESS"
+          },
+          {
+            "value": "MARKED_CANCELED",
+            "displayValue": "MARKED_CANCELED"
+          },
+          {
+            "value": "NOT_STARTED",
+            "displayValue": "NOT_STARTED"
+          },
+          {
+            "value": "SYNC_FAILURE",
+            "displayValue": "SYNC_FAILURE"
+          },
+          {
+            "value": "SYNC_SUCCESS",
+            "displayValue": "SYNC_SUCCESS"
           }
         ]
       },
@@ -2904,6 +6925,11 @@
         "valueType": "other",
         "providerType": "array"
       },
+      "all_requirements_met_and_approved": {
+        "displayName": "all_requirements_met_and_approved",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
       "amount": {
         "displayName": "amount",
         "valueType": "other",
@@ -2942,8 +6968,21 @@
         "valueType": "other",
         "providerType": "array"
       },
+      "entity_amount": {
+        "displayName": "entity_amount",
+        "valueType": "other"
+      },
       "entity_id": {
         "displayName": "entity_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "external_approval": {
+        "displayName": "external_approval",
+        "valueType": "other"
+      },
+      "fund_id": {
+        "displayName": "fund_id",
         "valueType": "string",
         "providerType": "string"
       },
@@ -2966,6 +7005,10 @@
         "displayName": "memo",
         "valueType": "string",
         "providerType": "string"
+      },
+      "merchant_amount": {
+        "displayName": "merchant_amount",
+        "valueType": "other"
       },
       "merchant_category_code": {
         "displayName": "merchant_category_code",
@@ -3005,9 +7048,19 @@
         "valueType": "int",
         "providerType": "integer"
       },
+      "network_merchant_id": {
+        "displayName": "network_merchant_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
       "original_transaction_amount": {
         "displayName": "original_transaction_amount",
         "valueType": "other"
+      },
+      "original_transaction_id": {
+        "displayName": "original_transaction_id",
+        "valueType": "string",
+        "providerType": "string"
       },
       "policy_violations": {
         "displayName": "policy_violations",
@@ -3292,6 +7345,11 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "updated_at": {
+        "displayName": "updated_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
       "user_transaction_time": {
         "displayName": "user_transaction_time",
         "valueType": "string",
@@ -3421,72 +7479,94 @@
     "displayName": "Trips",
     "fields": {
       "created_at": {
-        "displayName": "Created At",
+        "displayName": "created_at",
         "valueType": "string",
         "providerType": "string"
       },
       "description": {
-        "displayName": "Description",
+        "displayName": "description",
         "valueType": "string",
         "providerType": "string"
       },
       "end_date": {
-        "displayName": "End Date",
+        "displayName": "end_date",
         "valueType": "string",
         "providerType": "string"
       },
       "id": {
-        "displayName": "Id",
+        "displayName": "id",
         "valueType": "string",
         "providerType": "string"
       },
       "length_in_days": {
-        "displayName": "Length In Days",
+        "displayName": "length_in_days",
         "valueType": "int",
         "providerType": "integer"
       },
       "locations": {
-        "displayName": "Locations",
+        "displayName": "locations",
         "valueType": "other",
         "providerType": "array"
       },
       "name": {
-        "displayName": "Name",
+        "displayName": "name",
         "valueType": "string",
         "providerType": "string"
       },
       "spend_events": {
-        "displayName": "Spend Events",
+        "displayName": "spend_events",
         "valueType": "other",
         "providerType": "array"
       },
       "start_date": {
-        "displayName": "Start Date",
+        "displayName": "start_date",
         "valueType": "string",
         "providerType": "string"
       },
       "status": {
-        "displayName": "Status",
-        "valueType": "string",
-        "providerType": "string"
+        "displayName": "status",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "cancelled",
+            "displayValue": "cancelled"
+          },
+          {
+            "value": "completed",
+            "displayValue": "completed"
+          },
+          {
+            "value": "ongoing",
+            "displayValue": "ongoing"
+          },
+          {
+            "value": "upcoming",
+            "displayValue": "upcoming"
+          }
+        ]
       },
       "total_spend": {
-        "displayName": "Total Spend",
-        "valueType": "float",
+        "displayName": "total_spend",
+        "valueType": "other",
         "providerType": "number"
       },
+      "total_spend_amount": {
+        "displayName": "total_spend_amount",
+        "valueType": "other"
+      },
       "travel_types": {
-        "displayName": "Travel Types",
+        "displayName": "travel_types",
         "valueType": "other",
         "providerType": "array"
       },
       "updated_at": {
-        "displayName": "Updated At",
+        "displayName": "updated_at",
         "valueType": "string",
         "providerType": "string"
       },
       "user_id": {
-        "displayName": "User Id",
+        "displayName": "user_id",
         "valueType": "string",
         "providerType": "string"
       }
@@ -3510,6 +7590,10 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "assigned_spend_intent": {
+        "displayName": "assigned_spend_intent",
+        "valueType": "other"
+      },
       "blank_canvas_execution_id": {
         "displayName": "blank_canvas_execution_id",
         "valueType": "string",
@@ -3531,6 +7615,11 @@
       },
       "deleted_at": {
         "displayName": "deleted_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "display_request_number": {
+        "displayName": "display_request_number",
         "valueType": "string",
         "providerType": "string"
       },
@@ -3592,6 +7681,22 @@
         "displayName": "issuance_parameters",
         "valueType": "other"
       },
+      "laminar_session_id": {
+        "displayName": "laminar_session_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "lifecycle_preset": {
+        "displayName": "lifecycle_preset",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "SINGLE_USE",
+            "displayValue": "SINGLE_USE"
+          }
+        ]
+      },
       "lock_date": {
         "displayName": "lock_date",
         "valueType": "string",
@@ -3607,6 +7712,11 @@
         "valueType": "string",
         "providerType": "string"
       },
+      "omni_chat_thread_id": {
+        "displayName": "omni_chat_thread_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
       "owner": {
         "displayName": "owner",
         "valueType": "other"
@@ -3618,6 +7728,11 @@
       "payment_restrictions": {
         "displayName": "payment_restrictions",
         "valueType": "other"
+      },
+      "planned_outcome": {
+        "displayName": "planned_outcome",
+        "valueType": "string",
+        "providerType": "string"
       },
       "post_spend_approval_instance_policy": {
         "displayName": "post_spend_approval_instance_policy",
@@ -3853,6 +7968,15 @@
       "wbp_info": {
         "displayName": "wbp_info",
         "valueType": "other"
+      },
+      "wbx_migration": {
+        "displayName": "wbx_migration",
+        "valueType": "other"
+      },
+      "workflow_backed_policy_id": {
+        "displayName": "workflow_backed_policy_id",
+        "valueType": "string",
+        "providerType": "string"
       }
     }
   },
@@ -4036,6 +8160,11 @@
         "displayName": "address",
         "valueType": "other"
       },
+      "addresses": {
+        "displayName": "addresses",
+        "valueType": "other",
+        "providerType": "array"
+      },
       "billing_frequency": {
         "displayName": "billing_frequency",
         "valueType": "singleSelect",
@@ -4105,6 +8234,11 @@
       },
       "description": {
         "displayName": "description",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "display_name": {
+        "displayName": "display_name",
         "valueType": "string",
         "providerType": "string"
       },
@@ -4187,6 +8321,16 @@
       },
       "name_legal": {
         "displayName": "name_legal",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "net_payment_terms": {
+        "displayName": "net_payment_terms",
+        "valueType": "int",
+        "providerType": "integer"
+      },
+      "parent_vendor_id": {
+        "displayName": "parent_vendor_id",
         "valueType": "string",
         "providerType": "string"
       },
@@ -4404,6 +8548,11 @@
         "displayName": "total_spend_ytd",
         "valueType": "other"
       },
+      "updated_at": {
+        "displayName": "updated_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
       "vendor_owner_id": {
         "displayName": "vendor_owner_id",
         "valueType": "string",
@@ -4423,6 +8572,108 @@
             "displayValue": "INDIVIDUAL"
           }
         ]
+      }
+    }
+  },
+  "vendors/credits": {
+    "path": "/developer/v1/vendors/credits",
+    "displayName": "Vendor Credits",
+    "fields": {
+      "accounting_date": {
+        "displayName": "accounting_date",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "accounting_field_selections": {
+        "displayName": "accounting_field_selections",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "applied_bills": {
+        "displayName": "applied_bills",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "applied_draft_bills": {
+        "displayName": "applied_draft_bills",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "archived_at": {
+        "displayName": "archived_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "created_at": {
+        "displayName": "created_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "entity_id": {
+        "displayName": "entity_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "expense_line_items": {
+        "displayName": "expense_line_items",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "inventory_line_items": {
+        "displayName": "inventory_line_items",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "reference_bill_id": {
+        "displayName": "reference_bill_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "reference_number": {
+        "displayName": "reference_number",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "remaining_amount": {
+        "displayName": "remaining_amount",
+        "valueType": "other"
+      },
+      "sync_status": {
+        "displayName": "sync_status",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "NOT_SYNC_READY",
+            "displayValue": "NOT_SYNC_READY"
+          },
+          {
+            "value": "SYNCED",
+            "displayValue": "SYNCED"
+          },
+          {
+            "value": "SYNC_READY",
+            "displayValue": "SYNC_READY"
+          }
+        ]
+      },
+      "total_amount": {
+        "displayName": "total_amount",
+        "valueType": "other"
+      },
+      "total_applied_amount": {
+        "displayName": "total_applied_amount",
+        "valueType": "other"
+      },
+      "vendor_id": {
+        "displayName": "vendor_id",
+        "valueType": "string",
+        "providerType": "string"
       }
     }
   }

@@ -15,6 +15,8 @@ var sinceParamMap = map[string]string{ //nolint:gochecknoglobals
 	"transactions":      "from_date",
 	"reimbursements":    "updated_after",
 	"vendors":           "from_updated_at",
+	"vendors/credits":   "from_created_at",
+	"funds":             "created_after",
 	"bills":             "from_created_at",
 	"bills/drafts":      "from_created_at",
 	"receipts":          "created_after",
@@ -38,7 +40,9 @@ var writeObjects = []string{ //nolint:gochecknoglobals
 	"bills",
 	"purchase-orders",
 	"users",
-	"cards",
+	// Ramp replaced PATCH /cards/{id} with POST and PATCH on /cards/physical. Virtual cards stay
+	// read-only: they can only be created through /cards/vault, which returns sensitive card details.
+	"cards/physical",
 	"spend-programs",
 	"item-receipts",
 	// receipts is read-only: POST /receipts takes a multipart/form-data file upload, while the

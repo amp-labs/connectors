@@ -172,6 +172,91 @@ func TestWrite(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: []error{common.ErrOperationNotSupportedForObject},
 		},
 		{
+			// cards stays readable for existing integrations, but its write endpoint was removed by Ramp.
+			Name: "Legacy cards object is not supported for write",
+			Input: common.WriteParams{
+				ObjectName: "cards",
+				RecordId:   "c9d8e7f6-a5b4-4c3d-9e2f-1a0b9c8d7e6f",
+				RecordData: map[string]any{"display_name": "WFH Spending Card"},
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{common.ErrOperationNotSupportedForObject},
+		},
+		{
+			Name: "Create physical card",
+			Input: common.WriteParams{
+				ObjectName: "cards/physical",
+				RecordData: map[string]any{
+					"user_id": "5b6f1d1c-2c0b-4d8b-9b8a-9a3f6f0b1c2d",
+					"shipping_address": map[string]any{
+						"address1":    "123 Main St",
+						"city":        "New York City",
+						"country":     "US",
+						"first_name":  "Ada",
+						"last_name":   "Lovelace",
+						"postal_code": "10003",
+						"state":       "NY",
+					},
+				},
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodPOST(),
+					mockcond.Path("/developer/v1/cards/physical"),
+					mockcond.Body(`{"shipping_address":{"address1":"123 Main St","city":"New York City","country":"US",` +
+						`"first_name":"Ada","last_name":"Lovelace","postal_code":"10003","state":"NY"},` +
+						`"user_id":"5b6f1d1c-2c0b-4d8b-9b8a-9a3f6f0b1c2d"}`),
+				},
+				Then: mockserver.Response(http.StatusOK, []byte(`{
+					"id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+					"cardholder_id": "5b6f1d1c-2c0b-4d8b-9b8a-9a3f6f0b1c2d",
+					"is_physical": true,
+					"state": "UNACTIVATED"
+				}`)),
+			}.Server(),
+			Expected: &common.WriteResult{
+				Success:  true,
+				RecordId: "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+				Data: map[string]any{
+					"id":            "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+					"cardholder_id": "5b6f1d1c-2c0b-4d8b-9b8a-9a3f6f0b1c2d",
+					"is_physical":   true,
+					"state":         "UNACTIVATED",
+				},
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Update physical card",
+			Input: common.WriteParams{
+				ObjectName: "cards/physical",
+				RecordId:   "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+				RecordData: map[string]any{"display_name": "WFH Spending Card"},
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodPATCH(),
+					mockcond.Path("/developer/v1/cards/physical/b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"),
+					mockcond.Body(`{"display_name":"WFH Spending Card"}`),
+				},
+				Then: mockserver.Response(http.StatusOK, []byte(`{
+					"id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+					"display_name": "WFH Spending Card"
+				}`)),
+			}.Server(),
+			Expected: &common.WriteResult{
+				Success:  true,
+				RecordId: "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+				Data: map[string]any{
+					"id":           "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+					"display_name": "WFH Spending Card",
+				},
+			},
+			ExpectedErrs: nil,
+		},
+		{
 			Name: "Unauthorized error",
 			Input: common.WriteParams{
 				ObjectName: "departments",
