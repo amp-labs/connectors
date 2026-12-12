@@ -23,7 +23,7 @@ var (
 	ErrPermissionSetAssignmentFailed = errors.New("creation of PermissionSetAssignment was unsuccessful")
 )
 
-func (a *Adapter) fetchPermissionSetID(ctx context.Context) (string, error) {
+func (a *Strategy) fetchPermissionSetID(ctx context.Context) (string, error) {
 	url, err := a.getQueryURL()
 	if err != nil {
 		return "", err
@@ -37,7 +37,7 @@ func (a *Adapter) fetchPermissionSetID(ctx context.Context) (string, error) {
 
 	url.WithQueryParam("q", soql)
 
-	resp, err := a.ClientCRM.Get(ctx, url.String())
+	resp, err := a.base.JSONHTTPClient().Get(ctx, url.String())
 	if err != nil {
 		return "", err
 	}
@@ -66,13 +66,13 @@ type readPermissionSetResponse struct {
 	} `json:"records"`
 }
 
-func (a *Adapter) fetchUserID(ctx context.Context) (string, error) {
+func (a *Strategy) fetchUserID(ctx context.Context) (string, error) {
 	url, err := a.getUserInfoURL()
 	if err != nil {
 		return "", err
 	}
 
-	resp, err := a.ClientCRM.Get(ctx, url.String())
+	resp, err := a.base.JSONHTTPClient().Get(ctx, url.String())
 	if err != nil {
 		return "", err
 	}
@@ -94,7 +94,7 @@ type createPermissionSetAssignmentPayload struct {
 	PermissionSetID string `json:"PermissionSetId"`
 }
 
-func (a *Adapter) assignPermissionSetToUser(ctx context.Context, userID, permissionSetID string) error {
+func (a *Strategy) assignPermissionSetToUser(ctx context.Context, userID, permissionSetID string) error {
 	url, err := a.getSobjectsURL("PermissionSetAssignment")
 	if err != nil {
 		return err
@@ -105,7 +105,7 @@ func (a *Adapter) assignPermissionSetToUser(ctx context.Context, userID, permiss
 		PermissionSetID: permissionSetID,
 	}
 
-	resp, err := a.ClientCRM.Post(ctx, url.String(), payload)
+	resp, err := a.base.JSONHTTPClient().Post(ctx, url.String(), payload)
 	if err != nil {
 		if strings.Contains(err.Error(), "Duplicate PermissionSetAssignment") {
 			// Success, because Assignment is already present.

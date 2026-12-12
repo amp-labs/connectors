@@ -19,7 +19,7 @@ func (s Strategy) Search(ctx context.Context, params *common.SearchParams) (*com
 		return nil, err
 	}
 
-	rsp, err := s.clientCRM.Get(ctx, url.String())
+	rsp, err := s.base.JSONHTTPClient().Get(ctx, url.String())
 	if err != nil {
 		return nil, err
 	}
