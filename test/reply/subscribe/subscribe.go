@@ -29,35 +29,29 @@ func main() {
 
 	conn := connTest.GetReplyConnector(ctx)
 
+	update := common.ObjectEvents{Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}}
+
 	testscenario.SubscriptionCreateUpdateDelete(
 		ctx, conn,
+		// An update event stands for every Reply event of the object: 18 for contacts, 1 for sequences.
 		func(webhookURL string) *common.SubscribeParams {
 			return &common.SubscribeParams{
 				Request: &reply.SubscriptionRequest{WebhookURL: webhookURL},
 				SubscriptionEvents: map[common.ObjectName]common.ObjectEvents{
-					"contacts": {
-						PassThroughEvents: []string{"contact_opted_out", "email_replied"},
-					},
-					"sequences": {
-						PassThroughEvents: []string{"autopilot_stopped"},
-					},
+					"contacts":  update,
+					"sequences": update,
 				},
 			}
 		},
-		// Drops email_replied, adds contact_finished and a LinkedIn alert.
+		// Adds the 2 email account events and the LinkedIn account alert, 22 subscriptions in all.
 		func(webhookURL string) *common.SubscribeParams {
 			return &common.SubscribeParams{
 				Request: &reply.SubscriptionRequest{WebhookURL: webhookURL},
 				SubscriptionEvents: map[common.ObjectName]common.ObjectEvents{
-					"contacts": {
-						PassThroughEvents: []string{"contact_opted_out", "contact_finished"},
-					},
-					"sequences": {
-						PassThroughEvents: []string{"autopilot_stopped"},
-					},
-					"linkedin-accounts": {
-						PassThroughEvents: []string{"linkedin_account_alerts"},
-					},
+					"contacts":          update,
+					"sequences":         update,
+					"email-accounts":    update,
+					"linkedin-accounts": update,
 				},
 			}
 		},

@@ -15,8 +15,9 @@ import (
 // Reply delivers one JSON document per event to the subscription URL. The event type is
 // only in the body, as Reply sends no event-name or signature header (verified live).
 // Every event is an activity (an email was sent, a contact replied, ...), never a create,
-// update or delete of a record, so they are all pass-through events, each tied to the
-// record it concerns: a contact, an email account, a LinkedIn account or a sequence.
+// update or delete of a record. Each is tied to the record it concerns (a contact, an email
+// account, a LinkedIn account or a sequence), which can be fetched by id, so every event is
+// reported as an update of that record.
 //
 // https://docs.reply.io/webhook-events
 // https://docs.reply.io/webhook-event-payloads
@@ -46,6 +47,7 @@ type CollapsedSubscriptionEvent map[string]any
 
 var (
 	_ common.SubscriptionEvent            = SubscriptionEvent{}
+	_ common.SubscriptionUpdateEvent      = SubscriptionEvent{}
 	_ common.CollapsedSubscriptionEvent   = CollapsedSubscriptionEvent{}
 	_ connectors.WebhookVerifierConnector = &Connector{}
 )
@@ -155,13 +157,19 @@ func (e SubscriptionEvent) RawEventName() (string, error) {
 	return eventType, nil
 }
 
-// EventType is always "other": Reply reports activity, not record creation, update or deletion.
+// EventType is always "update": every Reply event reports activity on an existing record, which
+// is fetched by id and delivered as that record's update.
 func (e SubscriptionEvent) EventType() (common.SubscriptionEventType, error) {
 	if _, err := e.route(); err != nil {
 		return common.SubscriptionEventTypeOther, err
 	}
 
-	return common.SubscriptionEventTypeOther, nil
+	return common.SubscriptionEventTypeUpdate, nil
+}
+
+// UpdatedFields is always empty. Reply payloads describe the activity, not the fields that changed.
+func (e SubscriptionEvent) UpdatedFields() ([]string, error) {
+	return []string{}, nil
 }
 
 // ObjectName returns the object the event concerns (contacts, sequences, ...).
