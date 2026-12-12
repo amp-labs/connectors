@@ -1,0 +1,134 @@
+{
+  "audit-logs/events": {
+    "displayName": "Audit Logs",
+    "path": "/developer/v1/audit-logs/events",
+    "fields": {
+      "actor_details": {
+        "displayName": "Actor Details",
+        "valueType": "other",
+        "providerType": "object"
+      },
+      "actor_id": {
+        "displayName": "Actor Id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "actor_type": {
+        "displayName": "Actor Type",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "additional_details": {
+        "displayName": "Additional Details",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "event_details": {
+        "displayName": "Event Details",
+        "valueType": "other",
+        "providerType": "object"
+      },
+      "event_time": {
+        "displayName": "Event Time",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "event_type": {
+        "displayName": "Event Type",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "id": {
+        "displayName": "Id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "primary_reference": {
+        "displayName": "Primary Reference",
+        "valueType": "other",
+        "providerType": "object"
+      },
+      "user_details": {
+        "displayName": "User Details",
+        "valueType": "other",
+        "providerType": "object"
+      }
+    }
+  },
+  "trips": {
+    "displayName": "Trips",
+    "path": "/developer/v1/trips",
+    "fields": {
+      "created_at": {
+        "displayName": "Created At",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "description": {
+        "displayName": "Description",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "end_date": {
+        "displayName": "End Date",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "id": {
+        "displayName": "Id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "length_in_days": {
+        "displayName": "Length In Days",
+        "valueType": "int",
+        "providerType": "integer"
+      },
+      "locations": {
+        "displayName": "Locations",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "name": {
+        "displayName": "Name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "spend_events": {
+        "displayName": "Spend Events",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "start_date": {
+        "displayName": "Start Date",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "status": {
+        "displayName": "Status",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "total_spend": {
+        "displayName": "Total Spend",
+        "valueType": "float",
+        "providerType": "number"
+      },
+      "travel_types": {
+        "displayName": "Travel Types",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "updated_at": {
+        "displayName": "Updated At",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "user_id": {
+        "displayName": "User Id",
+        "valueType": "string",
+        "providerType": "string"
+      }
+    }
+  }
+}

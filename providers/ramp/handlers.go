@@ -24,7 +24,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 		return http.NewRequestWithContext(ctx, http.MethodGet, params.NextPage.String(), nil)
 	}
 
-	path, err := metadata.Schemas.LookupURLPath(c.Module(), params.ObjectName)
+	path, err := metadata.Catalog.ReadPath(params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (c *Connector) buildWriteRequest(ctx context.Context, params common.WritePa
 			common.ErrOperationNotSupportedForObject, params.ObjectName)
 	}
 
-	path, err := metadata.Schemas.LookupURLPath(c.Module(), params.ObjectName)
+	path, err := metadata.Catalog.ReadPath(params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
