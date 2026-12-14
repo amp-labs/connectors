@@ -28,6 +28,9 @@ var _ connectors.SubscribeConnector = &Connector{}
 // as an update of its record. Individual events can also be requested by their Reply name through
 // ObjectEvents.PassThroughEvents. Create and delete events are not offered.
 //
+// A Reply payload does not name the fields that changed, so update events cannot be filtered on
+// fields: watching all fields is required and listing fields is rejected.
+//
 // Reply accepts a second subscription for the same event and URL, so a Subscribe retried after
 // the first one's result was lost (a crash between Reply creating the subscriptions and the
 // caller storing the result) subscribes twice and every event is delivered twice. Like the
@@ -50,6 +53,12 @@ var (
 		"reply subscribe: only update events are offered, Reply sends no create or delete events",
 	)
 	errUnsupportedObject       = errors.New("reply subscribe: object has no Reply events")
+	errWatchFieldsNotSupported = errors.New(
+		"reply subscribe: watch fields are not supported, Reply payloads do not name the fields that changed",
+	)
+	errWatchFieldsAllRequired = errors.New(
+		"reply subscribe: update events need WatchFieldsAll, Reply cannot filter on fields (use watchFieldsAuto: all)",
+	)
 	errUnknownPassThroughEvent = errors.New("reply subscribe: not an event Reply offers")
 	errEventObjectMismatch     = errors.New("reply subscribe: event does not belong to the object")
 	errEmptySubscriptionID     = errors.New("reply subscribe: empty id in create response")
@@ -313,6 +322,10 @@ func resolveEvents(requested map[common.ObjectName]common.ObjectEvents) ([]strin
 				return nil, fmt.Errorf("%w: %s on %s", errUnsupportedEventType, eventType, object)
 			}
 
+			if err := validateWatchFields(object, objectEvents); err != nil {
+				return nil, err
+			}
+
 			objectEventNames := eventsByObject[string(object)]
 			if len(objectEventNames) == 0 {
 				return nil, fmt.Errorf("%w: %s", errUnsupportedObject, object)
@@ -344,6 +357,20 @@ func resolveEvents(requested map[common.ObjectName]common.ObjectEvents) ([]strin
 	slices.Sort(list)
 
 	return list, nil
+}
+
+// validateWatchFields rejects field-level filtering. Reply never says which fields changed, so
+// an update event can only be delivered for every change, never for chosen fields.
+func validateWatchFields(object common.ObjectName, objectEvents common.ObjectEvents) error {
+	if len(objectEvents.WatchFields) > 0 {
+		return fmt.Errorf("%w: %s", errWatchFieldsNotSupported, object)
+	}
+
+	if !objectEvents.WatchFieldsAll {
+		return fmt.Errorf("%w: %s", errWatchFieldsAllRequired, object)
+	}
+
+	return nil
 }
 
 // eventsByObject lists the Reply events that concern each object's records, derived from eventRoutes.

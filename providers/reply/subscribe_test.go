@@ -80,7 +80,10 @@ func subscribeParams(events map[common.ObjectName]common.ObjectEvents) common.Su
 	}
 }
 
-var updateEvent = common.ObjectEvents{Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}}
+var updateEvent = common.ObjectEvents{
+	Events:         []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate},
+	WatchFieldsAll: true,
+}
 
 func passThrough(events ...string) common.ObjectEvents {
 	return common.ObjectEvents{PassThroughEvents: events}
@@ -146,6 +149,25 @@ func TestSubscribe(t *testing.T) { //nolint:funlen
 			ExpectedErrs: []error{errUnsupportedEventType},
 		},
 		{
+			Name: "Watch fields are rejected",
+			Input: subscribeParams(map[common.ObjectName]common.ObjectEvents{
+				"contacts": {
+					Events:      []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate},
+					WatchFields: []string{"email"},
+				},
+			}),
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errWatchFieldsNotSupported},
+		},
+		{
+			Name: "An update event without WatchFieldsAll is rejected",
+			Input: subscribeParams(map[common.ObjectName]common.ObjectEvents{
+				"contacts": {Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}},
+			}),
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errWatchFieldsAllRequired},
+		},
+		{
 			Name: "An update event on an object without Reply events is rejected",
 			Input: subscribeParams(map[common.ObjectName]common.ObjectEvents{
 				"tasks": updateEvent,
@@ -156,8 +178,8 @@ func TestSubscribe(t *testing.T) { //nolint:funlen
 		{
 			Name: "An update event subscribes to every event of the object",
 			Input: subscribeParams(map[common.ObjectName]common.ObjectEvents{
-				"sequences":      {Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}},
-				"email-accounts": {Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}},
+				"sequences":      updateEvent,
+				"email-accounts": updateEvent,
 			}),
 			Server: switchOf(
 				createsWebhook("autopilot_stopped", hookURL, 301),
@@ -310,6 +332,17 @@ func TestUpdateSubscription(t *testing.T) { //nolint:funlen
 			Server:     mockserver.Dummy(),
 			Comparator: testconn.ComparatorSubscriptionWithResult(compareSubscriptions),
 			Expected:   contactsAndReplies,
+		},
+		{
+			Name: "An update event without WatchFieldsAll is rejected",
+			Input: testconn.UpdateSubscriptionParams{
+				Params: subscribeParams(map[common.ObjectName]common.ObjectEvents{
+					"contacts": {Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}},
+				}),
+				PreviousResult: contactsAndReplies,
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errWatchFieldsAllRequired},
 		},
 		{
 			Name: "An update event is expanded to every event of the object",

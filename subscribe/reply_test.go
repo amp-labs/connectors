@@ -32,7 +32,7 @@ func replyDelivery(t *testing.T, name string) map[string]any {
 }
 
 // TestReplyConfig pins the declared shape: subscribes via API, verification bypassed (Reply sends no
-// signature), and none of Registration, Maintenance or PostProcess.
+// signature), WatchFieldsAuto="all" required, and none of Registration, Maintenance or PostProcess.
 func TestReplyConfig(t *testing.T) {
 	t.Parallel()
 
@@ -49,8 +49,9 @@ func TestReplyConfig(t *testing.T) {
 		t.Error("Subscription.SubscribeManually() = true, want false")
 	}
 
-	if cfg.Subscription.RequiresWatchFieldsAutoAll() {
-		t.Error("Subscription.RequiresWatchFieldsAutoAll() = true, want false")
+	// Reply payloads do not name the fields that changed, so update events must watch all fields.
+	if !cfg.Subscription.RequiresWatchFieldsAutoAll() {
+		t.Error("Subscription.RequiresWatchFieldsAutoAll() = false, want true")
 	}
 
 	// Reply has no shared resource to register and documents no subscription expiry.

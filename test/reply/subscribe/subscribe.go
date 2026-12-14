@@ -29,7 +29,11 @@ func main() {
 
 	conn := connTest.GetReplyConnector(ctx)
 
-	update := common.ObjectEvents{Events: []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate}}
+	// Reply cannot filter on fields, so update events must watch all of them.
+	update := common.ObjectEvents{
+		Events:         []common.SubscriptionEventType{common.SubscriptionEventTypeUpdate},
+		WatchFieldsAll: true,
+	}
 
 	testscenario.SubscriptionCreateUpdateDelete(
 		ctx, conn,
