@@ -7,11 +7,11 @@ import (
 
 var incrementalObjects = datautils.NewSet( //nolint:gochecknoglobals
 	"archive_files",
-	"meeting_activities_report",
 	"meeting_summaries",
-	"operation_logs_report",
-	"recordings_report",
-	"telephone_report",
+	core.ObjectNameMeetingActivities,
+	core.ObjectNameOperationLogs,
+	core.ObjectNameRecordingReports,
+	core.ObjectNameTelephoneReports,
 	core.ObjectNameUpcomingEvents,
 	"users_report",
 	// User scoped objects.
