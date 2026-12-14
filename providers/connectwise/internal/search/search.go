@@ -80,21 +80,6 @@ func getConditionsQueryParam(params *common.SearchParams) (string, error) {
 	return buildConditionsQueryParam(params)
 }
 
-func getOptionalRawCondition(params *common.SearchParams) (string, error) {
-	if params.RawFilter != nil {
-		filterType, err := searchhelper.ValidateRawFilterType(params, RawTypeFilterConditions)
-		if err != nil {
-			return "", err
-		}
-
-		if filterType == RawTypeFilterConditions {
-			return common.StringFilterValue(params)
-		}
-	}
-
-	return "", nil
-}
-
 func buildConditionsQueryParam(params *common.SearchParams) (string, error) {
 	conditions := make([]string, 0, len(params.Filter.FieldFilters))
 	for _, filter := range params.Filter.FieldFilters {
@@ -133,10 +118,15 @@ func translateEqualityFieldValue(value any) (string, error) {
 
 		return "False", nil
 	case int, int8, int16, int32, int64,
-		uint, uint8, uint16, uint32, uint64,
-		float32, float64:
+		uint, uint8, uint16, uint32, uint64:
 		// No quotes for numbers.
 		return fmt.Sprint(data), nil
+	case float32:
+		// No quotes for numbers. Avoids exponent notation (e.g. 1.5e+07).
+		return strconv.FormatFloat(float64(data), 'f', -1, 32), nil
+	case float64:
+		// No quotes for numbers. Avoids exponent notation (e.g. 1.5e+07).
+		return strconv.FormatFloat(data, 'f', -1, 64), nil
 	case time.Time:
 		// Time must be in square brackets.
 		return "[" + datautils.Time.FormatRFC3339inUTC(data) + "]", nil
@@ -146,6 +136,8 @@ func translateEqualityFieldValue(value any) (string, error) {
 	}
 }
 
+// Quotation rules are not applicable to the inclusion operation.
+// Inclusion always must operate on the slice of strings.
 func translateInclusionFieldValue(value any) (string, error) {
 	data, ok := value.([]string)
 	if ok {

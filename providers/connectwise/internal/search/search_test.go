@@ -1,6 +1,7 @@
 package search
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -93,6 +94,64 @@ func TestSearch(t *testing.T) { // nolint:funlen,cyclop
 				Done:     true,
 			},
 		},
+		{
+			Name: "Searching contacts by first name inclusion condition",
+			Input: common.SearchParams{
+				ObjectName: "contacts",
+				Fields:     connectors.Fields("firstName"),
+				Filter:     connectors.SearchFilter{}.FilterBy("firstName", "in", []string{"Jorge", "Sam"}),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodGET(),
+					mockcond.Path("/v4_6_release/apis/3.0/company/contacts"),
+					mockcond.QueryParam("conditions", `firstName in (Jorge,Sam)`),
+					mockcond.QueryParam("pageSize", "1000"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseContacts),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Id:     "1",
+					Fields: map[string]any{"firstname": "Jorge"},
+					Raw:    map[string]any{"lastName": "Smith"},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+		},
+		{
+			Name: "Searching contacts by raw filter",
+			Input: common.SearchParams{
+				ObjectName: "contacts",
+				Fields:     connectors.Fields("firstName"),
+				RawFilter:  &common.RawFilter{Type: "conditions", Filter: `firstName = "Jorge"`},
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodGET(),
+					mockcond.Path("/v4_6_release/apis/3.0/company/contacts"),
+					mockcond.QueryParam("conditions", `firstName = "Jorge"`),
+					mockcond.QueryParam("pageSize", "1000"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseContacts),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Id:     "1",
+					Fields: map[string]any{"firstname": "Jorge"},
+					Raw:    map[string]any{"lastName": "Smith"},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -102,6 +161,97 @@ func TestSearch(t *testing.T) { // nolint:funlen,cyclop
 			tt.Run(t, func() (testconn.TestableSearcher, error) {
 				return constructTestStrategy(tt.Server)
 			})
+		})
+	}
+}
+
+func TestGetConditionsQueryParam(t *testing.T) { // nolint:funlen
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		params  common.SearchParams
+		want    string
+		wantErr error
+	}{
+		{
+			name: "raw condition",
+			params: common.SearchParams{
+				RawFilter: &common.RawFilter{Type: RawTypeFilterConditions, Filter: `firstName = "Jorge"`},
+			},
+			want: `firstName = "Jorge"`,
+		},
+		{
+			name: "raw condition takes precedence over field filters",
+			params: common.SearchParams{
+				RawFilter: &common.RawFilter{Type: RawTypeFilterConditions, Filter: `lastName = "Smith"`},
+				Filter: common.SearchFilter{FieldFilters: []common.FieldFilter{{
+					FieldName: "firstName",
+					Operator:  common.FilterOperatorEQ,
+					Value:     "Jorge",
+				}}},
+			},
+			want: `lastName = "Smith"`,
+		},
+		{
+			name: "equality condition",
+			params: common.SearchParams{
+				Filter: common.SearchFilter{FieldFilters: []common.FieldFilter{{
+					FieldName: "firstName",
+					Operator:  common.FilterOperatorEQ,
+					Value:     "Jorge",
+				}}},
+			},
+			want: `firstName = "Jorge"`,
+		},
+		{
+			name: "inclusion condition",
+			params: common.SearchParams{
+				Filter: common.SearchFilter{FieldFilters: []common.FieldFilter{{
+					FieldName: "firstName",
+					Operator:  common.FilterOperatorIn,
+					Value:     []string{"Jorge", "Fred"},
+				}}},
+			},
+			want: `firstName in (Jorge,Fred)`,
+		},
+		{
+			name: "multiple conditions are joined with and",
+			params: common.SearchParams{
+				Filter: common.SearchFilter{FieldFilters: []common.FieldFilter{
+					{FieldName: "firstName", Operator: common.FilterOperatorEQ, Value: "Jorge"},
+					{FieldName: "lastName", Operator: common.FilterOperatorEQ, Value: "Smith"},
+				}},
+			},
+			want: `firstName = "Jorge" and lastName = "Smith"`,
+		},
+		{
+			name: "no conditions",
+		},
+		{
+			name: "unsupported operator",
+			params: common.SearchParams{
+				Filter: common.SearchFilter{FieldFilters: []common.FieldFilter{{
+					FieldName: "firstName",
+					Operator:  "gt",
+					Value:     "Jorge",
+				}}},
+			},
+			wantErr: common.ErrSearchFilterOperatorUnsupported,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := getConditionsQueryParam(&tt.params)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("getConditionsQueryParam() error = %v, want %v", err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Errorf("getConditionsQueryParam() = %q, want %q", got, tt.want)
+			}
 		})
 	}
 }
