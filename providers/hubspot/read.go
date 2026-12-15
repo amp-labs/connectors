@@ -802,8 +802,7 @@ func joinErrorsExceptNotFound(ctx context.Context, batchErrors []error) error {
 	failures := make([]error, 0, len(batchErrors))
 
 	for _, err := range batchErrors {
-		var notFound *batch.ObjectNotFoundError
-		if errors.As(err, &notFound) {
+		if _, ok := errors.AsType[*batch.ObjectNotFoundError](err); ok {
 			logging.Logger(ctx).Warn("Skipping campaign contacts that no longer exist", "error", err)
 
 			continue
