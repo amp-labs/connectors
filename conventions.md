@@ -219,10 +219,11 @@ Key fields to configure:
 |---|---|---|
 | `CONNECTORS_URL_ALLOW_HTTP` | `false` | `true` accepts `http://` |
 | `CONNECTORS_URL_ALLOW_PRIVATE_HOSTS` | `false` | `true` accepts `localhost`, private IP addresses and internal host names |
+| `CONNECTORS_URL_ALLOW_MISSING_PROVIDER_NAME` | `false` | `true` accepts URLs without the provider's name, for providers that check it with `ValidateBaseURLWithName` (Gong) |
 | `CONNECTORS_URL_DISALLOWED_DOMAINS` | empty | More domains to refuse, such as `*.example.com;example.com`. Adds to the built-in list (`*.internal`, `*.local`, `*.svc` and others, see `private.go`) |
 | `CONNECTORS_URL_MAX_LENGTH` | `256` | The longest URL accepted, in bytes |
 
-A server on your own machine, such as `http://localhost:8080`, needs the first two. A value that can't be parsed leaves the check on. Credentials, queries and fragments in a base URL are always refused.
+A server on your own machine, such as `http://localhost:8080`, needs the first two, and for Gong the third. A value that can't be parsed leaves the check on. Credentials, queries and fragments in a base URL are always refused.
 
 ### API Key
 

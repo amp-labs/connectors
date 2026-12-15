@@ -32,6 +32,9 @@ const (
 	EnvAllowHTTP = "CONNECTORS_URL_ALLOW_HTTP"
 	// EnvAllowPrivateHosts accepts localhost, private IP addresses and internal host names.
 	EnvAllowPrivateHosts = "CONNECTORS_URL_ALLOW_PRIVATE_HOSTS"
+	// EnvAllowMissingProviderName accepts URLs that don't contain the provider's name, for the providers
+	// that ask for it.
+	EnvAllowMissingProviderName = "CONNECTORS_URL_ALLOW_MISSING_PROVIDER_NAME"
 	// EnvDisallowedDomains refuses more domains, as a list of patterns such as "*.example.com;example.com".
 	// It only adds to the checks: the built-in list of private domains stays, and EnvAllowPrivateHosts does
 	// not turn these off.
@@ -46,6 +49,9 @@ var (
 	_ = envutil.Declare(EnvAllowPrivateHosts, envutil.Example("true"), envutil.Description(
 		"Accepts localhost, private IP addresses and internal host names in base URLs from connections. "+
 			"Off by default; for local development only."))
+	_ = envutil.Declare(EnvAllowMissingProviderName, envutil.Example("true"), envutil.Description(
+		"Accepts base URLs from connections that don't contain the provider's name, for the providers that "+
+			"ask for it. Off by default; for local development only."))
 	_ = envutil.Declare(EnvDisallowedDomains, envutil.Example("*.example.com;example.com"), envutil.Description(
 		"More domains to refuse in base URLs from connections, as patterns separated by semicolons. "+
 			"Adds to the built-in list of private domains."))
@@ -76,6 +82,21 @@ func ValidateBaseURL(rawURL string) error {
 	}
 
 	return validateHost(parsed.Hostname())
+}
+
+// ValidateBaseURLWithName does what ValidateBaseURL does and also requires the URL to contain the
+// provider's name, in any case and anywhere in the URL. This catches a URL that belongs to something else.
+// It doesn't prove that the URL is the provider's, since anyone can put the name in their own.
+func ValidateBaseURLWithName(rawURL, name string) error {
+	if err := ValidateBaseURL(rawURL); err != nil {
+		return err
+	}
+
+	if !strings.Contains(strings.ToLower(rawURL), strings.ToLower(name)) && !isAllowed(EnvAllowMissingProviderName) {
+		return fmt.Errorf("%w: it must contain %q", ErrInvalidURL, name)
+	}
+
+	return nil
 }
 
 func validateScheme(scheme string) error {

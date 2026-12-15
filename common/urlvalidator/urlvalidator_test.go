@@ -11,7 +11,7 @@ import (
 func setChecks(t *testing.T, relaxed ...string) {
 	t.Helper()
 
-	for _, name := range []string{EnvAllowHTTP, EnvAllowPrivateHosts} {
+	for _, name := range []string{EnvAllowHTTP, EnvAllowPrivateHosts, EnvAllowMissingProviderName} {
 		t.Setenv(name, "false")
 	}
 
@@ -203,6 +203,37 @@ func TestValidateBaseURLDisallowedDomains(t *testing.T) {
 	setChecks(t)
 	t.Setenv(EnvDisallowedDomains, "*.example.com")
 	require.ErrorIs(t, ValidateBaseURL("https://metadata.google.internal"), ErrInvalidURL)
+}
+
+func TestValidateBaseURLWithName(t *testing.T) {
+	setChecks(t)
+
+	for _, value := range []string{
+		"https://api.acme.com",
+		"https://us-1.api.ACME.com",
+		"https://acme.example.com",
+		"https://gateway.example.com/acme",
+	} {
+		require.NoError(t, ValidateBaseURLWithName(value, "acme"), value)
+	}
+
+	require.ErrorIs(t, ValidateBaseURLWithName("https://api.example.com", "acme"), ErrInvalidURL)
+
+	// The name doesn't stand in for the other checks.
+	require.ErrorIs(t, ValidateBaseURLWithName("http://api.acme.com", "acme"), ErrInvalidURL)
+	require.ErrorIs(t, ValidateBaseURLWithName("https://acme.internal", "acme"), ErrInvalidURL)
+	require.ErrorIs(t, ValidateBaseURLWithName("https://10.0.0.1/acme", "acme"), ErrInvalidURL)
+
+	// Each variable turns off its own check only.
+	setChecks(t, EnvAllowHTTP, EnvAllowPrivateHosts)
+	require.ErrorIs(t, ValidateBaseURLWithName("http://localhost:8080", "acme"), ErrInvalidURL)
+
+	setChecks(t, EnvAllowMissingProviderName)
+	require.NoError(t, ValidateBaseURLWithName("https://api.example.com", "acme"))
+	require.ErrorIs(t, ValidateBaseURLWithName("http://localhost:8080", "acme"), ErrInvalidURL)
+
+	t.Setenv(EnvAllowMissingProviderName, "treu")
+	require.ErrorIs(t, ValidateBaseURLWithName("https://api.example.com", "acme"), ErrInvalidURL)
 }
 
 func TestValidateBaseURLLength(t *testing.T) {

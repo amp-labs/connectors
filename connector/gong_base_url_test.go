@@ -64,6 +64,7 @@ func setURLChecks(t *testing.T, allowed string) {
 
 	t.Setenv(urlvalidator.EnvAllowHTTP, allowed)
 	t.Setenv(urlvalidator.EnvAllowPrivateHosts, allowed)
+	t.Setenv(urlvalidator.EnvAllowMissingProviderName, allowed)
 	t.Setenv(urlvalidator.EnvDisallowedDomains, "")
 	t.Setenv(urlvalidator.EnvMaxLength, "256")
 }
@@ -79,6 +80,7 @@ func TestGongBaseURL(t *testing.T) {
 				"https://company-17.api.gong.io",
 				"https://api.eu.gong.io",
 				"https://gong.customer.example.com",
+				"https://gateway.example.com/Gong",
 			} {
 				got, err := resolve(value)
 				require.NoError(t, err)
@@ -92,6 +94,7 @@ func TestGongBaseURL(t *testing.T) {
 				"https://169.254.169.254",
 				"http://localhost:8080",
 				"http://api.gong.io",
+				"https://api.example.com",
 				"https://api.gong.io@other.org",
 			} {
 				_, err := resolve(value)
