@@ -1,0 +1,14 @@
+{
+  "matches": [
+    {
+      "metadata": {
+        ".tag": "file",
+        "id": "id:find1",
+        "name": "notes.txt",
+        "path_display": "/Documents/notes.txt"
+      }
+    }
+  ],
+  "cursor": "search-cursor-2",
+  "has_more": true
+}
