@@ -178,7 +178,13 @@ func (i *ProviderInfo) SubstituteWith(vars catalogreplacer.CatalogVariables) err
 		}
 	}
 
-	return catalogreplacer.NewCatalogSubstitutionRegistry(vars).Apply(i)
+	registry := catalogreplacer.NewCatalogSubstitutionRegistry(vars)
+
+	if err := validateVariables(i.Name, registry); err != nil {
+		return err
+	}
+
+	return registry.Apply(i)
 }
 
 // ReadModuleInfo finds information about the module.
