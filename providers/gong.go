@@ -1,8 +1,14 @@
 package providers
 
+import "github.com/amp-labs/connectors/common/urlvalidator"
+
 const Gong Provider = "gong"
 
 func init() {
+	// The connection supplies the whole base URL, so nothing in the template limits where requests go.
+	// The host is deliberately not tied to gong.io: Gong decides it for each customer.
+	setVariableValidator(Gong, "api_base_url_for_customer", urlvalidator.ValidateBaseURL)
+
 	// Gong configuration
 	SetInfo(Gong, ProviderInfo{
 		DisplayName: "Gong",

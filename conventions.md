@@ -211,6 +211,18 @@ Key fields to configure:
 1. Set `WorkspaceRefField` to the correct JSON field name (read the provider's OAuth docs — do not guess)
 2. Template your `BaseURL` to use that field: `"{{.api_base_url_for_customer}}"`
 3. In `NewConnector`, pass the workspace value to `providers.ReadInfo` via `catalogreplacer.CatalogVariables`
+4. If the variable is the whole URL, as it is for Gong, register a check for it with `setVariableValidator` (see `providers/gong.go`). The value comes from the connection, so without a check it can point anywhere
+
+**Checks on base URLs from connections** (`common/urlvalidator`) are all on by default. Environment variables change them, mostly for local development:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `CONNECTORS_URL_ALLOW_HTTP` | `false` | `true` accepts `http://` |
+| `CONNECTORS_URL_ALLOW_PRIVATE_HOSTS` | `false` | `true` accepts `localhost`, private IP addresses and internal host names |
+| `CONNECTORS_URL_DISALLOWED_DOMAINS` | empty | More domains to refuse, such as `*.example.com;example.com`. Adds to the built-in list (`*.internal`, `*.local`, `*.svc` and others, see `private.go`) |
+| `CONNECTORS_URL_MAX_LENGTH` | `256` | The longest URL accepted, in bytes |
+
+A server on your own machine, such as `http://localhost:8080`, needs the first two. A value that can't be parsed leaves the check on. Credentials, queries and fragments in a base URL are always refused.
 
 ### API Key
 
