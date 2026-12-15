@@ -103,6 +103,48 @@ func TestSearchDesk(t *testing.T) { //nolint:funlen,maintidx
 			ExpectedErrs: []error{errSearchOperatorNotSupported},
 		},
 		{
+			Name: "Non-string values are rejected",
+			Input: common.SearchParams{
+				ObjectName: "contacts",
+				Fields:     connectors.Fields("id"),
+				Filter: common.SearchFilter{FieldFilters: []common.FieldFilter{{
+					FieldName: "id", Operator: common.FilterOperatorEQ, Value: 1473556000000440001,
+				}}},
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errSearchValueNotString},
+		},
+		{
+			Name: "A comma would make Zoho search for either part",
+			Input: common.SearchParams{
+				ObjectName: "contacts",
+				Fields:     connectors.Fields("id"),
+				Filter:     deskEquals("accountName", "Acme, Inc."),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errSearchValueNotSupported},
+		},
+		{
+			Name: "A wildcard is rejected",
+			Input: common.SearchParams{
+				ObjectName: "contacts",
+				Fields:     connectors.Fields("id"),
+				Filter:     deskEquals("phone", "*9646"),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errSearchValueNotSupported},
+		},
+		{
+			Name: "An empty-check placeholder is rejected",
+			Input: common.SearchParams{
+				ObjectName: "tickets",
+				Fields:     connectors.Fields("id"),
+				Filter:     deskEquals("email", "${notEmpty}"),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{errSearchValueNotSupported},
+		},
+		{
 			Name: "No matches answers 204 and yields an empty result",
 			Input: common.SearchParams{
 				ObjectName: "contacts",
