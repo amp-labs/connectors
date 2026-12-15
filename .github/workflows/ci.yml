@@ -16,7 +16,7 @@ jobs:
         # git ls-remote https://github.com/actions/setup-go.git refs/tags/v7
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
-          go-version: "1.27.1"
+          go-version: "1.27.4"
           # Caching is handled explicitly below (with restore-keys), so that
           # go.mod/go.sum-only bump PRs still restore a warm cache.
           cache: false
@@ -41,11 +41,11 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
             ~/.cache/golangci-lint
-          key: v2-ci-go1.27.1-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          key: v2-ci-go1.27.4-${{ hashFiles('go.sum') }}-${{ github.sha }}
           # Newest cache for this go.sum, else the newest of any.
           restore-keys: |
-            v2-ci-go1.27.1-${{ hashFiles('go.sum') }}-
-            v2-ci-go1.27.1-
+            v2-ci-go1.27.4-${{ hashFiles('go.sum') }}-
+            v2-ci-go1.27.4-
 
       # The custom golangci-lint binary (with the nogoroutine/modulelinter
       # plugins) only changes when its config or plugin source changes, so
@@ -64,7 +64,7 @@ jobs:
         run: |
           # Keep in sync with GOLANGCI_LINT_VERSION in the Makefile and
           # the version in .custom-gcl.yml.
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
 
           go install github.com/daixiang0/gci@latest
 
@@ -108,4 +108,4 @@ jobs:
             ~/.cache/go-build
             ~/.cache/golangci-lint
           # Same key as "Restore Go caches", which doesn't run on main.
-          key: v2-ci-go1.27.1-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          key: v2-ci-go1.27.4-${{ hashFiles('go.sum') }}-${{ github.sha }}
