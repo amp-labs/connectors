@@ -97,6 +97,14 @@ func init() {
 					Read:      true,
 					Subscribe: false,
 					Write:     true,
+					// Equals is Zoho Desk's own matching, not strict equality:
+					// whole words match, so "Smith" also finds "Smith Jones".
+					// Contacts and tickets only; see providers/zoho/search.go.
+					Search: SearchSupport{
+						Operators: SearchOperators{
+							Equals: true,
+						},
+					},
 				},
 			},
 			ModuleZohoProjects: {
