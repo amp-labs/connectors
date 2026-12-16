@@ -1,8 +1,17 @@
 package providers
 
+import (
+	"fmt"
+	"strings"
+
+	"github.com/amp-labs/connectors/common/urlvalidator"
+)
+
 const SugarCRM Provider = "sugarCRM"
 
 func init() {
+	setVariableValidator(SugarCRM, "workspace", validateSugarCRMWorkspace)
+
 	// SugarCRM renamed itself SugarAI in 2026. The provider name stays sugarCRM so that
 	// existing references keep working; only the display name follows the rebrand.
 	//
@@ -70,4 +79,20 @@ func init() {
 			},
 		},
 	})
+}
+
+// validateSugarCRMWorkspace checks the address of a Sugar instance. The connection supplies it, and both
+// the base URL and the token URL start with it, so nothing in the templates limits where requests go.
+// The host is deliberately not tied to Sugar's name, because companies can host Sugar themselves.
+func validateSugarCRMWorkspace(value string) error {
+	if err := urlvalidator.ValidateBaseURL(value); err != nil {
+		return err
+	}
+
+	// The templates continue with a slash of their own.
+	if strings.HasSuffix(value, "/") {
+		return fmt.Errorf("%w: it must not end with a slash", urlvalidator.ErrInvalidURL)
+	}
+
+	return nil
 }
