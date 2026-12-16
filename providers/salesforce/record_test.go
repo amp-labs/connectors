@@ -2,12 +2,91 @@ package salesforce
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
+	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
+	"github.com/amp-labs/connectors/test/utils/testutils"
 )
+
+func TestGetRecordsByIds(t *testing.T) {
+	t.Parallel()
+
+	compositeErrorResponse := testutils.DataFromFile(t, "../internal/crm/metadata/test/composite-error-response.json")
+	compositeAccountsResponse := testutils.DataFromFile(t, "../internal/crm/metadata/test/composite-list-accounts.json")
+
+	accountIDs := []string{"001ak00000VYVFdAAP", "001ak00000VXkDXAA1"}
+	longField := strings.Repeat("x", 2_000)
+
+	isCompositeRequest := mockcond.And{
+		mockcond.MethodPOST(),
+		mockcond.Path("/services/data/v60.0/composite"),
+		mockcond.Or{
+			// Account ids can be in different order
+			compositeRequestBodyCondition("SELECT Id, " + longField + " FROM Account WHERE Id IN ('" + accountIDs[0] + "','" + accountIDs[1] + "')"),
+			compositeRequestBodyCondition("SELECT Id, " + longField + " FROM Account WHERE Id IN ('" + accountIDs[1] + "','" + accountIDs[0] + "')"),
+		},
+	}
+
+	tests := []testconn.TestCaseGetRecordsByIds{
+		{
+			Name: "Oversized URL uses composite API and returns subrequest error",
+			Input: testconn.ReadByIdsParams{
+				ObjectName: "Account",
+				RecordIds:  accountIDs,
+				Fields:     []string{longField, "Id"},
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If:    isCompositeRequest,
+				Then:  mockserver.Response(http.StatusOK, compositeErrorResponse),
+			}.Server(),
+			ExpectedErrs: []error{
+				common.ErrBadRequest,
+				testutils.StringError("HTTP status 400"),
+			},
+		},
+		{
+			Name: "Oversized URL uses composite API and parses successful Account rows",
+			Input: testconn.ReadByIdsParams{
+				ObjectName: "Account",
+				RecordIds:  accountIDs,
+				Fields:     []string{longField, "Id"},
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If:    isCompositeRequest,
+				Then:  mockserver.Response(http.StatusOK, compositeAccountsResponse),
+			}.Server(),
+			Comparator: testconn.ComparatorSortedSubsetReadByIds,
+			Expected: []common.ReadResultRow{
+				{
+					Id:     "001ak00000VXkDXAA1",
+					Fields: map[string]any{"id": "001ak00000VXkDXAA1"},
+					Raw:    map[string]any{"Id": "001ak00000VXkDXAA1"},
+				},
+				{
+					Id:     "001ak00000VYVFdAAP",
+					Fields: map[string]any{"id": "001ak00000VYVFdAAP"},
+					Raw:    map[string]any{"Id": "001ak00000VYVFdAAP"},
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			t.Parallel()
+
+			tt.Run(t, func() (testconn.TestableBatchReader, error) {
+				return constructTestConnector(tt.Server.URL)
+			})
+		})
+	}
+}
 
 // responseContactsByIds is a SOQL query response holding two of the requested contacts.
 const responseContactsByIds = `{

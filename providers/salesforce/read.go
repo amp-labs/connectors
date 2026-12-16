@@ -12,6 +12,7 @@ import (
 	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/associations"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/composite"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 )
 
@@ -46,7 +47,7 @@ func (c *Connector) Read(ctx context.Context, config common.ReadParams) (*common
 		return nil, err
 	}
 
-	rsp, err := c.Client.Get(ctx, url.String())
+	rsp, err := composite.DoGet(ctx, c.crmAdapter.Base, url)
 	if err != nil {
 		return nil, err
 	}

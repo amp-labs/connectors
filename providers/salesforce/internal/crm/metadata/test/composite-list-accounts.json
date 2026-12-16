@@ -1,0 +1,37 @@
+{
+  "compositeResponse": [
+    {
+      "body": {
+        "totalSize": 2,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "Account",
+              "url": "/services/data/v60.0/sobjects/Account/001ak00000VYVFdAAP"
+            },
+            "BillingCity": null,
+            "IsDeleted": false,
+            "SystemModstamp": "2024-08-28T13:50:23.000+0000",
+            "Id": "001ak00000VYVFdAAP",
+            "Name": "Alice"
+          },
+          {
+            "attributes": {
+              "type": "Account",
+              "url": "/services/data/v60.0/sobjects/Account/001ak00000VXkDXAA1"
+            },
+            "BillingCity": null,
+            "IsDeleted": false,
+            "SystemModstamp": "2024-08-28T13:51:04.000+0000",
+            "Id": "001ak00000VXkDXAA1",
+            "Name": "Bob"
+          }
+        ]
+      },
+      "httpHeaders": {},
+      "httpStatusCode": 200,
+      "referenceId": "request_with_long_url"
+    }
+  ]
+}
