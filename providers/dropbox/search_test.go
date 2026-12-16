@@ -1,6 +1,7 @@
 package dropbox
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -13,7 +14,7 @@ import (
 	"github.com/amp-labs/connectors/test/utils/testutils"
 )
 
-func eqFileSearch(fieldValues ...any) common.SearchFilter {
+func testEqFileSearch(fieldValues ...any) common.SearchFilter {
 	filters := make([]common.FieldFilter, 0, len(fieldValues)/2)
 
 	for index := 0; index < len(fieldValues); index += 2 {
@@ -25,6 +26,23 @@ func eqFileSearch(fieldValues ...any) common.SearchFilter {
 	}
 
 	return common.SearchFilter{FieldFilters: filters}
+}
+
+func testFilesGetMetadataBody(path string) string {
+	return fmt.Sprintf(`{"include_media_info":false,"path":%q}`, path)
+}
+
+func testFilesSearchV2Body(query, folderPath string, maxResults int) string {
+	return fmt.Sprintf(
+		`{"options":{"file_status":"active","filename_only":true,"max_results":%d,"path":%q},"query":%q}`,
+		maxResults,
+		folderPath,
+		query,
+	)
+}
+
+func testFilesSearchContinueBody(cursor string) string {
+	return fmt.Sprintf(`{"cursor":%q}`, cursor)
 }
 
 func TestSearch(t *testing.T) { //nolint:funlen
@@ -42,7 +60,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFileRequests,
 				Fields:     connectors.Fields("id"),
-				Filter:     eqFileSearch("id", "id:abc"),
+				Filter:     testEqFileSearch("id", "id:abc"),
 			},
 			Server:       mockserver.Dummy(),
 			ExpectedErrs: []error{common.ErrOperationNotSupportedForObject},
@@ -62,13 +80,14 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("id", "name"),
-				Filter:     eqFileSearch("id", "id:abc123"),
+				Filter:     testEqFileSearch("id", "id:abc123"),
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.MethodPOST(),
 					mockcond.Path("/2/files/get_metadata"),
+					mockcond.Body(testFilesGetMetadataBody("id:abc123")),
 				},
 				Then: mockserver.Response(http.StatusOK, responseMetadata),
 			}.Server(),
@@ -88,13 +107,14 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("name"),
-				Filter:     eqFileSearch("path_display", "/notes.txt"),
+				Filter:     testEqFileSearch("path_display", "/notes.txt"),
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.MethodPOST(),
 					mockcond.Path("/2/files/get_metadata"),
+					mockcond.Body(testFilesGetMetadataBody("/notes.txt")),
 				},
 				Then: mockserver.Response(http.StatusOK, responseMetadata),
 			}.Server(),
@@ -114,13 +134,14 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("id", "name"),
-				Filter:     eqFileSearch("id", "id:folder123"),
+				Filter:     testEqFileSearch("id", "id:folder123"),
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.MethodPOST(),
 					mockcond.Path("/2/files/get_metadata"),
+					mockcond.Body(testFilesGetMetadataBody("id:folder123")),
 				},
 				Then: mockserver.Response(http.StatusOK, responseMetadataFolder),
 			}.Server(),
@@ -132,7 +153,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("name"),
-				Filter:     eqFileSearch("name", "notes.txt"),
+				Filter:     testEqFileSearch("name", "notes.txt"),
 			},
 			Server:       mockserver.Dummy(),
 			ExpectedErrs: []error{search.ErrInvalidSearchFilter},
@@ -142,7 +163,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("id", "name"),
-				Filter:     eqFileSearch("name", "notes.txt", "path", "/Documents"),
+				Filter:     testEqFileSearch("name", "notes.txt", "path", "/Documents"),
 				Limit:      50,
 			},
 			Server: mockserver.Conditional{
@@ -150,6 +171,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				If: mockcond.And{
 					mockcond.MethodPOST(),
 					mockcond.Path("/2/files/search_v2"),
+					mockcond.Body(testFilesSearchV2Body("notes.txt", "/Documents", 50)),
 				},
 				Then: mockserver.Response(http.StatusOK, responseSearchFirst),
 			}.Server(),
@@ -170,13 +192,14 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("id", "name"),
-				Filter:     eqFileSearch("name", "notes.txt", "path", "/Documents"),
+				Filter:     testEqFileSearch("name", "notes.txt", "path", "/Documents"),
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.MethodPOST(),
 					mockcond.Path("/2/files/search_v2"),
+					mockcond.Body(testFilesSearchV2Body("notes.txt", "/Documents", 100)),
 				},
 				Then: mockserver.Response(http.StatusOK, responseSearchNoisy),
 			}.Server(),
@@ -196,7 +219,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("name"),
-				Filter:     eqFileSearch("name", "notes.txt", "path", ""),
+				Filter:     testEqFileSearch("name", "notes.txt", "path", ""),
 				NextPage:   "search-cursor-2",
 			},
 			Server: mockserver.Conditional{
@@ -204,6 +227,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				If: mockcond.And{
 					mockcond.MethodPOST(),
 					mockcond.Path("/2/files/search/continue_v2"),
+					mockcond.Body(testFilesSearchContinueBody("search-cursor-2")),
 				},
 				Then: mockserver.Response(http.StatusOK, responseSearchLast),
 			}.Server(),
@@ -218,13 +242,14 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
 				Fields:     connectors.Fields("id"),
-				Filter:     eqFileSearch("id", "id:missing"),
+				Filter:     testEqFileSearch("id", "id:missing"),
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.MethodPOST(),
 					mockcond.Path("/2/files/get_metadata"),
+					mockcond.Body(testFilesGetMetadataBody("id:missing")),
 				},
 				Then: mockserver.Response(http.StatusNotFound),
 			}.Server(),
