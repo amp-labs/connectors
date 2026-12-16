@@ -102,6 +102,11 @@
         "valueType": "other",
         "providerType": "array"
       },
+      "shared_folder_id": {
+        "displayName": "Shared Folder Id",
+        "valueType": "string",
+        "providerType": "string"
+      },
       "sharing_info": {
         "displayName": "Sharing Info",
         "valueType": "other",

@@ -1,0 +1,16 @@
+{
+  "matches": [
+    {
+      "metadata": {
+        ".tag": "metadata",
+        "metadata": {
+          ".tag": "file",
+          "id": "id:wrapped1",
+          "name": "notes.txt",
+          "path_display": "/notes.txt"
+        }
+      }
+    }
+  ],
+  "has_more": false
+}
