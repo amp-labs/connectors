@@ -114,6 +114,13 @@ func init() { // nolint:funlen
 			Read:      true,
 			Subscribe: false,
 			Write:     true,
+			// Contacts can be looked up by contactid, emailaddress1, telephone1, mobilephone.
+			// Cases (incidents) by incidentid, ticketnumber, _customerid_value, _primarycontactid_value.
+			Search: SearchSupport{
+				Operators: SearchOperators{
+					Equals: true,
+				},
+			},
 		},
 		Metadata: &ProviderMetadata{
 			Input: []MetadataItemInput{
