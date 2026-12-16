@@ -2,10 +2,13 @@
   "matches": [
     {
       "metadata": {
-        ".tag": "file",
-        "id": "id:find1",
-        "name": "notes.txt",
-        "path_display": "/Documents/notes.txt"
+        ".tag": "metadata",
+        "metadata": {
+          ".tag": "file",
+          "id": "id:find1",
+          "name": "notes.txt",
+          "path_display": "/Documents/notes.txt"
+        }
       }
     }
   ],
