@@ -1,0 +1,11 @@
+{
+  "error_v2": {
+    "additional_info": {
+      "field": "page_size"
+    },
+    "error_code": "INVALID_REQUEST",
+    "error_id": "8b7d2e4f",
+    "message": "Invalid value for page_size",
+    "notes": null
+  }
+}
