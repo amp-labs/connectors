@@ -1,0 +1,9 @@
+{
+  "error_v2": {
+    "additional_info": {},
+    "error_code": "RATE_LIMITED",
+    "error_id": "5d0c9b8a",
+    "message": "Rate limit exceeded",
+    "notes": null
+  }
+}

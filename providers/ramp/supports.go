@@ -6,6 +6,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/components"
+	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/providers/ramp/metadata"
 )
 
@@ -14,6 +15,8 @@ var sinceParamMap = map[string]string{ //nolint:gochecknoglobals
 	"transactions":      "from_date",
 	"reimbursements":    "updated_after",
 	"vendors":           "from_updated_at",
+	"vendors/credits":   "from_created_at",
+	"funds":             "created_after",
 	"bills":             "from_created_at",
 	"bills/drafts":      "from_created_at",
 	"receipts":          "created_after",
@@ -37,14 +40,30 @@ var writeObjects = []string{ //nolint:gochecknoglobals
 	"bills",
 	"purchase-orders",
 	"users",
-	"cards",
+	// Ramp replaced PATCH /cards/{id} with POST and PATCH on /cards/physical. Virtual cards stay
+	// read-only: they can only be created through /cards/vault, which returns sensitive card details.
+	"cards/physical",
 	"spend-programs",
 	"item-receipts",
-	"receipts",
+	// receipts is read-only: POST /receipts takes a multipart/form-data file upload, while the
+	// writer sends JSON.
 }
 
+// updateOnlyObjects lists write objects that Ramp lets you update but not create.
+// Users can only be created through POST /users/deferred, an asynchronous invite that returns
+// a task ID rather than a user, so the connector supports user updates only.
+var updateOnlyObjects = datautils.NewSet("users") //nolint:gochecknoglobals
+
+// recordsPath maps each object to the response field that holds its records.
+// Most list endpoints wrap records in "data"; the ones listed here return a top-level array.
+var recordsPath = datautils.NewDefaultMap(datautils.Map[string, string]{ //nolint:gochecknoglobals
+	"unified-requests": "",
+}, func(string) string {
+	return "data"
+})
+
 func supportedOperations() components.EndpointRegistryInput {
-	readSupport := metadata.Schemas.ObjectNames().GetList(common.ModuleRoot)
+	readSupport := metadata.Catalog.Objects.Keys()
 
 	return components.EndpointRegistryInput{
 		common.ModuleRoot: {
