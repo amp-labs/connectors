@@ -6,13 +6,12 @@ import (
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/providers/dropbox/internal/search"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
 	"github.com/amp-labs/connectors/test/utils/testutils"
 )
-
-var _ connectors.SearchConnector = &Connector{}
 
 func eqFileSearch(fieldValues ...any) common.SearchFilter {
 	filters := make([]common.FieldFilter, 0, len(fieldValues)/2)
@@ -136,7 +135,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				Filter:     eqFileSearch("name", "notes.txt"),
 			},
 			Server:       mockserver.Dummy(),
-			ExpectedErrs: []error{errInvalidSearchFilter},
+			ExpectedErrs: []error{search.ErrInvalidSearchFilter},
 		},
 		{
 			Name: "Search by name in folder uses search_v2",

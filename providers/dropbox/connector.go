@@ -1,6 +1,7 @@
 package dropbox
 
 import (
+	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/components"
 	"github.com/amp-labs/connectors/internal/components/deleter"
@@ -8,7 +9,12 @@ import (
 	"github.com/amp-labs/connectors/internal/components/reader"
 	"github.com/amp-labs/connectors/internal/components/writer"
 	"github.com/amp-labs/connectors/providers"
+	"github.com/amp-labs/connectors/providers/dropbox/internal/search"
 )
+
+type searchStrategy = search.Strategy
+
+var _ connectors.SearchConnector = (*Connector)(nil)
 
 type Connector struct {
 	*components.Connector
@@ -18,6 +24,8 @@ type Connector struct {
 	components.Reader
 	components.Writer
 	components.Deleter
+
+	*searchStrategy
 }
 
 func NewConnector(params common.ConnectorParams) (*Connector, error) {
@@ -64,6 +72,8 @@ func constructor(_ common.ConnectorParams, base *components.Connector) (*Connect
 			ErrorHandler:  common.InterpretError,
 		},
 	)
+
+	connector.searchStrategy = search.NewStrategy(base)
 
 	return connector, nil
 }
