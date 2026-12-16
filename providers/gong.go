@@ -8,6 +8,7 @@ func init() {
 	// The connection supplies the whole base URL, so nothing in the template limits where requests go.
 	// The host is deliberately not tied to gong.io: Gong decides it for each customer.
 	setVariableValidator(Gong, "api_base_url_for_customer", func(value string) error {
+		// Validate that the URL contains "gong"
 		return urlvalidator.ValidateBaseURLWithName(value, "gong")
 	})
 
