@@ -33,6 +33,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 
 	responseMetadata := testutils.DataFromFile(t, "search/get-metadata-file.json")
 	responseSearchFirst := testutils.DataFromFile(t, "search/search-v2-first-page.json")
+	responseSearchWrapped := testutils.DataFromFile(t, "search/search-v2-metadata-wrapper.json")
 	responseSearchLast := testutils.DataFromFile(t, "search/search-v2-last-page.json")
 
 	tests := []testconn.TestCaseSearch{
@@ -144,6 +145,36 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				}},
 				NextPage: "search-cursor-2",
 				Done:     false,
+			},
+		},
+		{
+			Name: "Search by name unwraps MetadataV2 wrapper",
+			Input: common.SearchParams{
+				ObjectName: objectFiles,
+				Fields:     connectors.Fields("id", "name", "path_display"),
+				Filter:     eqFileSearch("name", "notes.txt", "path", ""),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodPOST(),
+					mockcond.Path("/2/files/search_v2"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseSearchWrapped),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.SearchResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Id: "id:wrapped1",
+					Fields: map[string]any{
+						"id":           "id:wrapped1",
+						"name":         "notes.txt",
+						"path_display": "/notes.txt",
+					},
+					Raw: map[string]any{".tag": "file"},
+				}},
+				Done: true,
 			},
 		},
 		{
