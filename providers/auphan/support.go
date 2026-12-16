@@ -59,7 +59,10 @@ var objectCategoryReport = datautils.Map[string, reportPayload]{ //nolint:gochec
 	// invoices, payments and sales send defaults that Auphan lists in reports/types.get but does
 	// not apply when they are left out (checked live). Without them, invoices counts open, suspended
 	// and deleted orders in its totals, payments counts the change given back on cash, and sales
-	// counts deleted and moved items and gift cards sold.
+	// counts deleted and moved items and every item type.
+	// Sales asks for item types 1 (Product) and 2 (Gift Card), not only Auphan's default 1. A gift
+	// card sold, and a discount given on it (like a free bonus amount), are part of the day's money,
+	// and the item_type column tells them apart from menu items.
 	"payments": selection("close_date").with(map[string]any{
 		"status": []int{2}, "remove_cash_change": 1, "net_cash_deducts_tips": 1,
 	}),
@@ -68,7 +71,7 @@ var objectCategoryReport = datautils.Map[string, reportPayload]{ //nolint:gochec
 	"production":          {dateLayout: time.DateTime},
 	"purchases":           selection("purchase_date"),
 	"receiving":           {dateLayout: time.DateTime},
-	"sales":               selection("close_date").with(map[string]any{"status": []int{1}, "item_type": []int{1}}),
+	"sales":               selection("close_date").with(map[string]any{"status": []int{1}, "item_type": []int{1, 2}}),
 	"sales_printer_stats": {dateLayout: time.DateTime},
 	"salerules":           {dateLayout: time.DateOnly},
 	"screen_stats":        selection("start_time"),

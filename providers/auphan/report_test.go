@@ -144,14 +144,14 @@ func TestReadReportFilters(t *testing.T) { //nolint:funlen
 			Expected: done,
 		},
 		{
-			Name: "Sales sends the defaults Auphan does not apply by itself",
+			Name: "Sales sends its status filter and asks for products and gift cards",
 			Input: common.ReadParams{
 				ObjectName: "sales", Fields: connectors.Fields("net_sales"), Since: marchMid, Until: marchMid,
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.Body(`{"store_id": 73921, "params": {"type": "sales", "columns": ["net_sales"],
-					"filters": {"selection": "close_date", "status": [1], "item_type": [1],
+					"filters": {"selection": "close_date", "status": [1], "item_type": [1, 2],
 					"date_from": "2000-03-15 00:00:00", "date_to": "2000-03-15 00:00:00"}}}`),
 				Then: mockserver.Response(http.StatusOK, responseEmpty),
 			}.Server(),
