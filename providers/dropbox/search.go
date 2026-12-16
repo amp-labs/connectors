@@ -90,50 +90,72 @@ func resolveFileSearchFilters(filter common.SearchFilter) (fileSearchCriteria, e
 	seen := make(map[string]bool, len(filter.FieldFilters))
 
 	for _, fieldFilter := range filter.FieldFilters {
-		if fieldFilter.Operator != common.FilterOperatorEQ {
-			return fileSearchCriteria{}, fmt.Errorf("%w: %q", errUnsupportedSearchOperator, fieldFilter.Operator)
-		}
-
-		if seen[fieldFilter.FieldName] {
-			return fileSearchCriteria{}, fmt.Errorf("%w: field %q appears more than once", errInvalidSearchFilter, fieldFilter.FieldName)
-		}
-
-		seen[fieldFilter.FieldName] = true
-
-		value, err := common.AssertType[string](fieldFilter.Value)
-		if err != nil {
-			return fileSearchCriteria{}, fmt.Errorf("%w: field %q: %w", errInvalidSearchFilter, fieldFilter.FieldName, err)
-		}
-
-		switch fieldFilter.FieldName {
-		case "id":
-			criteria.id = strings.TrimSpace(value)
-			if criteria.id == "" {
-				return fileSearchCriteria{}, fmt.Errorf("%w: id is empty", errInvalidSearchFilter)
-			}
-		case searchFieldName:
-			criteria.name = strings.TrimSpace(value)
-			if criteria.name == "" {
-				return fileSearchCriteria{}, fmt.Errorf("%w: name is empty", errInvalidSearchFilter)
-			}
-		case searchFieldPathDisplay, searchFieldPathLower:
-			path := strings.TrimSpace(value)
-			if path == "" {
-				return fileSearchCriteria{}, fmt.Errorf("%w: %s is empty", errInvalidSearchFilter, fieldFilter.FieldName)
-			}
-
-			if criteria.filePath != "" && criteria.filePath != path {
-				return fileSearchCriteria{}, fmt.Errorf("%w: path_display and path_lower conflict", errUnsupportedFilterMix)
-			}
-
-			criteria.filePath = path
-		case searchFieldFolderPath:
-			criteria.folderPath = value
-		default:
-			return fileSearchCriteria{}, fmt.Errorf("%w: %q", errUnsupportedSearchField, fieldFilter.FieldName)
+		if err := accumulateFileSearchFilter(&criteria, seen, fieldFilter); err != nil {
+			return fileSearchCriteria{}, err
 		}
 	}
 
+	return validateFileSearchCriteria(criteria, seen)
+}
+
+func accumulateFileSearchFilter(
+	criteria *fileSearchCriteria, seen map[string]bool, fieldFilter common.FieldFilter,
+) error {
+	if fieldFilter.Operator != common.FilterOperatorEQ {
+		return fmt.Errorf("%w: %q", errUnsupportedSearchOperator, fieldFilter.Operator)
+	}
+
+	if seen[fieldFilter.FieldName] {
+		return fmt.Errorf(
+			"%w: field %q appears more than once",
+			errInvalidSearchFilter,
+			fieldFilter.FieldName,
+		)
+	}
+
+	seen[fieldFilter.FieldName] = true
+
+	value, err := common.AssertType[string](fieldFilter.Value)
+	if err != nil {
+		return fmt.Errorf("%w: field %q: %w", errInvalidSearchFilter, fieldFilter.FieldName, err)
+	}
+
+	return applyFileSearchFieldValue(criteria, fieldFilter.FieldName, value)
+}
+
+func applyFileSearchFieldValue(criteria *fileSearchCriteria, fieldName, value string) error {
+	switch fieldName {
+	case "id":
+		criteria.id = strings.TrimSpace(value)
+		if criteria.id == "" {
+			return fmt.Errorf("%w: id is empty", errInvalidSearchFilter)
+		}
+	case searchFieldName:
+		criteria.name = strings.TrimSpace(value)
+		if criteria.name == "" {
+			return fmt.Errorf("%w: name is empty", errInvalidSearchFilter)
+		}
+	case searchFieldPathDisplay, searchFieldPathLower:
+		path := strings.TrimSpace(value)
+		if path == "" {
+			return fmt.Errorf("%w: %s is empty", errInvalidSearchFilter, fieldName)
+		}
+
+		if criteria.filePath != "" && criteria.filePath != path {
+			return fmt.Errorf("%w: path_display and path_lower conflict", errUnsupportedFilterMix)
+		}
+
+		criteria.filePath = path
+	case searchFieldFolderPath:
+		criteria.folderPath = value
+	default:
+		return fmt.Errorf("%w: %q", errUnsupportedSearchField, fieldName)
+	}
+
+	return nil
+}
+
+func validateFileSearchCriteria(criteria fileSearchCriteria, seen map[string]bool) (fileSearchCriteria, error) {
 	if criteria.id != "" {
 		if len(seen) > 1 {
 			return fileSearchCriteria{}, fmt.Errorf("%w: id cannot be combined with other filters", errUnsupportedFilterMix)
