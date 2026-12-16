@@ -211,7 +211,7 @@ Key fields to configure:
 1. Set `WorkspaceRefField` to the correct JSON field name (read the provider's OAuth docs — do not guess)
 2. Template your `BaseURL` to use that field: `"{{.api_base_url_for_customer}}"`
 3. In `NewConnector`, pass the workspace value to `providers.ReadInfo` via `catalogreplacer.CatalogVariables`
-4. If the variable is the whole URL, as it is for Gong, register a check for it with `setVariableValidator` (see `providers/gong.go`). The value comes from the connection, so without a check it can point anywhere
+4. If the variable is the whole URL, or the start of it including the host, register a check for it with `setVariableValidator`. The value comes from the connection, so without a check it can point anywhere. This applies to any such variable, whether it comes from the token response (`providers/gong.go`) or the user types it in (`providers/sugarCRM.go`)
 
 **Checks on base URLs from connections** (`common/urlvalidator`) are all on by default. Environment variables change them, mostly for local development:
 
