@@ -57,7 +57,7 @@ func (s *Strategy) Search(ctx context.Context, params *common.SearchParams) (*co
 	}
 
 	if params.NextPage != "" {
-		return s.searchFilesContinue(ctx, params)
+		return s.searchFilesContinue(ctx, params) // validates name+path filter before continuing.
 	}
 
 	criteria, err := resolveFileSearchFilters(params.Filter)
@@ -120,12 +120,17 @@ func (s *Strategy) searchFilesByName(
 		return nil, err
 	}
 
-	return parseFileSearchList(params, resp)
+	return parseFileSearchList(name, params, resp)
 }
 
 func (s *Strategy) searchFilesContinue(
 	ctx context.Context, params *common.SearchParams,
 ) (*common.SearchResult, error) {
+	wantedName, err := requiredNameSearchFilter(params)
+	if err != nil {
+		return nil, err
+	}
+
 	resp, err := s.postRPC(ctx, filesSearchContinueV2Path, map[string]any{
 		"cursor": params.NextPage.String(),
 	})
@@ -133,7 +138,7 @@ func (s *Strategy) searchFilesContinue(
 		return nil, err
 	}
 
-	return parseFileSearchList(params, resp)
+	return parseFileSearchList(wantedName, params, resp)
 }
 
 func (s *Strategy) postRPC(ctx context.Context, path string, body map[string]any) (*common.JSONHTTPResponse, error) {

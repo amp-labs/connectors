@@ -44,13 +44,22 @@ func resolveFileSearchFilters(filter common.SearchFilter) (fileSearchCriteria, e
 	return validateFileSearchCriteria(criteria, seen)
 }
 
-func fileSearchNameFromParams(params *common.SearchParams) string {
+// requiredNameSearchFilter returns the file name for search_v2 flows (initial and continue).
+// Callers must supply the same name and path filters on every page of a name search.
+func requiredNameSearchFilter(params *common.SearchParams) (string, error) {
 	criteria, err := resolveFileSearchFilters(params.Filter)
 	if err != nil {
-		return ""
+		return "", err
 	}
 
-	return criteria.name
+	if criteria.name == "" {
+		return "", fmt.Errorf(
+			"%w: search_v2 requires name and path filters on every request including continuation",
+			ErrInvalidSearchFilter,
+		)
+	}
+
+	return criteria.name, nil
 }
 
 func accumulateFileSearchFilter(

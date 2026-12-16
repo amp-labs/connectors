@@ -1,23 +1,24 @@
 package search
 
 import (
+	"fmt"
+
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/spyzhov/ajson"
 )
 
-func parseFileSearchList(params *common.SearchParams, resp *common.JSONHTTPResponse) (*common.SearchResult, error) {
-	wantedName := fileSearchNameFromParams(params)
-
-	recordsFunc := searchMatchMetadataRecordsExactFileName(wantedName)
+func parseFileSearchList(
+	wantedName string, params *common.SearchParams, resp *common.JSONHTTPResponse,
+) (*common.SearchResult, error) {
 	if wantedName == "" {
-		recordsFunc = extractSearchMatchMetadata
+		return nil, fmt.Errorf("%w: missing file name for search_v2 result filtering", ErrInvalidSearchFilter)
 	}
 
 	return common.ParseResult(
 		resp,
-		recordsFunc,
+		searchMatchMetadataRecordsExactFileName(wantedName),
 		nextSearchCursor,
 		readhelper.MakeMarshaledDataFuncWithId(nil, readhelper.NewIdField("id")),
 		params.Fields,

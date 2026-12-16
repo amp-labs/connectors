@@ -238,6 +238,17 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			},
 		},
 		{
+			Name: "Search continue requires name and path filter",
+			Input: common.SearchParams{
+				ObjectName: objectFiles,
+				Fields:     connectors.Fields("name"),
+				Filter:     testEqFileSearch("id", "id:abc123"),
+				NextPage:   "search-cursor-2",
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{search.ErrInvalidSearchFilter},
+		},
+		{
 			Name: "Missing file returns empty result",
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
