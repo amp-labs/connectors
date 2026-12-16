@@ -32,6 +32,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 	t.Parallel()
 
 	responseMetadata := testutils.DataFromFile(t, "search/get-metadata-file.json")
+	responseMetadataFolder := testutils.DataFromFile(t, "search/get-metadata-folder.json")
 	responseSearchFirst := testutils.DataFromFile(t, "search/search-v2-first-page.json")
 	responseSearchLast := testutils.DataFromFile(t, "search/search-v2-last-page.json")
 	responseSearchNoisy := testutils.DataFromFile(t, "search/search-v2-noisy-page.json")
@@ -108,6 +109,24 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				}},
 				Done: true,
 			},
+		},
+		{
+			Name: "Search by id ignores folder metadata",
+			Input: common.SearchParams{
+				ObjectName: objectFiles,
+				Fields:     connectors.Fields("id", "name"),
+				Filter:     eqFileSearch("id", "id:folder123"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodPOST(),
+					mockcond.Path("/2/files/get_metadata"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseMetadataFolder),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.SearchResult{Rows: 0, Done: true},
 		},
 		{
 			Name: "Search by name requires folder path",

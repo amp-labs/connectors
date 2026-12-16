@@ -34,8 +34,8 @@ var (
 // Search looks up files by id, full path, or file name within a folder.
 //
 // Supported filters (eq only; multiple filters are AND-joined where noted):
-//   - id — POST /2/files/get_metadata with that id (e.g. id:abc).
-//   - path_display or path_lower (alone) — exact path via get_metadata.
+//   - id — POST /2/files/get_metadata with that id (e.g. id:abc); only .tag=file is returned.
+//   - path_display or path_lower (alone) — exact path via get_metadata; only .tag=file is returned.
 //   - name plus path — scopes a search_v2 query under path (use "" for root), then keeps only
 //     active files whose name exactly equals the filter (search_v2 itself is fuzzy).
 //
@@ -126,31 +126,49 @@ func accumulateFileSearchFilter(
 func applyFileSearchFieldValue(criteria *fileSearchCriteria, fieldName, value string) error {
 	switch fieldName {
 	case "id":
-		criteria.id = strings.TrimSpace(value)
-		if criteria.id == "" {
-			return fmt.Errorf("%w: id is empty", errInvalidSearchFilter)
-		}
+		return applyFileSearchID(criteria, value)
 	case searchFieldName:
-		criteria.name = strings.TrimSpace(value)
-		if criteria.name == "" {
-			return fmt.Errorf("%w: name is empty", errInvalidSearchFilter)
-		}
+		return applyFileSearchName(criteria, value)
 	case searchFieldPathDisplay, searchFieldPathLower:
-		path := strings.TrimSpace(value)
-		if path == "" {
-			return fmt.Errorf("%w: %s is empty", errInvalidSearchFilter, fieldName)
-		}
-
-		if criteria.filePath != "" && criteria.filePath != path {
-			return fmt.Errorf("%w: path_display and path_lower conflict", errUnsupportedFilterMix)
-		}
-
-		criteria.filePath = path
+		return applyFileSearchPath(criteria, fieldName, value)
 	case searchFieldFolderPath:
 		criteria.folderPath = value
+
+		return nil
 	default:
 		return fmt.Errorf("%w: %q", errUnsupportedSearchField, fieldName)
 	}
+}
+
+func applyFileSearchID(criteria *fileSearchCriteria, value string) error {
+	criteria.id = strings.TrimSpace(value)
+	if criteria.id == "" {
+		return fmt.Errorf("%w: id is empty", errInvalidSearchFilter)
+	}
+
+	return nil
+}
+
+func applyFileSearchName(criteria *fileSearchCriteria, value string) error {
+	criteria.name = strings.TrimSpace(value)
+	if criteria.name == "" {
+		return fmt.Errorf("%w: name is empty", errInvalidSearchFilter)
+	}
+
+	return nil
+}
+
+func applyFileSearchPath(criteria *fileSearchCriteria, fieldName, value string) error {
+	path := strings.TrimSpace(value)
+	if path == "" {
+		return fmt.Errorf("%w: %s is empty", errInvalidSearchFilter, fieldName)
+	}
+
+	if criteria.filePath != "" && criteria.filePath != path {
+		return fmt.Errorf("%w: path_display and path_lower conflict", errUnsupportedFilterMix)
+	}
+
+	criteria.filePath = path
 
 	return nil
 }
@@ -215,7 +233,7 @@ func (c *Connector) searchFileByMetadataPath(
 
 	return common.ParseResult(
 		resp,
-		singleNodeRecords,
+		singleActiveFileMetadataRecords,
 		func(*ajson.Node) (string, error) { return "", nil },
 		readhelper.MakeMarshaledDataFuncWithId(nil, readhelper.NewIdField("id")),
 		params.Fields,
@@ -319,12 +337,30 @@ func emptySearchResult() *common.SearchResult {
 	}
 }
 
-func singleNodeRecords(node *ajson.Node) ([]*ajson.Node, error) {
+func singleActiveFileMetadataRecords(node *ajson.Node) ([]*ajson.Node, error) {
 	if node == nil || node.IsNull() {
 		return nil, nil
 	}
 
+	isFile, err := isFileMetadataTag(node)
+	if err != nil {
+		return nil, err
+	}
+
+	if !isFile {
+		return nil, nil
+	}
+
 	return []*ajson.Node{node}, nil
+}
+
+func isFileMetadataTag(node *ajson.Node) (bool, error) {
+	tag, err := jsonquery.New(node).StringOptional(".tag")
+	if err != nil {
+		return false, err
+	}
+
+	return tag != nil && *tag == "file", nil
 }
 
 func searchMatchMetadataRecordsExactFileName(wantedName string) func(*ajson.Node) ([]*ajson.Node, error) {
@@ -385,13 +421,9 @@ func filterExactFileNameMatches(records []*ajson.Node, wantedName string) ([]*aj
 }
 
 func isExactActiveFileNameMatch(node *ajson.Node, wantedName string) (bool, error) {
-	tag, err := jsonquery.New(node).StringOptional(".tag")
-	if err != nil {
+	isFile, err := isFileMetadataTag(node)
+	if err != nil || !isFile {
 		return false, err
-	}
-
-	if tag == nil || *tag != "file" {
-		return false, nil
 	}
 
 	name, err := jsonquery.New(node).StringRequired("name")
