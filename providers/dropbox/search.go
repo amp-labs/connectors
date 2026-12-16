@@ -258,11 +258,18 @@ func isFileLookupNotFound(err error) bool {
 	}
 
 	var httpErr *common.HTTPError
-	if errors.As(err, &httpErr) && httpErr.Status == http.StatusNotFound {
-		return true
+	if errors.As(err, &httpErr) {
+		if httpErr.Status == http.StatusNotFound {
+			return true
+		}
+
+		// get_metadata returns 409 path/not_found when the id or path does not exist.
+		if httpErr.Status == http.StatusConflict && strings.Contains(err.Error(), "path/not_found") {
+			return true
+		}
 	}
 
-	return false
+	return strings.Contains(err.Error(), "path/not_found")
 }
 
 func emptySearchResult() *common.SearchResult {
@@ -299,8 +306,29 @@ func searchMatchMetadataRecords(node *ajson.Node) ([]*ajson.Node, error) {
 			return nil, metaErr
 		}
 
-		records = append(records, metadata)
+		fileMeta, unwrapErr := unwrapSearchFileMetadata(metadata)
+		if unwrapErr != nil {
+			return nil, unwrapErr
+		}
+
+		records = append(records, fileMeta)
 	}
 
 	return records, nil
+}
+
+// unwrapSearchFileMetadata normalizes search_v2 match metadata.
+// Live responses may use a MetadataV2 wrapper ({".tag":"metadata","metadata":{...}})
+// instead of a bare FileMetadata/FolderMetadata object.
+func unwrapSearchFileMetadata(node *ajson.Node) (*ajson.Node, error) {
+	tag, err := jsonquery.New(node).StringOptional(".tag")
+	if err != nil {
+		return nil, err
+	}
+
+	if tag != nil && *tag == "metadata" {
+		return jsonquery.New(node).ObjectRequired("metadata")
+	}
+
+	return node, nil
 }
