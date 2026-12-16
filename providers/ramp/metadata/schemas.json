@@ -63,6 +63,11 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "entity_remote_ids": {
+              "displayName": "entity_remote_ids",
+              "valueType": "other",
+              "providerType": "array"
+            },
             "gl_account_category_info": {
               "displayName": "gl_account_category_info",
               "valueType": "other"
@@ -96,6 +101,21 @@
               "displayName": "updated_at",
               "valueType": "string",
               "providerType": "string"
+            },
+            "visibility": {
+              "displayName": "visibility",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "HIDDEN",
+                  "displayValue": "HIDDEN"
+                },
+                {
+                  "value": "VISIBLE",
+                  "displayValue": "VISIBLE"
+                }
+              ]
             }
           }
         },
@@ -184,6 +204,43 @@
             }
           }
         },
+        "accounting/tax/rates": {
+          "displayName": "Accounting Tax Rates",
+          "path": "/accounting/tax/rates",
+          "responseKey": "data",
+          "fields": {
+            "accounting_connection_id": {
+              "displayName": "accounting_connection_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "accounting_gl_account_id": {
+              "displayName": "accounting_gl_account_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "ramp_id": {
+              "displayName": "ramp_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "rate": {
+              "displayName": "rate",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
         "accounting/vendors": {
           "displayName": "Accounting Vendors",
           "path": "/accounting/vendors",
@@ -203,6 +260,11 @@
               "displayName": "created_at",
               "valueType": "string",
               "providerType": "string"
+            },
+            "entity_remote_ids": {
+              "displayName": "entity_remote_ids",
+              "valueType": "other",
+              "providerType": "array"
             },
             "id": {
               "displayName": "id",
@@ -317,13 +379,115 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "account_subtype": {
+              "displayName": "account_subtype",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "connection_provider": {
+              "displayName": "connection_provider",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "finicity",
+                  "displayValue": "finicity"
+                },
+                {
+                  "value": "manual",
+                  "displayValue": "manual"
+                },
+                {
+                  "value": "plaid",
+                  "displayValue": "plaid"
+                },
+                {
+                  "value": "ramp_brokerage",
+                  "displayValue": "ramp_brokerage"
+                },
+                {
+                  "value": "ramp_wallet",
+                  "displayValue": "ramp_wallet"
+                },
+                {
+                  "value": "teller",
+                  "displayValue": "teller"
+                }
+              ]
+            },
             "financial_institution_name": {
               "displayName": "financial_institution_name",
               "valueType": "string",
               "providerType": "string"
             },
+            "has_ach_details": {
+              "displayName": "has_ach_details",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
             "id": {
               "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "banking/accounts": {
+          "displayName": "Banking Accounts",
+          "path": "/banking/accounts",
+          "responseKey": "data",
+          "fields": {
+            "account_type": {
+              "displayName": "account_type",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "BROKERAGE_ACCOUNT",
+                  "displayValue": "BROKERAGE_ACCOUNT"
+                },
+                {
+                  "value": "MANAGED_PORTFOLIO_ACCOUNT",
+                  "displayValue": "MANAGED_PORTFOLIO_ACCOUNT"
+                },
+                {
+                  "value": "WALLET_ACCOUNT",
+                  "displayValue": "WALLET_ACCOUNT"
+                }
+              ]
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "billing/statements": {
+          "displayName": "Billing Statements",
+          "path": "/billing/statements",
+          "responseKey": "data",
+          "fields": {
+            "amount": {
+              "displayName": "amount",
+              "valueType": "other"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "statement_period": {
+              "displayName": "statement_period",
+              "valueType": "other"
+            },
+            "statement_url": {
+              "displayName": "statement_url",
               "valueType": "string",
               "providerType": "string"
             }
@@ -346,6 +510,10 @@
             },
             "amount": {
               "displayName": "amount",
+              "valueType": "other"
+            },
+            "applied_early_payment_discount": {
+              "displayName": "applied_early_payment_discount",
               "valueType": "other"
             },
             "applied_vendor_credits": {
@@ -384,6 +552,11 @@
               "displayName": "archived_at",
               "valueType": "string",
               "providerType": "string"
+            },
+            "attachments": {
+              "displayName": "attachments",
+              "valueType": "other",
+              "providerType": "array"
             },
             "bill_owner": {
               "displayName": "bill_owner",
@@ -449,6 +622,16 @@
               "valueType": "other",
               "providerType": "array"
             },
+            "is_payment_sync_ready": {
+              "displayName": "is_payment_sync_ready",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "is_withholding_release": {
+              "displayName": "is_withholding_release",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
             "issued_at": {
               "displayName": "issued_at",
               "valueType": "string",
@@ -488,6 +671,11 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "related_bills": {
+              "displayName": "related_bills",
+              "valueType": "other",
+              "providerType": "array"
+            },
             "remote_id": {
               "displayName": "remote_id",
               "valueType": "string",
@@ -524,6 +712,10 @@
                 {
                   "value": "ARCHIVED",
                   "displayValue": "ARCHIVED"
+                },
+                {
+                  "value": "AWAITING_PAYMENT",
+                  "displayValue": "AWAITING_PAYMENT"
                 },
                 {
                   "value": "AWAITING_RELEASE",
@@ -574,8 +766,16 @@
                   "displayValue": "PENDING_VENDOR_APPROVAL"
                 },
                 {
+                  "value": "TRANSACTION_PENDING",
+                  "displayValue": "TRANSACTION_PENDING"
+                },
+                {
                   "value": "WAITING_FOR_TRANSACTION_MATCH",
                   "displayValue": "WAITING_FOR_TRANSACTION_MATCH"
+                },
+                {
+                  "value": "WAITING_FOR_TRANSFER_MATCH",
+                  "displayValue": "WAITING_FOR_TRANSFER_MATCH"
                 },
                 {
                   "value": "WAITING_FOR_VENDOR",
@@ -691,6 +891,85 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "payment_method": {
+              "displayName": "payment_method",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "ACH",
+                  "displayValue": "ACH"
+                },
+                {
+                  "value": "AUTOMATIC_CARD_PAYMENT",
+                  "displayValue": "AUTOMATIC_CARD_PAYMENT"
+                },
+                {
+                  "value": "CARD",
+                  "displayValue": "CARD"
+                },
+                {
+                  "value": "CHECK",
+                  "displayValue": "CHECK"
+                },
+                {
+                  "value": "CRYPTO_WALLET_TRANSFER",
+                  "displayValue": "CRYPTO_WALLET_TRANSFER"
+                },
+                {
+                  "value": "DIRECT_DEBIT",
+                  "displayValue": "DIRECT_DEBIT"
+                },
+                {
+                  "value": "DOMESTIC_WIRE",
+                  "displayValue": "DOMESTIC_WIRE"
+                },
+                {
+                  "value": "EARLY_PAYMENT_DISCOUNT",
+                  "displayValue": "EARLY_PAYMENT_DISCOUNT"
+                },
+                {
+                  "value": "FED_NOW",
+                  "displayValue": "FED_NOW"
+                },
+                {
+                  "value": "INTERNATIONAL",
+                  "displayValue": "INTERNATIONAL"
+                },
+                {
+                  "value": "LOCAL_BANK_TRANSFER",
+                  "displayValue": "LOCAL_BANK_TRANSFER"
+                },
+                {
+                  "value": "ONE_TIME_CARD",
+                  "displayValue": "ONE_TIME_CARD"
+                },
+                {
+                  "value": "ONE_TIME_CARD_DELIVERY",
+                  "displayValue": "ONE_TIME_CARD_DELIVERY"
+                },
+                {
+                  "value": "PAID_MANUALLY",
+                  "displayValue": "PAID_MANUALLY"
+                },
+                {
+                  "value": "RTP",
+                  "displayValue": "RTP"
+                },
+                {
+                  "value": "SWIFT",
+                  "displayValue": "SWIFT"
+                },
+                {
+                  "value": "UNSPECIFIED",
+                  "displayValue": "UNSPECIFIED"
+                },
+                {
+                  "value": "VENDOR_CREDIT",
+                  "displayValue": "VENDOR_CREDIT"
+                }
+              ]
+            },
             "posting_date": {
               "displayName": "posting_date",
               "valueType": "string",
@@ -698,6 +977,11 @@
             },
             "remote_id": {
               "displayName": "remote_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "source_bank_account_id": {
+              "displayName": "source_bank_account_id",
               "valueType": "string",
               "providerType": "string"
             },
@@ -712,6 +996,11 @@
             "vendor": {
               "displayName": "vendor",
               "valueType": "other"
+            },
+            "vendor_account_id": {
+              "displayName": "vendor_account_id",
+              "valueType": "string",
+              "providerType": "string"
             },
             "vendor_memo": {
               "displayName": "vendor_memo",
@@ -814,6 +1103,141 @@
                   "displayValue": "UNACTIVATED"
                 }
               ]
+            }
+          }
+        },
+        "cards/physical": {
+          "displayName": "Physical Cards",
+          "path": "/cards/physical",
+          "responseKey": "data",
+          "fields": {
+            "automatic_routing_enabled": {
+              "displayName": "automatic_routing_enabled",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "cardholder_id": {
+              "displayName": "cardholder_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "cardholder_name": {
+              "displayName": "cardholder_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "created_at": {
+              "displayName": "created_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "display_name": {
+              "displayName": "display_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "expiration": {
+              "displayName": "expiration",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "fulfillment": {
+              "displayName": "fulfillment",
+              "valueType": "other"
+            },
+            "fund_id": {
+              "displayName": "fund_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "has_program_overridden": {
+              "displayName": "has_program_overridden",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "is_physical": {
+              "displayName": "is_physical",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "is_primary": {
+              "displayName": "is_primary",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "is_suspended": {
+              "displayName": "is_suspended",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "last_four": {
+              "displayName": "last_four",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "state": {
+              "displayName": "state",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "ACTIVE",
+                  "displayValue": "ACTIVE"
+                },
+                {
+                  "value": "CHIP_LOCKED",
+                  "displayValue": "CHIP_LOCKED"
+                },
+                {
+                  "value": "SUSPENDED",
+                  "displayValue": "SUSPENDED"
+                },
+                {
+                  "value": "TERMINATED",
+                  "displayValue": "TERMINATED"
+                },
+                {
+                  "value": "UNACTIVATED",
+                  "displayValue": "UNACTIVATED"
+                }
+              ]
+            }
+          }
+        },
+        "cards/virtual": {
+          "displayName": "Virtual Cards",
+          "path": "/cards/virtual",
+          "responseKey": "data",
+          "fields": {
+            "created_at": {
+              "displayName": "created_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "fund_id": {
+              "displayName": "fund_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "is_card_suspended": {
+              "displayName": "is_card_suspended",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "user_id": {
+              "displayName": "user_id",
+              "valueType": "string",
+              "providerType": "string"
             }
           }
         },
@@ -1347,6 +1771,10 @@
                   "displayValue": "OMR"
                 },
                 {
+                  "value": "OPEN_USD",
+                  "displayValue": "OPEN_USD"
+                },
+                {
                   "value": "PAB",
                   "displayValue": "PAB"
                 },
@@ -1515,6 +1943,10 @@
                   "displayValue": "USDC"
                 },
                 {
+                  "value": "USDG",
+                  "displayValue": "USDG"
+                },
+                {
                   "value": "USDT",
                   "displayValue": "USDT"
                 },
@@ -1656,6 +2088,16 @@
                 }
               ]
             },
+            "custom_record_fields": {
+              "displayName": "custom_record_fields",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "default_bill_pay_payment_account_id": {
+              "displayName": "default_bill_pay_payment_account_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
             "entity_name": {
               "displayName": "entity_name",
               "valueType": "string",
@@ -1680,6 +2122,102 @@
               "displayName": "payment_accounts",
               "valueType": "other",
               "providerType": "array"
+            }
+          }
+        },
+        "funds": {
+          "displayName": "Funds",
+          "path": "/funds",
+          "responseKey": "data",
+          "fields": {
+            "balance": {
+              "displayName": "balance",
+              "valueType": "other"
+            },
+            "cards": {
+              "displayName": "cards",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "created_at": {
+              "displayName": "created_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "display_name": {
+              "displayName": "display_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "entity_id": {
+              "displayName": "entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "is_exempt_from_policy_agent": {
+              "displayName": "is_exempt_from_policy_agent",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "is_shareable": {
+              "displayName": "is_shareable",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "members": {
+              "displayName": "members",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "overrides_spend_program": {
+              "displayName": "overrides_spend_program",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "permitted_spend_types": {
+              "displayName": "permitted_spend_types",
+              "valueType": "other"
+            },
+            "spend_program_id": {
+              "displayName": "spend_program_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "spending_restrictions": {
+              "displayName": "spending_restrictions",
+              "valueType": "other"
+            },
+            "state": {
+              "displayName": "state",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "ACTIVE",
+                  "displayValue": "ACTIVE"
+                },
+                {
+                  "value": "ARCHIVED",
+                  "displayValue": "ARCHIVED"
+                },
+                {
+                  "value": "SUSPENDED",
+                  "displayValue": "SUSPENDED"
+                },
+                {
+                  "value": "TERMINATED",
+                  "displayValue": "TERMINATED"
+                }
+              ]
+            },
+            "suspension": {
+              "displayName": "suspension",
+              "valueType": "other"
             }
           }
         },
@@ -1897,6 +2435,367 @@
             },
             "sk_category_name": {
               "displayName": "sk_category_name",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "payments": {
+          "displayName": "Payments",
+          "path": "/payments",
+          "responseKey": "data",
+          "fields": {
+            "amount": {
+              "displayName": "amount",
+              "valueType": "other"
+            },
+            "check_details": {
+              "displayName": "check_details",
+              "valueType": "other"
+            },
+            "customer_friendly_payment_id": {
+              "displayName": "customer_friendly_payment_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "entity_id": {
+              "displayName": "entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "external_invoice_number": {
+              "displayName": "external_invoice_number",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "external_ref": {
+              "displayName": "external_ref",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "failure_reason": {
+              "displayName": "failure_reason",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "ACCOUNT_HOLDER_DECEASED",
+                  "displayValue": "ACCOUNT_HOLDER_DECEASED"
+                },
+                {
+                  "value": "CARD_DECLINED",
+                  "displayValue": "CARD_DECLINED"
+                },
+                {
+                  "value": "CARD_DETAILS_INVALID",
+                  "displayValue": "CARD_DETAILS_INVALID"
+                },
+                {
+                  "value": "CARD_INSUFFICIENT_FUNDS",
+                  "displayValue": "CARD_INSUFFICIENT_FUNDS"
+                },
+                {
+                  "value": "CARD_PROCESSING_ERROR",
+                  "displayValue": "CARD_PROCESSING_ERROR"
+                },
+                {
+                  "value": "CARD_REVERIFICATION_REQUIRED",
+                  "displayValue": "CARD_REVERIFICATION_REQUIRED"
+                },
+                {
+                  "value": "CHECK_ATTACHMENT_REJECTED",
+                  "displayValue": "CHECK_ATTACHMENT_REJECTED"
+                },
+                {
+                  "value": "CHECK_DELIVERY_FAILURE",
+                  "displayValue": "CHECK_DELIVERY_FAILURE"
+                },
+                {
+                  "value": "CHECK_DEPOSIT_REJECTED",
+                  "displayValue": "CHECK_DEPOSIT_REJECTED"
+                },
+                {
+                  "value": "CHECK_DEPOSIT_RETURNED",
+                  "displayValue": "CHECK_DEPOSIT_RETURNED"
+                },
+                {
+                  "value": "CHECK_EXPIRED",
+                  "displayValue": "CHECK_EXPIRED"
+                },
+                {
+                  "value": "CHECK_VOIDED",
+                  "displayValue": "CHECK_VOIDED"
+                },
+                {
+                  "value": "CHECK_WITHDRAWAL_COMPLIANCE_REVIEW",
+                  "displayValue": "CHECK_WITHDRAWAL_COMPLIANCE_REVIEW"
+                },
+                {
+                  "value": "CHECK_WITHDRAWAL_FRAUD_RISK",
+                  "displayValue": "CHECK_WITHDRAWAL_FRAUD_RISK"
+                },
+                {
+                  "value": "CHECK_WITHDRAWAL_INSUFFICIENT_BALANCE",
+                  "displayValue": "CHECK_WITHDRAWAL_INSUFFICIENT_BALANCE"
+                },
+                {
+                  "value": "CHECK_WITHDRAWAL_RECIPIENT_NAME_MISMATCH",
+                  "displayValue": "CHECK_WITHDRAWAL_RECIPIENT_NAME_MISMATCH"
+                },
+                {
+                  "value": "CHECK_WITHDRAWAL_RETURNED",
+                  "displayValue": "CHECK_WITHDRAWAL_RETURNED"
+                },
+                {
+                  "value": "CHECK_WITHDRAWAL_STOP_PAYMENT",
+                  "displayValue": "CHECK_WITHDRAWAL_STOP_PAYMENT"
+                },
+                {
+                  "value": "DEBIT_DISPUTED",
+                  "displayValue": "DEBIT_DISPUTED"
+                },
+                {
+                  "value": "DUPLICATE_ACH_ENTRY",
+                  "displayValue": "DUPLICATE_ACH_ENTRY"
+                },
+                {
+                  "value": "FAILURE_NOT_RECOGNIZED",
+                  "displayValue": "FAILURE_NOT_RECOGNIZED"
+                },
+                {
+                  "value": "INTERNATIONAL_DIRECT_DEBIT_INSTRUMENT_UNAVAILABLE",
+                  "displayValue": "INTERNATIONAL_DIRECT_DEBIT_INSTRUMENT_UNAVAILABLE"
+                },
+                {
+                  "value": "INTERNATIONAL_PROVIDER_UNAVAILABLE",
+                  "displayValue": "INTERNATIONAL_PROVIDER_UNAVAILABLE"
+                },
+                {
+                  "value": "INVALID_BANK_BRANCH",
+                  "displayValue": "INVALID_BANK_BRANCH"
+                },
+                {
+                  "value": "INVALID_ROUTING_NUMBER",
+                  "displayValue": "INVALID_ROUTING_NUMBER"
+                },
+                {
+                  "value": "MANDATE_DATA_MISMATCH",
+                  "displayValue": "MANDATE_DATA_MISMATCH"
+                },
+                {
+                  "value": "MISSING_PAYEE_BANK_ACCOUNT",
+                  "displayValue": "MISSING_PAYEE_BANK_ACCOUNT"
+                },
+                {
+                  "value": "MISSING_PAYER_BANK_ACCOUNT",
+                  "displayValue": "MISSING_PAYER_BANK_ACCOUNT"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_CLOSED",
+                  "displayValue": "PAYEE_ACCOUNT_CLOSED"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_FROZEN",
+                  "displayValue": "PAYEE_ACCOUNT_FROZEN"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_INVALID_BENEFICIARY_DETAILS",
+                  "displayValue": "PAYEE_ACCOUNT_INVALID_BENEFICIARY_DETAILS"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_NON_TRANSACTIONAL",
+                  "displayValue": "PAYEE_ACCOUNT_NON_TRANSACTIONAL"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_NOT_FOUND",
+                  "displayValue": "PAYEE_ACCOUNT_NOT_FOUND"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_REJECTED_PAYMENT",
+                  "displayValue": "PAYEE_ACCOUNT_REJECTED_PAYMENT"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_WRONG_CURRENCY",
+                  "displayValue": "PAYEE_ACCOUNT_WRONG_CURRENCY"
+                },
+                {
+                  "value": "PAYEE_ACCOUNT_WRONG_NAME",
+                  "displayValue": "PAYEE_ACCOUNT_WRONG_NAME"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_CLOSED",
+                  "displayValue": "PAYER_ACCOUNT_CLOSED"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_DEBIT_BLOCK",
+                  "displayValue": "PAYER_ACCOUNT_DEBIT_BLOCK"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_FROZEN",
+                  "displayValue": "PAYER_ACCOUNT_FROZEN"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_INSUFFICIENT_FUNDS",
+                  "displayValue": "PAYER_ACCOUNT_INSUFFICIENT_FUNDS"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_NON_TRANSACTIONAL",
+                  "displayValue": "PAYER_ACCOUNT_NON_TRANSACTIONAL"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_NOT_FOUND",
+                  "displayValue": "PAYER_ACCOUNT_NOT_FOUND"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_WRONG_CURRENCY",
+                  "displayValue": "PAYER_ACCOUNT_WRONG_CURRENCY"
+                },
+                {
+                  "value": "PAYER_ACCOUNT_WRONG_NAME",
+                  "displayValue": "PAYER_ACCOUNT_WRONG_NAME"
+                },
+                {
+                  "value": "PAYER_OUTSTANDING_BALANCE",
+                  "displayValue": "PAYER_OUTSTANDING_BALANCE"
+                },
+                {
+                  "value": "PAYMENT_FREEZE",
+                  "displayValue": "PAYMENT_FREEZE"
+                },
+                {
+                  "value": "PAYMENT_RETURNED_BY_PROVIDER",
+                  "displayValue": "PAYMENT_RETURNED_BY_PROVIDER"
+                },
+                {
+                  "value": "PROVIDER_ACCOUNT_FROZEN",
+                  "displayValue": "PROVIDER_ACCOUNT_FROZEN"
+                },
+                {
+                  "value": "PROVIDER_FUNDING_WINDOW_EXPIRED",
+                  "displayValue": "PROVIDER_FUNDING_WINDOW_EXPIRED"
+                },
+                {
+                  "value": "QUOTE_REJECTED_BY_PROVIDER",
+                  "displayValue": "QUOTE_REJECTED_BY_PROVIDER"
+                },
+                {
+                  "value": "QUOTE_TRANSFER_TOO_EXPENSIVE",
+                  "displayValue": "QUOTE_TRANSFER_TOO_EXPENSIVE"
+                },
+                {
+                  "value": "SETTLEMENT_PAYMENT_CANCELED",
+                  "displayValue": "SETTLEMENT_PAYMENT_CANCELED"
+                },
+                {
+                  "value": "UNRESOLVED_COMPLIANCE_RFI",
+                  "displayValue": "UNRESOLVED_COMPLIANCE_RFI"
+                },
+                {
+                  "value": "UNRESOLVED_NO_DQ_INSUFFICIENT_FUNDS",
+                  "displayValue": "UNRESOLVED_NO_DQ_INSUFFICIENT_FUNDS"
+                },
+                {
+                  "value": "UNSUPPORTED_BY_BANKING_PARTNER",
+                  "displayValue": "UNSUPPORTED_BY_BANKING_PARTNER"
+                },
+                {
+                  "value": "WIRE_INCORRECT_ACCOUNT_NUMBER",
+                  "displayValue": "WIRE_INCORRECT_ACCOUNT_NUMBER"
+                },
+                {
+                  "value": "WIRE_INCORRECT_BENEFICIARY_DETAILS",
+                  "displayValue": "WIRE_INCORRECT_BENEFICIARY_DETAILS"
+                }
+              ]
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "is_cancelable": {
+              "displayName": "is_cancelable",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "payment_method": {
+              "displayName": "payment_method",
+              "valueType": "other"
+            },
+            "scheduled_date": {
+              "displayName": "scheduled_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "source_bank_account_id": {
+              "displayName": "source_bank_account_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "CANCELED",
+                  "displayValue": "CANCELED"
+                },
+                {
+                  "value": "COMPLETED",
+                  "displayValue": "COMPLETED"
+                },
+                {
+                  "value": "ERROR",
+                  "displayValue": "ERROR"
+                },
+                {
+                  "value": "PROCESSING",
+                  "displayValue": "PROCESSING"
+                },
+                {
+                  "value": "SCHEDULED",
+                  "displayValue": "SCHEDULED"
+                }
+              ]
+            },
+            "status_detail": {
+              "displayName": "status_detail",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "CANCELED",
+                  "displayValue": "CANCELED"
+                },
+                {
+                  "value": "DEBITING",
+                  "displayValue": "DEBITING"
+                },
+                {
+                  "value": "DELIVERED",
+                  "displayValue": "DELIVERED"
+                },
+                {
+                  "value": "FAILED",
+                  "displayValue": "FAILED"
+                },
+                {
+                  "value": "INITIATED",
+                  "displayValue": "INITIATED"
+                },
+                {
+                  "value": "SCHEDULED",
+                  "displayValue": "SCHEDULED"
+                },
+                {
+                  "value": "TRANSFERRING_TO_VENDOR",
+                  "displayValue": "TRANSFERRING_TO_VENDOR"
+                }
+              ]
+            },
+            "vendor_id": {
+              "displayName": "vendor_id",
               "valueType": "string",
               "providerType": "string"
             }
@@ -2141,6 +3040,11 @@
               "displayName": "vendor_id",
               "valueType": "string",
               "providerType": "string"
+            },
+            "withholding_default_rate": {
+              "displayName": "withholding_default_rate",
+              "valueType": "string",
+              "providerType": "string"
             }
           }
         },
@@ -2159,8 +3063,17 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "ocr": {
+              "displayName": "ocr",
+              "valueType": "other"
+            },
             "receipt_url": {
               "displayName": "receipt_url",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "reimbursement_id": {
+              "displayName": "reimbursement_id",
               "valueType": "string",
               "providerType": "string"
             },
@@ -2191,11 +3104,6 @@
               "valueType": "other",
               "providerType": "array"
             },
-            "amount": {
-              "displayName": "amount",
-              "valueType": "other",
-              "providerType": "number"
-            },
             "approved_at": {
               "displayName": "approved_at",
               "valueType": "string",
@@ -2208,11 +3116,6 @@
             },
             "created_at": {
               "displayName": "created_at",
-              "valueType": "string",
-              "providerType": "string"
-            },
-            "currency": {
-              "displayName": "currency",
               "valueType": "string",
               "providerType": "string"
             },
@@ -2246,10 +3149,51 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "entity_amount": {
+              "displayName": "entity_amount",
+              "valueType": "other"
+            },
             "entity_id": {
               "displayName": "entity_id",
               "valueType": "string",
               "providerType": "string"
+            },
+            "external_approval": {
+              "displayName": "external_approval",
+              "valueType": "other"
+            },
+            "fund_id": {
+              "displayName": "fund_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "funding_payment_id": {
+              "displayName": "funding_payment_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "funding_source": {
+              "displayName": "funding_source",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "NOT_RAMP_FUNDED",
+                  "displayValue": "NOT_RAMP_FUNDED"
+                },
+                {
+                  "value": "PAID_OUTSIDE_RAMP",
+                  "displayValue": "PAID_OUTSIDE_RAMP"
+                },
+                {
+                  "value": "PENDING",
+                  "displayValue": "PENDING"
+                },
+                {
+                  "value": "RAMP_FUNDED",
+                  "displayValue": "RAMP_FUNDED"
+                }
+              ]
             },
             "id": {
               "displayName": "id",
@@ -2271,14 +3215,14 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "merchant_amount": {
+              "displayName": "merchant_amount",
+              "valueType": "other"
+            },
             "merchant_id": {
               "displayName": "merchant_id",
               "valueType": "string",
               "providerType": "string"
-            },
-            "original_reimbursement_amount": {
-              "displayName": "original_reimbursement_amount",
-              "valueType": "other"
             },
             "payee_amount": {
               "displayName": "payee_amount",
@@ -2384,6 +3328,14 @@
                   "displayValue": "MISSING_ACH"
                 },
                 {
+                  "value": "PAYROLL_FAILED",
+                  "displayValue": "PAYROLL_FAILED"
+                },
+                {
+                  "value": "PAYROLL_SUBMITTED",
+                  "displayValue": "PAYROLL_SUBMITTED"
+                },
+                {
                   "value": "PENDING",
                   "displayValue": "PENDING"
                 },
@@ -2402,6 +3354,10 @@
                 {
                   "value": "REIMBURSED",
                   "displayValue": "REIMBURSED"
+                },
+                {
+                  "value": "REIMBURSED_VIA_PAYROLL",
+                  "displayValue": "REIMBURSED_VIA_PAYROLL"
                 },
                 {
                   "value": "REIMBURSED_VIA_PUSH",
@@ -2441,6 +3397,10 @@
               "displayName": "synced_at",
               "valueType": "string",
               "providerType": "string"
+            },
+            "toll_amount": {
+              "displayName": "toll_amount",
+              "valueType": "other"
             },
             "trace_id": {
               "displayName": "trace_id",
@@ -2502,6 +3462,293 @@
               "displayName": "user_id",
               "valueType": "string",
               "providerType": "string"
+            },
+            "vehicle_mileage_class": {
+              "displayName": "vehicle_mileage_class",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "AUSTRIA_BICYCLE",
+                  "displayValue": "AUSTRIA_BICYCLE"
+                },
+                {
+                  "value": "AUSTRIA_CAR",
+                  "displayValue": "AUSTRIA_CAR"
+                },
+                {
+                  "value": "AUSTRIA_CAR_WITH_PASSENGER",
+                  "displayValue": "AUSTRIA_CAR_WITH_PASSENGER"
+                },
+                {
+                  "value": "AUSTRIA_MOTORBIKE",
+                  "displayValue": "AUSTRIA_MOTORBIKE"
+                },
+                {
+                  "value": "CZECH_CAR",
+                  "displayValue": "CZECH_CAR"
+                },
+                {
+                  "value": "CZECH_MOTORCYCLE",
+                  "displayValue": "CZECH_MOTORCYCLE"
+                },
+                {
+                  "value": "DENMARK_BIKE_SCOOTER",
+                  "displayValue": "DENMARK_BIKE_SCOOTER"
+                },
+                {
+                  "value": "DENMARK_CAR_MOTORCYCLE",
+                  "displayValue": "DENMARK_CAR_MOTORCYCLE"
+                },
+                {
+                  "value": "FINLAND_ATV",
+                  "displayValue": "FINLAND_ATV"
+                },
+                {
+                  "value": "FINLAND_CAR",
+                  "displayValue": "FINLAND_CAR"
+                },
+                {
+                  "value": "FINLAND_CAR_HEAVY_CARGO",
+                  "displayValue": "FINLAND_CAR_HEAVY_CARGO"
+                },
+                {
+                  "value": "FINLAND_CAR_TOWING_CARAVAN",
+                  "displayValue": "FINLAND_CAR_TOWING_CARAVAN"
+                },
+                {
+                  "value": "FINLAND_CAR_TOWING_HEAVY_LOAD",
+                  "displayValue": "FINLAND_CAR_TOWING_HEAVY_LOAD"
+                },
+                {
+                  "value": "FINLAND_CAR_TOWING_TRAILER",
+                  "displayValue": "FINLAND_CAR_TOWING_TRAILER"
+                },
+                {
+                  "value": "FINLAND_CAR_TRANSPORTING_DOG",
+                  "displayValue": "FINLAND_CAR_TRANSPORTING_DOG"
+                },
+                {
+                  "value": "FINLAND_CAR_UNPAVED_ROADS",
+                  "displayValue": "FINLAND_CAR_UNPAVED_ROADS"
+                },
+                {
+                  "value": "FINLAND_COMPANY_CAR",
+                  "displayValue": "FINLAND_COMPANY_CAR"
+                },
+                {
+                  "value": "FINLAND_MOPED",
+                  "displayValue": "FINLAND_MOPED"
+                },
+                {
+                  "value": "FINLAND_MOTORBOAT_50_HP_OR_LESS",
+                  "displayValue": "FINLAND_MOTORBOAT_50_HP_OR_LESS"
+                },
+                {
+                  "value": "FINLAND_MOTORBOAT_OVER_50_HP",
+                  "displayValue": "FINLAND_MOTORBOAT_OVER_50_HP"
+                },
+                {
+                  "value": "FINLAND_MOTORCYCLE",
+                  "displayValue": "FINLAND_MOTORCYCLE"
+                },
+                {
+                  "value": "FINLAND_OTHER",
+                  "displayValue": "FINLAND_OTHER"
+                },
+                {
+                  "value": "FINLAND_SNOWMOBILE",
+                  "displayValue": "FINLAND_SNOWMOBILE"
+                },
+                {
+                  "value": "FRANCE_3_CV_AND_LESS",
+                  "displayValue": "FRANCE_3_CV_AND_LESS"
+                },
+                {
+                  "value": "FRANCE_3_CV_AND_LESS_ELECTRIC",
+                  "displayValue": "FRANCE_3_CV_AND_LESS_ELECTRIC"
+                },
+                {
+                  "value": "FRANCE_4_CV",
+                  "displayValue": "FRANCE_4_CV"
+                },
+                {
+                  "value": "FRANCE_4_CV_ELECTRIC",
+                  "displayValue": "FRANCE_4_CV_ELECTRIC"
+                },
+                {
+                  "value": "FRANCE_5_CV",
+                  "displayValue": "FRANCE_5_CV"
+                },
+                {
+                  "value": "FRANCE_5_CV_ELECTRIC",
+                  "displayValue": "FRANCE_5_CV_ELECTRIC"
+                },
+                {
+                  "value": "FRANCE_6_CV",
+                  "displayValue": "FRANCE_6_CV"
+                },
+                {
+                  "value": "FRANCE_6_CV_ELECTRIC",
+                  "displayValue": "FRANCE_6_CV_ELECTRIC"
+                },
+                {
+                  "value": "FRANCE_7_CV_AND_MORE",
+                  "displayValue": "FRANCE_7_CV_AND_MORE"
+                },
+                {
+                  "value": "FRANCE_7_CV_AND_MORE_ELECTRIC",
+                  "displayValue": "FRANCE_7_CV_AND_MORE_ELECTRIC"
+                },
+                {
+                  "value": "IRELAND_1200_CC_AND_LESS",
+                  "displayValue": "IRELAND_1200_CC_AND_LESS"
+                },
+                {
+                  "value": "IRELAND_1201_CC_TO_1500_CC",
+                  "displayValue": "IRELAND_1201_CC_TO_1500_CC"
+                },
+                {
+                  "value": "IRELAND_1501_CC_AND_MORE",
+                  "displayValue": "IRELAND_1501_CC_AND_MORE"
+                },
+                {
+                  "value": "NETHERLANDS_CAR_DIESEL",
+                  "displayValue": "NETHERLANDS_CAR_DIESEL"
+                },
+                {
+                  "value": "NETHERLANDS_CAR_FULLY_ELECTRIC",
+                  "displayValue": "NETHERLANDS_CAR_FULLY_ELECTRIC"
+                },
+                {
+                  "value": "NETHERLANDS_CAR_GASOLINE",
+                  "displayValue": "NETHERLANDS_CAR_GASOLINE"
+                },
+                {
+                  "value": "NETHERLANDS_CAR_OTHER_FUELS",
+                  "displayValue": "NETHERLANDS_CAR_OTHER_FUELS"
+                },
+                {
+                  "value": "NETHERLANDS_CAR_PLUG_IN_HYBRID",
+                  "displayValue": "NETHERLANDS_CAR_PLUG_IN_HYBRID"
+                },
+                {
+                  "value": "NETHERLANDS_CYCLING_WALKING",
+                  "displayValue": "NETHERLANDS_CYCLING_WALKING"
+                },
+                {
+                  "value": "NETHERLANDS_MOPED_SCOOTER_ELECTRIC",
+                  "displayValue": "NETHERLANDS_MOPED_SCOOTER_ELECTRIC"
+                },
+                {
+                  "value": "NETHERLANDS_MOPED_SCOOTER_PETROL",
+                  "displayValue": "NETHERLANDS_MOPED_SCOOTER_PETROL"
+                },
+                {
+                  "value": "NETHERLANDS_MOTORCYCLE_ELECTRIC",
+                  "displayValue": "NETHERLANDS_MOTORCYCLE_ELECTRIC"
+                },
+                {
+                  "value": "NETHERLANDS_MOTORCYCLE_GASOLINE",
+                  "displayValue": "NETHERLANDS_MOTORCYCLE_GASOLINE"
+                },
+                {
+                  "value": "NETHERLANDS_PUBLIC_TRANSPORT",
+                  "displayValue": "NETHERLANDS_PUBLIC_TRANSPORT"
+                },
+                {
+                  "value": "NEW_ZEALAND_DIESEL",
+                  "displayValue": "NEW_ZEALAND_DIESEL"
+                },
+                {
+                  "value": "NEW_ZEALAND_ELECTRIC",
+                  "displayValue": "NEW_ZEALAND_ELECTRIC"
+                },
+                {
+                  "value": "NEW_ZEALAND_PETROL",
+                  "displayValue": "NEW_ZEALAND_PETROL"
+                },
+                {
+                  "value": "NEW_ZEALAND_PETROL_HYBRID",
+                  "displayValue": "NEW_ZEALAND_PETROL_HYBRID"
+                },
+                {
+                  "value": "NORWAY_CAR",
+                  "displayValue": "NORWAY_CAR"
+                },
+                {
+                  "value": "NORWAY_HEAVY_MOTORCYCLE",
+                  "displayValue": "NORWAY_HEAVY_MOTORCYCLE"
+                },
+                {
+                  "value": "NORWAY_MOPED_LIGHT_MOTORCYCLE",
+                  "displayValue": "NORWAY_MOPED_LIGHT_MOTORCYCLE"
+                },
+                {
+                  "value": "POLAND_900_CC_AND_LESS",
+                  "displayValue": "POLAND_900_CC_AND_LESS"
+                },
+                {
+                  "value": "POLAND_900_CC_AND_MORE",
+                  "displayValue": "POLAND_900_CC_AND_MORE"
+                },
+                {
+                  "value": "UK_BICYCLES",
+                  "displayValue": "UK_BICYCLES"
+                },
+                {
+                  "value": "UK_CARS_AND_VANS",
+                  "displayValue": "UK_CARS_AND_VANS"
+                },
+                {
+                  "value": "UK_COMPANY_DIESEL_1600_CC_AND_LESS",
+                  "displayValue": "UK_COMPANY_DIESEL_1600_CC_AND_LESS"
+                },
+                {
+                  "value": "UK_COMPANY_DIESEL_1601_TO_2000_CC",
+                  "displayValue": "UK_COMPANY_DIESEL_1601_TO_2000_CC"
+                },
+                {
+                  "value": "UK_COMPANY_DIESEL_OVER_2000_CC",
+                  "displayValue": "UK_COMPANY_DIESEL_OVER_2000_CC"
+                },
+                {
+                  "value": "UK_COMPANY_ELECTRIC_HOME",
+                  "displayValue": "UK_COMPANY_ELECTRIC_HOME"
+                },
+                {
+                  "value": "UK_COMPANY_ELECTRIC_PUBLIC",
+                  "displayValue": "UK_COMPANY_ELECTRIC_PUBLIC"
+                },
+                {
+                  "value": "UK_COMPANY_LPG_1400_CC_AND_LESS",
+                  "displayValue": "UK_COMPANY_LPG_1400_CC_AND_LESS"
+                },
+                {
+                  "value": "UK_COMPANY_LPG_1401_TO_2000_CC",
+                  "displayValue": "UK_COMPANY_LPG_1401_TO_2000_CC"
+                },
+                {
+                  "value": "UK_COMPANY_LPG_OVER_2000_CC",
+                  "displayValue": "UK_COMPANY_LPG_OVER_2000_CC"
+                },
+                {
+                  "value": "UK_COMPANY_PETROL_1400_CC_AND_LESS",
+                  "displayValue": "UK_COMPANY_PETROL_1400_CC_AND_LESS"
+                },
+                {
+                  "value": "UK_COMPANY_PETROL_1401_TO_2000_CC",
+                  "displayValue": "UK_COMPANY_PETROL_1401_TO_2000_CC"
+                },
+                {
+                  "value": "UK_COMPANY_PETROL_OVER_2000_CC",
+                  "displayValue": "UK_COMPANY_PETROL_OVER_2000_CC"
+                },
+                {
+                  "value": "UK_MOTORCYCLES",
+                  "displayValue": "UK_MOTORCYCLES"
+                }
+              ]
             },
             "waypoints": {
               "displayName": "waypoints",
@@ -2572,6 +3819,33 @@
                 {
                   "value": "REQUESTED_BY_REVIEWER",
                   "displayValue": "REQUESTED_BY_REVIEWER"
+                }
+              ]
+            },
+            "sync_status": {
+              "displayName": "sync_status",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "IN_PROGRESS",
+                  "displayValue": "IN_PROGRESS"
+                },
+                {
+                  "value": "MARKED_CANCELED",
+                  "displayValue": "MARKED_CANCELED"
+                },
+                {
+                  "value": "NOT_STARTED",
+                  "displayValue": "NOT_STARTED"
+                },
+                {
+                  "value": "SYNC_FAILURE",
+                  "displayValue": "SYNC_FAILURE"
+                },
+                {
+                  "value": "SYNC_SUCCESS",
+                  "displayValue": "SYNC_SUCCESS"
                 }
               ]
             },
@@ -2932,6 +4206,11 @@
               "valueType": "other",
               "providerType": "array"
             },
+            "all_requirements_met_and_approved": {
+              "displayName": "all_requirements_met_and_approved",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
             "amount": {
               "displayName": "amount",
               "valueType": "other",
@@ -2970,8 +4249,21 @@
               "valueType": "other",
               "providerType": "array"
             },
+            "entity_amount": {
+              "displayName": "entity_amount",
+              "valueType": "other"
+            },
             "entity_id": {
               "displayName": "entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "external_approval": {
+              "displayName": "external_approval",
+              "valueType": "other"
+            },
+            "fund_id": {
+              "displayName": "fund_id",
               "valueType": "string",
               "providerType": "string"
             },
@@ -2994,6 +4286,10 @@
               "displayName": "memo",
               "valueType": "string",
               "providerType": "string"
+            },
+            "merchant_amount": {
+              "displayName": "merchant_amount",
+              "valueType": "other"
             },
             "merchant_category_code": {
               "displayName": "merchant_category_code",
@@ -3033,9 +4329,19 @@
               "valueType": "int",
               "providerType": "integer"
             },
+            "network_merchant_id": {
+              "displayName": "network_merchant_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
             "original_transaction_amount": {
               "displayName": "original_transaction_amount",
               "valueType": "other"
+            },
+            "original_transaction_id": {
+              "displayName": "original_transaction_id",
+              "valueType": "string",
+              "providerType": "string"
             },
             "policy_violations": {
               "displayName": "policy_violations",
@@ -3320,6 +4626,11 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "updated_at": {
+              "displayName": "updated_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
             "user_transaction_time": {
               "displayName": "user_transaction_time",
               "valueType": "string",
@@ -3541,6 +4852,10 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "assigned_spend_intent": {
+              "displayName": "assigned_spend_intent",
+              "valueType": "other"
+            },
             "blank_canvas_execution_id": {
               "displayName": "blank_canvas_execution_id",
               "valueType": "string",
@@ -3562,6 +4877,11 @@
             },
             "deleted_at": {
               "displayName": "deleted_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "display_request_number": {
+              "displayName": "display_request_number",
               "valueType": "string",
               "providerType": "string"
             },
@@ -3623,6 +4943,22 @@
               "displayName": "issuance_parameters",
               "valueType": "other"
             },
+            "laminar_session_id": {
+              "displayName": "laminar_session_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "lifecycle_preset": {
+              "displayName": "lifecycle_preset",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "SINGLE_USE",
+                  "displayValue": "SINGLE_USE"
+                }
+              ]
+            },
             "lock_date": {
               "displayName": "lock_date",
               "valueType": "string",
@@ -3638,6 +4974,11 @@
               "valueType": "string",
               "providerType": "string"
             },
+            "omni_chat_thread_id": {
+              "displayName": "omni_chat_thread_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
             "owner": {
               "displayName": "owner",
               "valueType": "other"
@@ -3649,6 +4990,11 @@
             "payment_restrictions": {
               "displayName": "payment_restrictions",
               "valueType": "other"
+            },
+            "planned_outcome": {
+              "displayName": "planned_outcome",
+              "valueType": "string",
+              "providerType": "string"
             },
             "post_spend_approval_instance_policy": {
               "displayName": "post_spend_approval_instance_policy",
@@ -3884,6 +5230,15 @@
             "wbp_info": {
               "displayName": "wbp_info",
               "valueType": "other"
+            },
+            "wbx_migration": {
+              "displayName": "wbx_migration",
+              "valueType": "other"
+            },
+            "workflow_backed_policy_id": {
+              "displayName": "workflow_backed_policy_id",
+              "valueType": "string",
+              "providerType": "string"
             }
           }
         },
@@ -4069,6 +5424,11 @@
               "displayName": "address",
               "valueType": "other"
             },
+            "addresses": {
+              "displayName": "addresses",
+              "valueType": "other",
+              "providerType": "array"
+            },
             "billing_frequency": {
               "displayName": "billing_frequency",
               "valueType": "singleSelect",
@@ -4138,6 +5498,11 @@
             },
             "description": {
               "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "display_name": {
+              "displayName": "display_name",
               "valueType": "string",
               "providerType": "string"
             },
@@ -4220,6 +5585,16 @@
             },
             "name_legal": {
               "displayName": "name_legal",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "net_payment_terms": {
+              "displayName": "net_payment_terms",
+              "valueType": "int",
+              "providerType": "integer"
+            },
+            "parent_vendor_id": {
+              "displayName": "parent_vendor_id",
               "valueType": "string",
               "providerType": "string"
             },
@@ -4437,6 +5812,11 @@
               "displayName": "total_spend_ytd",
               "valueType": "other"
             },
+            "updated_at": {
+              "displayName": "updated_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
             "vendor_owner_id": {
               "displayName": "vendor_owner_id",
               "valueType": "string",
@@ -4456,6 +5836,98 @@
                   "displayValue": "INDIVIDUAL"
                 }
               ]
+            }
+          }
+        },
+        "vendors/credits": {
+          "displayName": "Vendor Credits",
+          "path": "/vendors/credits",
+          "responseKey": "data",
+          "fields": {
+            "accounting_date": {
+              "displayName": "Accounting Date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "accounting_field_selections": {
+              "displayName": "Accounting Field Selections",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "applied_bills": {
+              "displayName": "Applied Bills",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "applied_draft_bills": {
+              "displayName": "Applied Draft Bills",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "archived_at": {
+              "displayName": "Archived At",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "created_at": {
+              "displayName": "Created At",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "entity_id": {
+              "displayName": "Entity Id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "expense_line_items": {
+              "displayName": "Expense Line Items",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "id": {
+              "displayName": "Id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "inventory_line_items": {
+              "displayName": "Inventory Line Items",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "reference_bill_id": {
+              "displayName": "Reference Bill Id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "reference_number": {
+              "displayName": "Reference Number",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "remaining_amount": {
+              "displayName": "Remaining Amount",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "sync_status": {
+              "displayName": "Sync Status",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "total_amount": {
+              "displayName": "Total Amount",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "total_applied_amount": {
+              "displayName": "Total Applied Amount",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "vendor_id": {
+              "displayName": "Vendor Id",
+              "valueType": "string",
+              "providerType": "string"
             }
           }
         }
