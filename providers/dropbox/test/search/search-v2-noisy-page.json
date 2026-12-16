@@ -1,0 +1,37 @@
+{
+  "matches": [
+    {
+      "metadata": {
+        ".tag": "metadata",
+        "metadata": {
+          ".tag": "folder",
+          "id": "id:folder1",
+          "name": "notes.txt"
+        }
+      }
+    },
+    {
+      "metadata": {
+        ".tag": "metadata",
+        "metadata": {
+          ".tag": "file",
+          "id": "id:fuzzy1",
+          "name": "notes-copy.txt",
+          "path_display": "/Documents/notes-copy.txt"
+        }
+      }
+    },
+    {
+      "metadata": {
+        ".tag": "metadata",
+        "metadata": {
+          ".tag": "file",
+          "id": "id:find1",
+          "name": "notes.txt",
+          "path_display": "/Documents/notes.txt"
+        }
+      }
+    }
+  ],
+  "has_more": false
+}

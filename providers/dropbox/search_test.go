@@ -34,6 +34,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 	responseMetadata := testutils.DataFromFile(t, "search/get-metadata-file.json")
 	responseSearchFirst := testutils.DataFromFile(t, "search/search-v2-first-page.json")
 	responseSearchLast := testutils.DataFromFile(t, "search/search-v2-last-page.json")
+	responseSearchNoisy := testutils.DataFromFile(t, "search/search-v2-noisy-page.json")
 
 	tests := []testconn.TestCaseSearch{
 		{
@@ -147,6 +148,32 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			},
 		},
 		{
+			Name: "Search by name keeps only exact active file matches",
+			Input: common.SearchParams{
+				ObjectName: objectFiles,
+				Fields:     connectors.Fields("id", "name"),
+				Filter:     eqFileSearch("name", "notes.txt", "path", "/Documents"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodPOST(),
+					mockcond.Path("/2/files/search_v2"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseSearchNoisy),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.SearchResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Id:     "id:find1",
+					Fields: map[string]any{"id": "id:find1", "name": "notes.txt"},
+					Raw:    map[string]any{".tag": "file"},
+				}},
+				Done: true,
+			},
+		},
+		{
 			Name: "Search continue uses search/continue_v2",
 			Input: common.SearchParams{
 				ObjectName: objectFiles,
@@ -162,14 +189,9 @@ func TestSearch(t *testing.T) { //nolint:funlen
 				},
 				Then: mockserver.Response(http.StatusOK, responseSearchLast),
 			}.Server(),
-			Comparator: testconn.ComparatorSubsetRead,
+			Comparator: testconn.ComparatorPagination,
 			Expected: &common.SearchResult{
-				Rows: 1,
-				Data: []common.ReadResultRow{{
-					Id:     "id:find2",
-					Fields: map[string]any{"name": "notes-copy.txt"},
-					Raw:    map[string]any{".tag": "file"},
-				}},
+				Rows: 0,
 				Done: true,
 			},
 		},

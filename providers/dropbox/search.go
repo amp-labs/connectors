@@ -36,7 +36,8 @@ var (
 // Supported filters (eq only; multiple filters are AND-joined where noted):
 //   - id — POST /2/files/get_metadata with that id (e.g. id:abc).
 //   - path_display or path_lower (alone) — exact path via get_metadata.
-//   - name plus path — path is the parent folder to scope search_v2 (use "" for root).
+//   - name plus path — scopes a search_v2 query under path (use "" for root), then keeps only
+//     active files whose name exactly equals the filter (search_v2 itself is fuzzy).
 //
 // Pagination uses search_v2 cursors via NextPage (search/continue_v2).
 //
@@ -234,13 +235,29 @@ func (c *Connector) searchFilesContinue(
 }
 
 func parseFileSearchList(params *common.SearchParams, resp *common.JSONHTTPResponse) (*common.SearchResult, error) {
+	wantedName := fileSearchNameFromParams(params)
+
+	recordsFunc := searchMatchMetadataRecordsExactFileName(wantedName)
+	if wantedName == "" {
+		recordsFunc = extractSearchMatchMetadata
+	}
+
 	return common.ParseResult(
 		resp,
-		searchMatchMetadataRecords,
+		recordsFunc,
 		nextDropboxCursor,
 		readhelper.MakeMarshaledDataFuncWithId(nil, readhelper.NewIdField("id")),
 		params.Fields,
 	)
+}
+
+func fileSearchNameFromParams(params *common.SearchParams) string {
+	criteria, err := resolveFileSearchFilters(params.Filter)
+	if err != nil {
+		return ""
+	}
+
+	return criteria.name
 }
 
 func (c *Connector) postRPC(ctx context.Context, path string, body map[string]any) (*common.JSONHTTPResponse, error) {
@@ -288,7 +305,18 @@ func singleNodeRecords(node *ajson.Node) ([]*ajson.Node, error) {
 	return []*ajson.Node{node}, nil
 }
 
-func searchMatchMetadataRecords(node *ajson.Node) ([]*ajson.Node, error) {
+func searchMatchMetadataRecordsExactFileName(wantedName string) func(*ajson.Node) ([]*ajson.Node, error) {
+	return func(node *ajson.Node) ([]*ajson.Node, error) {
+		matches, err := extractSearchMatchMetadata(node)
+		if err != nil {
+			return nil, err
+		}
+
+		return filterExactFileNameMatches(matches, wantedName)
+	}
+}
+
+func extractSearchMatchMetadata(node *ajson.Node) ([]*ajson.Node, error) {
 	matches, err := jsonquery.New(node).ArrayOptional("matches")
 	if err != nil {
 		return nil, err
@@ -315,6 +343,41 @@ func searchMatchMetadataRecords(node *ajson.Node) ([]*ajson.Node, error) {
 	}
 
 	return records, nil
+}
+
+func filterExactFileNameMatches(records []*ajson.Node, wantedName string) ([]*ajson.Node, error) {
+	filtered := make([]*ajson.Node, 0, len(records))
+
+	for _, record := range records {
+		keep, err := isExactActiveFileNameMatch(record, wantedName)
+		if err != nil {
+			return nil, err
+		}
+
+		if keep {
+			filtered = append(filtered, record)
+		}
+	}
+
+	return filtered, nil
+}
+
+func isExactActiveFileNameMatch(node *ajson.Node, wantedName string) (bool, error) {
+	tag, err := jsonquery.New(node).StringOptional(".tag")
+	if err != nil {
+		return false, err
+	}
+
+	if tag == nil || *tag != "file" {
+		return false, nil
+	}
+
+	name, err := jsonquery.New(node).StringRequired("name")
+	if err != nil {
+		return false, err
+	}
+
+	return name == wantedName, nil
 }
 
 // unwrapSearchFileMetadata normalizes search_v2 match metadata.
