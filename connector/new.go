@@ -32,6 +32,7 @@ import (
 	"github.com/amp-labs/connectors/providers/breakcold"
 	"github.com/amp-labs/connectors/providers/breezy"
 	"github.com/amp-labs/connectors/providers/brevo"
+	"github.com/amp-labs/connectors/providers/brex"
 	"github.com/amp-labs/connectors/providers/calendly"
 	"github.com/amp-labs/connectors/providers/callrail"
 	"github.com/amp-labs/connectors/providers/campaignmonitor"
@@ -205,6 +206,7 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.Breezy:                            wrapper(newBreezyConnector),
 	providers.Breakcold:                         wrapper(newBreakcoldConnector),
 	providers.Brevo:                             wrapper(newBrevoConnector),
+	providers.Brex:                              wrapper(newBrexConnector),
 	providers.Calendly:                          wrapper(newCalendlyConnector),
 	providers.CallRail:                          wrapper(newCallRail),
 	providers.CampaignMonitor:                   wrapper(newCampaignMonitorConnector),
@@ -1141,6 +1143,10 @@ func newBrazeConnector(
 	params common.ConnectorParams,
 ) (*braze.Connector, error) {
 	return braze.NewConnector(params)
+}
+
+func newBrexConnector(params common.ConnectorParams) (*brex.Connector, error) {
+	return brex.NewConnector(params)
 }
 
 func newFastSpringConnector(params common.ConnectorParams) (*fastspring.Connector, error) {

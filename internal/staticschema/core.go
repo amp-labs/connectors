@@ -351,6 +351,10 @@ func (m *Metadata[F, C]) FindArrayFieldName(moduleID common.ModuleID, objectName
 }
 
 func (m *Module[F, C]) withPath(path string) {
+	// The common prefix is found character by character, so it can end inside a path segment
+	// (e.g. "/v" for "/v1/expenses" and "/v2/users"). Cut it back to the last full segment.
+	path = path[:strings.LastIndex(path, "/")+1]
+
 	// Move last slash from module path to object. It looks better that way.
 	path, _ = strings.CutSuffix(path, "/")
 
