@@ -155,8 +155,7 @@ func isFileLookupNotFound(err error) bool {
 		return true
 	}
 
-	var httpErr *common.HTTPError
-	if errors.As(err, &httpErr) {
+	if httpErr, ok := errors.AsType[*common.HTTPError](err); ok {
 		if httpErr.Status == http.StatusNotFound {
 			return true
 		}
