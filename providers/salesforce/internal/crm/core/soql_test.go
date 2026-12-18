@@ -1,6 +1,8 @@
 package core
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestBuildSOQLEqCondition(t *testing.T) {
 	t.Parallel()

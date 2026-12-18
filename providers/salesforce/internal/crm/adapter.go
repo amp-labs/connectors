@@ -2,6 +2,9 @@ package crm
 
 import (
 	"context"
+	"fmt"
+	"strings"
+	"testing"
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/urlbuilder"
@@ -13,7 +16,33 @@ import (
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/metadata"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/search"
+	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 )
+
+// CheckSoqlQueryRequest returns a custom mock condition for matching a SOQL query.
+// The expected SELECT fields can be provided directly in the query or supplied
+// separately as variadic arguments when the query template contains a %v placeholder.
+// NOTE: This function is temporarily exported. Eventually, all callers should
+// be moved under the crm package.
+func CheckSoqlQueryRequest(queryOrTemplate string, expectedFields ...string) mockcond.CustomCondition {
+	expectedQuery := queryOrTemplate
+	if len(expectedFields) != 0 {
+		expectedQuery = fmt.Sprintf(queryOrTemplate, strings.Join(expectedFields, ","))
+	}
+
+	return core.CheckSoqlQueryRequest(expectedQuery)
+}
+
+// AssertSoqlQuery verifies that the actual SOQL query matches the expected query.
+// The order of SELECT fields is ignored; all other parts of the query must match exactly.
+// NOTE: This function is temporarily exported. Eventually, all callers should
+// be moved under the crm package.
+func AssertSoqlQuery(t *testing.T, actualQuery, expectedQuery string) {
+	t.Helper()
+
+	result := core.CompareSoqlQuery(actualQuery, expectedQuery)
+	result.Validate(t, "SOQL query")
+}
 
 // Adapter handles CRUD operations (at the moment: delete only) against Salesforce's REST API.
 // It abstracts API endpoint construction, versioning, and JSON response processing

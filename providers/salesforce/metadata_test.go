@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
@@ -598,8 +599,9 @@ func TestUpsertMetadataCRM(t *testing.T) { // nolint:funlen,gocognit,cyclop
 					If: mockcond.And{
 						mockcond.MethodGET(),
 						mockcond.Path("/services/data/v60.0/query"),
-						mockcond.QueryParam("q",
-							`SELECT Id,Name FROM PermissionSet WHERE Name='IntegrationCustomFieldVisibility'`),
+						crm.CheckSoqlQueryRequest(
+							`SELECT Id,Name FROM PermissionSet WHERE Name='IntegrationCustomFieldVisibility'`,
+						),
 					},
 					Then: mockserver.ResponseChainedFuncs(
 						mockserver.ContentJSON(),

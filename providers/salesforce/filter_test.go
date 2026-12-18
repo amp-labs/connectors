@@ -9,6 +9,7 @@ import (
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/datautils"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
@@ -87,9 +88,13 @@ func TestMakeSOQLRawFilterIsGroupedAfterTimeWindow(t *testing.T) {
 	}, defaultTimestampColumn)
 	assert.NilError(t, err)
 
-	assert.Equal(t, soql.String(), "SELECT Id,Name FROM Account WHERE "+
-		"SystemModstamp > 2024-01-15T00:00:00Z AND SystemModstamp <= 2024-06-15T00:00:00Z AND "+
-		"(IsDeleted = true OR IsDeleted = false)")
+	crm.AssertSoqlQuery(t,
+		soql.String(),
+		"SELECT Id,Name FROM Account WHERE "+
+			"SystemModstamp > 2024-01-15T00:00:00Z AND "+
+			"SystemModstamp <= 2024-06-15T00:00:00Z AND "+
+			"(IsDeleted = true OR IsDeleted = false)",
+	)
 }
 
 func TestQueryEndpoint(t *testing.T) {
@@ -155,10 +160,9 @@ func TestReadRawFilter(t *testing.T) { //nolint:funlen
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/queryAll"),
-					mockcond.Permute(
-						queryParam("SELECT %v FROM contacts WHERE (IsDeleted = true OR IsDeleted = false)"),
-						"Id", "LastName", "IsDeleted",
-					),
+					crm.CheckSoqlQueryRequest(
+						"SELECT %v FROM contacts WHERE (IsDeleted = true OR IsDeleted = false)",
+						"Id", "LastName", "IsDeleted"),
 				},
 				Then: mockserver.Response(http.StatusOK, contactsDeletedAndLive),
 			}.Server(),
@@ -188,7 +192,7 @@ func TestReadRawFilter(t *testing.T) { //nolint:funlen
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/queryAll"),
-					mockcond.Permute(queryParam("SELECT %v FROM contacts WHERE (IsDeleted = true)"), "Id", "LastName"),
+					crm.CheckSoqlQueryRequest("SELECT %v FROM contacts WHERE (IsDeleted = true)", "Id", "LastName"),
 				},
 				Then: mockserver.Response(http.StatusOK, contactsWithoutIsDeleted),
 			}.Server(),
@@ -237,7 +241,7 @@ func TestReadRawFilter(t *testing.T) { //nolint:funlen
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.Permute(queryParam("SELECT %v FROM contacts"), "Id", "LastName"),
+					crm.CheckSoqlQueryRequest("SELECT Id,LastName FROM contacts"),
 				},
 				Then: mockserver.Response(http.StatusOK, contactsWithoutIsDeleted),
 			}.Server(),
@@ -302,10 +306,9 @@ func TestSearchRawFilter(t *testing.T) { //nolint:funlen
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/queryAll"),
-					mockcond.Permute(
-						queryParam("SELECT %v FROM contacts WHERE (IsDeleted = true OR IsDeleted = false)"),
-						"Id", "LastName", "IsDeleted",
-					),
+					crm.CheckSoqlQueryRequest(
+						"SELECT %v FROM contacts WHERE (IsDeleted = true OR IsDeleted = false)",
+						"Id", "LastName", "IsDeleted"),
 				},
 				Then: mockserver.Response(http.StatusOK, contactsDeletedAndLive),
 			}.Server(),

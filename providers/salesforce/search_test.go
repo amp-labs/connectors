@@ -6,6 +6,7 @@ import (
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
@@ -122,9 +123,8 @@ func TestSearch(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.Permute(
-						queryParam("SELECT %v FROM contacts WHERE Name = 'Paris'"),
-						"Id", "AssistantName", "Department",
+					crm.CheckSoqlQueryRequest(
+						"SELECT Id,AssistantName,Department FROM contacts WHERE Name = 'Paris'",
 					),
 				},
 				Then: mockserver.Response(http.StatusOK, responseListContacts),
@@ -161,9 +161,9 @@ func TestSearch(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.Permute(
-						// Id and AccountId are always added when needed; order may vary.
-						queryParam("SELECT %v FROM opportunity WHERE Name = 'Paris'"),
+					// Id and AccountId are always added when needed; order may vary.
+					crm.CheckSoqlQueryRequest(
+						"SELECT %v FROM opportunity WHERE Name = 'Paris'",
 						"Id", "Name", "Amount", "StageName", "AccountId",
 					),
 				},
@@ -232,10 +232,10 @@ func TestSearch(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/services/data/v60.0/query"),
-					mockcond.Permute(
-						// Id is always added; OpportunityContactRoles subquery order may vary.
-						queryParam("SELECT %v FROM opportunity WHERE Name = 'Paris'"),
-						"Id", "Name", "Amount", "StageName", "(SELECT FIELDS(STANDARD) FROM OpportunityContactRoles)",
+					// Id is always added; OpportunityContactRoles subquery order may vary.
+					crm.CheckSoqlQueryRequest("SELECT %v FROM opportunity WHERE Name = 'Paris'",
+						"Id", "Name", "Amount", "StageName",
+						"(SELECT FIELDS(STANDARD) FROM OpportunityContactRoles)",
 					),
 				},
 				Then: mockserver.Response(http.StatusOK, responseOpportunityWithContacts),
