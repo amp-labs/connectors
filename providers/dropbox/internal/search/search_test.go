@@ -1,4 +1,4 @@
-package dropbox
+package search
 
 import (
 	"fmt"
@@ -7,7 +7,10 @@ import (
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
-	"github.com/amp-labs/connectors/providers/dropbox/internal/search"
+	"github.com/amp-labs/connectors/internal/components"
+	"github.com/amp-labs/connectors/providers"
+	"github.com/amp-labs/connectors/providers/dropbox/internal/core"
+	"github.com/amp-labs/connectors/test/utils/mockutils"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
@@ -58,7 +61,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Only files are searchable",
 			Input: common.SearchParams{
-				ObjectName: objectFileRequests,
+				ObjectName: "file_requests",
 				Fields:     connectors.Fields("id"),
 				Filter:     testEqFileSearch("id", "id:abc"),
 			},
@@ -68,7 +71,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Raw filters are rejected",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("id"),
 				RawFilter:  &common.RawFilter{Type: "dropbox", Filter: "query"},
 			},
@@ -78,7 +81,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Search by id uses get_metadata",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("id", "name"),
 				Filter:     testEqFileSearch("id", "id:abc123"),
 			},
@@ -105,7 +108,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Search by path_display uses get_metadata",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("name"),
 				Filter:     testEqFileSearch("path_display", "/notes.txt"),
 			},
@@ -132,7 +135,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Search by id ignores folder metadata",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("id", "name"),
 				Filter:     testEqFileSearch("id", "id:folder123"),
 			},
@@ -151,17 +154,17 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Search by name requires folder path",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("name"),
 				Filter:     testEqFileSearch("name", "notes.txt"),
 			},
 			Server:       mockserver.Dummy(),
-			ExpectedErrs: []error{search.ErrInvalidSearchFilter},
+			ExpectedErrs: []error{ErrInvalidSearchFilter},
 		},
 		{
 			Name: "Search by name in folder uses search_v2",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("id", "name"),
 				Filter:     testEqFileSearch("name", "notes.txt", "path", "/Documents"),
 				Limit:      50,
@@ -190,7 +193,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Search by name keeps only exact active file matches",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("id", "name"),
 				Filter:     testEqFileSearch("name", "notes.txt", "path", "/Documents"),
 			},
@@ -217,7 +220,7 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Search continue uses search/continue_v2",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("name"),
 				Filter:     testEqFileSearch("name", "notes.txt", "path", ""),
 				NextPage:   "search-cursor-2",
@@ -240,18 +243,18 @@ func TestSearch(t *testing.T) { //nolint:funlen
 		{
 			Name: "Search continue requires name and path filter",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("name"),
 				Filter:     testEqFileSearch("id", "id:abc123"),
 				NextPage:   "search-cursor-2",
 			},
 			Server:       mockserver.Dummy(),
-			ExpectedErrs: []error{search.ErrInvalidSearchFilter},
+			ExpectedErrs: []error{ErrInvalidSearchFilter},
 		},
 		{
 			Name: "Missing file returns empty result",
 			Input: common.SearchParams{
-				ObjectName: objectFiles,
+				ObjectName: filesObject,
 				Fields:     connectors.Fields("id"),
 				Filter:     testEqFileSearch("id", "id:missing"),
 			},
@@ -274,8 +277,24 @@ func TestSearch(t *testing.T) { //nolint:funlen
 			t.Parallel()
 
 			tt.Run(t, func() (testconn.TestableSearcher, error) {
-				return constructTestConnector(tt.Server.URL)
+				return constructTestStrategy(tt.Server.URL)
 			})
 		})
 	}
+}
+
+func constructTestStrategy(serverURL string) (*Strategy, error) {
+	base, err := components.Init(providers.Dropbox, common.ConnectorParams{
+		Module:              common.ModuleRoot,
+		AuthenticatedClient: mockutils.NewClient(),
+	}, func(_ common.ConnectorParams, connector *components.Connector) (*core.Base, error) {
+		return core.NewBase(connector), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	base.SetUnitTestMockServerBaseUrl(serverURL)
+
+	return NewStrategy(base), nil
 }
