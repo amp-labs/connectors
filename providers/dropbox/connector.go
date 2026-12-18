@@ -9,6 +9,7 @@ import (
 	"github.com/amp-labs/connectors/internal/components/reader"
 	"github.com/amp-labs/connectors/internal/components/writer"
 	"github.com/amp-labs/connectors/providers"
+	"github.com/amp-labs/connectors/providers/dropbox/internal/core"
 	"github.com/amp-labs/connectors/providers/dropbox/internal/search"
 )
 
@@ -73,7 +74,7 @@ func constructor(_ common.ConnectorParams, base *components.Connector) (*Connect
 		},
 	)
 
-	connector.searchStrategy = search.NewStrategy(base)
+	connector.searchStrategy = search.NewStrategy(core.NewBase(base))
 
 	return connector, nil
 }

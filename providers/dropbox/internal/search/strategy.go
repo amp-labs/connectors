@@ -10,7 +10,7 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
-	"github.com/amp-labs/connectors/internal/components"
+	"github.com/amp-labs/connectors/providers/dropbox/internal/core"
 )
 
 const (
@@ -23,11 +23,11 @@ const (
 
 // Strategy implements Dropbox files search.
 type Strategy struct {
-	base *components.Connector
+	base *core.Base
 }
 
 // NewStrategy constructs a search Strategy backed by the Dropbox connector base.
-func NewStrategy(base *components.Connector) *Strategy {
+func NewStrategy(base *core.Base) *Strategy {
 	return &Strategy{base: base}
 }
 
