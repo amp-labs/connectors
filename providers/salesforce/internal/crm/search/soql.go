@@ -9,9 +9,13 @@ import (
 // makeSOQL returns the SOQL query for the desired search operation.
 // It fails if the params carry a raw filter that isn't a valid Salesforce raw filter.
 func makeSOQL(params *common.SearchParams) (*core.SOQLBuilder, error) {
-	fields := associations.FieldsForSelectQuerySearch(params)
+	parentFields, subqueries := associations.SelectionSubqueries(params.ObjectName, params.AssociatedObjects)
 	soql := (&core.SOQLBuilder{}).
-		SelectFields(fields).
+		SelectFields(params.Fields).
+		// ID is always included so the response has a top-level ID for ReadResultRow.
+		AddCaseInsensitiveFields("Id").
+		AddCaseInsensitiveFields(parentFields...).
+		SelectSubqueries(subqueries).
 		From(params.ObjectName)
 
 	if err := addWhereClauses(soql, params); err != nil {

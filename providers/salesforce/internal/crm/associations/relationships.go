@@ -36,19 +36,6 @@ func getParentFieldName(objectName, associatedObject string) string {
 	return objMap[strings.ToLower(associatedObject)]
 }
 
-// containsField checks if a field exists in the fields list (case-insensitive).
-// e.g. containsField(["Id", "Name", "AccountId"], "accountid") -> true.
-func containsField(fields []string, fieldName string) bool {
-	fieldLower := strings.ToLower(fieldName)
-	for _, field := range fields {
-		if strings.ToLower(field) == fieldLower {
-			return true
-		}
-	}
-
-	return false
-}
-
 // junctionRelationshipMapping defines the relationship name and related ID field for junction relationships.
 type junctionRelationshipMapping struct {
 	RelationshipName string // e.g., "OpportunityContactRoles"
