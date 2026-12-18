@@ -1,3 +1,6 @@
+// Package search implements files Search for Dropbox. Product documentation for this
+// provider is gated; the comments here describe provider-specific lookup rules because
+// Dropbox does not expose a single uniform "search" API for files.
 package search
 
 import (
@@ -31,18 +34,44 @@ func NewStrategy(base *core.Base) *Strategy {
 	return &Strategy{base: base}
 }
 
-// Search looks up files by id, full path, or file name within a folder.
+// Search looks up files by ID, path, or name within a parent folder.
 //
-// Supported filters (eq only; multiple filters are AND-joined where noted):
-//   - id — POST /2/files/get_metadata with that id (e.g. id:abc); only .tag=file is returned.
-//   - path_display or path_lower (alone) — exact path via get_metadata; only .tag=file is returned.
-//   - name plus path — scopes a search_v2 query under path (use "" for root), then keeps only
-//     active files whose name exactly equals the filter (search_v2 itself is fuzzy).
+// Only the files object is searchable. Raw filters are not supported; use eq field
+// filters as described below. Unsupported operators, unknown fields, or invalid
+// combinations return [ErrInvalidSearchFilter], [ErrUnsupportedSearchField], or
+// related errors from filter resolution.
 //
-// Pagination uses search_v2 cursors via NextPage (search/continue_v2).
+// Supported search criteria (eq only):
 //
-// https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files-get_metadata
-// https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files-search-v-2
+//   - id — Resolve a single file by Dropbox file id (e.g. id:abc123).
+//   - path_display or path_lower (alone) — Resolve a single file by full account path.
+//   - name and path — Find files by exact file name under a folder; path is the parent
+//     folder (use "" for the account root). Unlike id/path lookup, this can return
+//     multiple rows when several active files share the same name in that folder.
+//
+// Filters cannot be mixed across those modes (for example, id cannot be combined with
+// name, and path_display cannot be combined with folder path).
+//
+// Search behavior:
+//
+// Id and path criteria use Dropbox metadata lookup: one API call resolves at most one
+// metadata object. Missing paths, folders, or non-file tags yield an empty result set
+// (Done true, zero rows), not an error. Name criteria use Dropbox's fuzzy search_v2 and
+// then narrow matches to active files whose name exactly equals the filter.
+//
+// Name search pagination uses NextPage cursors from search_v2. Each continuation
+// request must repeat the same name and path filters; only the cursor changes.
+//
+// Implementation details:
+//
+//   - Id and path: POST /2/files/get_metadata with path set to the id or path value.
+//   - Name: POST /2/files/search_v2 with query=name, options.path=folder, filename_only,
+//     and file_status=active; further pages POST /2/files/search/continue_v2 with cursor.
+//   - search_v2 responses unwrap MetadataV2 (.tag metadata) before field mapping.
+//
+// See the Dropbox API documentation:
+//   - https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files-get_metadata
+//   - https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files-search-v-2
 func (s *Strategy) Search(ctx context.Context, params *common.SearchParams) (*common.SearchResult, error) {
 	if err := params.ValidateParams(true); err != nil {
 		return nil, err
@@ -77,6 +106,13 @@ func (s *Strategy) Search(ctx context.Context, params *common.SearchParams) (*co
 	}
 }
 
+// searchFileByMetadataPath performs an exact path lookup via get_metadata.
+//
+// The path argument is either a Dropbox file id or a full path_display/path_lower value.
+// Dropbox returns metadata for that single path, so this flow returns at most one file
+// row—the specific file the caller asked for—or zero rows when nothing matches, the path
+// is missing, or metadata describes a folder. This is not a multi-match search; use
+// searchFilesByName when multiple files with the same name in a folder may match.
 func (s *Strategy) searchFileByMetadataPath(
 	ctx context.Context, params *common.SearchParams, path string,
 ) (*common.SearchResult, error) {
@@ -99,6 +135,9 @@ func (s *Strategy) searchFileByMetadataPath(
 	return parseMetadataPathSearch(params, resp)
 }
 
+// searchFilesByName runs search_v2 under folderPath and keeps exact file-name matches.
+// Multiple active files with the same name in one folder can appear in the result set;
+// use NextPage to fetch additional search_v2 pages when has_more is true.
 func (s *Strategy) searchFilesByName(
 	ctx context.Context, params *common.SearchParams, name, folderPath string,
 ) (*common.SearchResult, error) {
@@ -123,6 +162,8 @@ func (s *Strategy) searchFilesByName(
 	return parseFileSearchList(name, params, resp)
 }
 
+// searchFilesContinue fetches the next search_v2 page. params must still include the
+// same name and path filters as the initial name search so results stay consistent.
 func (s *Strategy) searchFilesContinue(
 	ctx context.Context, params *common.SearchParams,
 ) (*common.SearchResult, error) {

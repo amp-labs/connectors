@@ -23,6 +23,9 @@ var (
 )
 
 // fileSearchCriteria is the normalized eq-filter input for files search.
+//
+// Exactly one lookup mode is active after validation: id or filePath (exact get_metadata
+// lookup, at most one result), or name plus folderPath (search_v2 under that folder).
 type fileSearchCriteria struct {
 	id         string
 	name       string
@@ -45,7 +48,9 @@ func resolveFileSearchFilters(filter common.SearchFilter) (fileSearchCriteria, e
 }
 
 // requiredNameSearchFilter returns the file name for search_v2 flows (initial and continue).
-// Callers must supply the same name and path filters on every page of a name search.
+//
+// Dropbox cursors are opaque; continuation does not re-send the original query options,
+// so callers must supply the same name and path filters on every page of a name search.
 func requiredNameSearchFilter(params *common.SearchParams) (string, error) {
 	criteria, err := resolveFileSearchFilters(params.Filter)
 	if err != nil {

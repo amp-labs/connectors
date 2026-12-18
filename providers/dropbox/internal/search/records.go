@@ -25,6 +25,9 @@ func parseFileSearchList(
 	)
 }
 
+// parseMetadataPathSearch maps a get_metadata response into a Search result.
+// The RPC returns one metadata object, so at most one file row is emitted after
+// filtering out folders and other non-file .tag values.
 func parseMetadataPathSearch(params *common.SearchParams, resp *common.JSONHTTPResponse) (*common.SearchResult, error) {
 	return common.ParseResult(
 		resp,
@@ -35,6 +38,7 @@ func parseMetadataPathSearch(params *common.SearchParams, resp *common.JSONHTTPR
 	)
 }
 
+// singleActiveFileMetadataRecords returns zero or one file node from get_metadata JSON.
 func singleActiveFileMetadataRecords(node *ajson.Node) ([]*ajson.Node, error) {
 	if node == nil || node.IsNull() {
 		return nil, nil
