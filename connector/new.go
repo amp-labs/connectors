@@ -294,6 +294,7 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.MockHubspot:                       wrapper(newMockHubspotConnector),
 	providers.MockSalesforce:                    wrapper(newMockSalesforceConnector),
 	providers.MockSalesloft:                     wrapper(newMockSalesloftConnector),
+	providers.MockSlack:                         wrapper(newMockSlackConnector),
 	providers.Monday:                            wrapper(newMondayConnector),
 	providers.Netsuite:                          wrapper(newNetsuiteConnector),
 	providers.NetsuiteM2M:                       wrapper(newNetsuiteM2MConnector),
@@ -541,6 +542,13 @@ func newMockConnectWiseConnector(_ common.ConnectorParams) (*mocksub.Connector, 
 // from the provider's process-wide mocksub store.
 func newMockGmailConnector(_ common.ConnectorParams) (*mocksub.Connector, error) {
 	return mocksub.NewConnector(providers.MockGmail, mocksub.WithMissingIdsReported()), nil
+}
+
+// newMockSlackConnector constructs the mockslack subscribe-testing connector (see the mocksub
+// package). ConnectorParams is ignored: the mock talks to no HTTP API. Like Slack, it answers
+// GetRecordsByIds for messages with common.ErrRecordsOnlyInline.
+func newMockSlackConnector(_ common.ConnectorParams) (*mocksub.Connector, error) {
+	return mocksub.NewConnector(providers.MockSlack, mocksub.WithRecordsOnlyInline(mocksub.SlackInlineObjects...)), nil
 }
 
 func newDynamicsCRMConnector(
