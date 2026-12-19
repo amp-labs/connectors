@@ -639,7 +639,11 @@ type ProviderMetadata struct {
 
 // SearchOperators defines model for SearchOperators.
 type SearchOperators struct {
+	// Equals Whether the connector supports the equality operator.
 	Equals bool `json:"equals"`
+
+	// Includes Whether the connector supports the set membership operator.
+	Includes bool `json:"includes"`
 }
 
 // SearchSupport defines model for SearchSupport.
