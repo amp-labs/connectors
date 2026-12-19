@@ -55,12 +55,12 @@ func isPrivateHost(host string) bool {
 	}
 
 	// A name with a single label, such as "metadata", is only found through a search domain.
-	lastDot := strings.LastIndexByte(host, '.')
-	if lastDot < 0 {
+	_, after, ok := strings.CutLast(host, ".")
+	if !ok {
 		return true
 	}
 
-	suffix := host[lastDot+1:]
+	suffix := after
 
 	// No public name ends in a number. These are old ways to write an IPv4 address that many resolvers
 	// still accept: 127.1, 0177.0.0.1 and 127.0.0.0x1 are all 127.0.0.1.
