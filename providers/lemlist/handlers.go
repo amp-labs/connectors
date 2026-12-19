@@ -35,10 +35,10 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 		err         error
 	)
 
-	objectMetadata := common.ObjectMetadata{
-		FieldsMap:   make(map[string]string),
-		DisplayName: naming.CapitalizeFirstLetterEveryWord(objectName),
-	}
+	objectMetadata := common.NewObjectMetadata(
+		naming.CapitalizeFirstLetterEveryWord(naming.SeparateUnderscoreWords(objectName)),
+		make(common.FieldsMetadata),
+	)
 
 	schema, fld := responseSchema(objectName)
 
@@ -57,11 +57,12 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 	}
 
 	for fld := range firstRecord {
-		// TODO fix deprecated
-		objectMetadata.FieldsMap[fld] = fld // nolint:staticcheck
+		objectMetadata.AddFieldMetadata(fld, common.FieldMetadata{
+			DisplayName: fld,
+		})
 	}
 
-	return &objectMetadata, nil
+	return objectMetadata, nil
 }
 
 func parseObject(response *common.JSONHTTPResponse, fld string) (map[string]any, error) {
