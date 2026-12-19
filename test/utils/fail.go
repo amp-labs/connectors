@@ -13,9 +13,13 @@ func Fail(msg string, args ...any) {
 }
 
 func Timestamp(timeText string) time.Time {
-	result, err := time.Parse(time.RFC3339, timeText)
+	return TimestampFormat(time.RFC3339, timeText)
+}
+
+func TimestampFormat(format string, timeText string) time.Time {
+	result, err := time.Parse(format, timeText)
 	if err != nil {
-		Fail("bad timestamp", "error", err)
+		Fail("bad timestamp", "format", format, "error", err)
 	}
 
 	return result
