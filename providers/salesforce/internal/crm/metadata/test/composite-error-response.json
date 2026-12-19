@@ -1,0 +1,15 @@
+{
+  "compositeResponse": [
+    {
+      "body": [
+        {
+          "message": "unexpected token: 'SELECTION'",
+          "errorCode": "MALFORMED_QUERY"
+        }
+      ],
+      "httpHeaders": {},
+      "httpStatusCode": 400,
+      "referenceId": "request_with_long_url"
+    }
+  ]
+}
