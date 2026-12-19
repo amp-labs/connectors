@@ -1,11 +1,11 @@
 package crm
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/components"
@@ -46,24 +46,34 @@ func AssertSoqlQuery(t *testing.T, actualQuery, expectedQuery string) {
 	result.Validate(t, "SOQL query")
 }
 
+var (
+	_ connectors.UpsertMetadataConnector = (*Adapter)(nil)
+	_ connectors.DeleteMetadataConnector = (*Adapter)(nil)
+	_ connectors.BatchWriteConnector     = (*Adapter)(nil)
+	_ connectors.DeleteConnector         = (*Adapter)(nil)
+	_ connectors.SearchConnector         = (*Adapter)(nil)
+)
+
+type (
+	metadataStrategy = metadata.Strategy
+	batchStrategy    = batch.Strategy
+	searchStrategy   = search.Strategy
+)
+
 // Adapter handles CRUD operations (at the moment: delete only) against Salesforce's REST API.
 // It abstracts API endpoint construction, versioning, and JSON response processing
 // specific to the Salesforce CRUD feature.
 type Adapter struct {
-	// Basic connector
-	*components.Connector
-
-	// Require authenticated client
-	common.RequireAuthenticatedClient
+	*core.Base
 
 	// Supported operations
 	components.Deleter
 
-	// CRM module sub-adapters.
-	// These delegate specialized subsets of CRM functionality to keep Connector modular and prevent code bloat.
-	customAdapter  *metadata.Adapter // used for connectors.UpsertMetadataConnector capabilities.
-	batchAdapter   *batch.Adapter    // used for connectors.BatchWriteConnector capabilities.
-	searchStrategy *search.Strategy  // used for connectors.SearchConnector capabilities.
+	// CRM module features.
+	// These embed specialized subsets of CRM functionality to keep Connector modular and prevent code bloat.
+	*metadataStrategy
+	*batchStrategy
+	*searchStrategy
 }
 
 // NewAdapter creates a new crm Adapter configured to work with Salesforce's APIs.
@@ -71,11 +81,14 @@ type Adapter struct {
 // adapter under a different provider name. Pass providers.Salesforce for the
 // default Salesforce connector.
 func NewAdapter(params *common.ConnectorParams, provider providers.Provider) (*Adapter, error) {
-	return components.Initialize(provider, *params, constructor)
-}
+	base, err := core.NewBase(*params, provider)
+	if err != nil {
+		return nil, err
+	}
 
-func constructor(base *components.Connector) (*Adapter, error) {
-	adapter := &Adapter{Connector: base}
+	adapter := &Adapter{
+		Base: base,
+	}
 
 	adapter.Deleter = deleter.NewHTTPDeleter(
 		adapter.HTTPClient().Client,
@@ -84,65 +97,19 @@ func constructor(base *components.Connector) (*Adapter, error) {
 		operations.DeleteHandlers{
 			BuildRequest:  adapter.buildDeleteRequest,
 			ParseResponse: adapter.parseDeleteResponse,
-			ErrorHandler:  core.NewErrorHandler().Handle,
+			ErrorHandler:  base.ErrorHandler,
 		},
 	)
 
-	// Delegate selected CRM functionality to internal adapters to
-	// prevent this package from growing too large. These adapters
+	// Embed selected CRM functionality to internal strategies to
+	// prevent this package from growing too large. These strategies
 	// effectively "inline" specialized responsibilities while sharing
-	// the same HTTP and module context.
-	adapter.customAdapter = metadata.NewAdapter(adapter.HTTPClient(), adapter.JSONHTTPClient(), adapter.ModuleInfo())
-	adapter.batchAdapter = batch.NewAdapter(adapter.HTTPClient(), adapter.ModuleInfo())
-	adapter.searchStrategy = search.NewStrategy(adapter.JSONHTTPClient(), adapter.ModuleInfo())
+	// the same HTTP and module context represented by base.
+	adapter.metadataStrategy = metadata.NewStrategy(base)
+	adapter.batchStrategy = batch.NewStrategy(base)
+	adapter.searchStrategy = search.NewStrategy(base)
 
 	return adapter, nil
-}
-
-func (a Adapter) UpsertMetadata(
-	ctx context.Context, params *common.UpsertMetadataParams,
-) (*common.UpsertMetadataResult, error) {
-	// Delegated.
-	return a.customAdapter.UpsertMetadata(ctx, params)
-}
-
-func (a Adapter) DeleteMetadata(
-	ctx context.Context, params *common.DeleteMetadataParams,
-) (*common.DeleteMetadataResult, error) {
-	// Delegated.
-	return a.customAdapter.DeleteMetadata(ctx, params)
-}
-
-func (a Adapter) BatchWrite(ctx context.Context, params *common.BatchWriteParam) (*common.BatchWriteResult, error) {
-	// Delegated.
-	return a.batchAdapter.BatchWrite(ctx, params)
-}
-
-func (a Adapter) Search(ctx context.Context, params *common.SearchParams) (*common.SearchResult, error) {
-	// Delegated.
-	return a.searchStrategy.Search(ctx, params)
-}
-
-func (a Adapter) DeployMetadataZip(ctx context.Context, zipData []byte) (string, error) {
-	// Delegated.
-	return a.customAdapter.DeployMetadataZip(ctx, zipData)
-}
-
-func (a Adapter) DeployMetadataZipWithTests(
-	ctx context.Context, zipData []byte, testLevel metadata.TestLevel, runTests []string,
-) (string, error) {
-	// Delegated.
-	return a.customAdapter.DeployMetadataZipWithTests(ctx, zipData, testLevel, runTests)
-}
-
-func (a Adapter) CheckDeployStatus(ctx context.Context, deployID string) (*metadata.DeployResult, error) {
-	// Delegated.
-	return a.customAdapter.CheckDeployStatus(ctx, deployID)
-}
-
-func (a Adapter) CancelDeploy(ctx context.Context, deployID string) (*metadata.CancelDeployResult, error) {
-	// Delegated.
-	return a.customAdapter.CancelDeploy(ctx, deployID)
 }
 
 // Gateway access to URLs.

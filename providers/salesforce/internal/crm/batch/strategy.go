@@ -6,21 +6,21 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/httpkit"
-	"github.com/amp-labs/connectors/providers"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 )
 
-// Adapter handles batched record operations (create/update) against Salesforce's REST API.
+// Strategy handles batched record operations (create/update) against Salesforce's REST API.
 // It abstracts endpoint construction, versioning, and JSON response handling for the Batch feature.
-type Adapter struct {
-	Client     *common.JSONHTTPClient
-	moduleInfo *providers.ModuleInfo
+type Strategy struct {
+	base *core.Base
+
+	Client *common.JSONHTTPClient
 }
 
-// NewAdapter creates a new batch Adapter configured to work with Salesforce's composite APIs.
+// NewStrategy creates a new batch Strategy configured to work with Salesforce's composite APIs.
 //
 // Salesforce CRM client is used as a prototype a copy of which treats 400 BadRequest as permittable.
-func NewAdapter(salesforceCRMClient *common.HTTPClient, moduleInfo *providers.ModuleInfo) *Adapter {
+func NewStrategy(base *core.Base) *Strategy {
 	shouldHandleError := func(response *http.Response) bool {
 		// 2xx is allowed as well as 400 BadRequest.
 		// All other responses need error handling.
@@ -29,27 +29,27 @@ func NewAdapter(salesforceCRMClient *common.HTTPClient, moduleInfo *providers.Mo
 
 	jsonHTTPClient := &common.JSONHTTPClient{
 		HTTPClient: &common.HTTPClient{
-			Client:            salesforceCRMClient.Client,       // same authentication as Salesforce CRM
-			ErrorHandler:      salesforceCRMClient.ErrorHandler, // same understanding of error format as Salesforce CRM
-			ShouldHandleError: shouldHandleError,                // differs from CRM
+			Client:            base.HTTPClient().Client, // same authentication as Salesforce CRM
+			ErrorHandler:      base.ErrorHandler,        // same understanding of error format as Salesforce CRM
+			ShouldHandleError: shouldHandleError,        // differs from CRM
 		},
 	}
 
-	return &Adapter{
-		Client:     jsonHTTPClient,
-		moduleInfo: moduleInfo,
+	return &Strategy{
+		base:   base,
+		Client: jsonHTTPClient,
 	}
 }
 
-func (a *Adapter) getModuleURL() string {
-	return a.moduleInfo.BaseURL
+func (a *Strategy) getModuleURL() string {
+	return a.base.ModuleInfo().BaseURL
 }
 
 // getCreateURL builds the endpoint for creating multiple records across one or more object types.
 //
 // nolint:lll
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_composite_sobjects_collections_create.htm
-func (a *Adapter) getCreateURL() (*urlbuilder.URL, error) {
+func (a *Strategy) getCreateURL() (*urlbuilder.URL, error) {
 	return urlbuilder.New(a.getModuleURL(), core.RestAPISuffix, "/composite/sobjects")
 }
 
@@ -57,6 +57,6 @@ func (a *Adapter) getCreateURL() (*urlbuilder.URL, error) {
 //
 // nolint:lll
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_composite_sobjects_collections_update.htm
-func (a *Adapter) getUpdateURL() (*urlbuilder.URL, error) {
+func (a *Strategy) getUpdateURL() (*urlbuilder.URL, error) {
 	return urlbuilder.New(a.getModuleURL(), core.RestAPISuffix, "/composite/sobjects")
 }
