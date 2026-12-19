@@ -14,6 +14,7 @@ import (
 	"net/http"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/internal/parallelfetch"
 )
 
 // StepFunc reads one page of the collection that starts at requests[index]. It returns the page's
@@ -38,9 +39,9 @@ func (e *TooManyPagesError) Error() string {
 }
 
 // Option configures Run.
-type Option func(*options)
+type Option func(*runOptions)
 
-type options struct {
+type runOptions struct {
 	maxPages     int
 	batchOptions []common.BatchOption
 }
@@ -48,14 +49,14 @@ type options struct {
 // WithMaxPages stops the walk with a *TooManyPagesError when a collection has read n pages and still
 // has a next one. Without it, a collection is read until its StepFunc ends it.
 func WithMaxPages(n int) Option {
-	return func(o *options) {
+	return func(o *runOptions) {
 		o.maxPages = n
 	}
 }
 
 // WithBatchOptions passes opts to every DoBatch call of the walk.
 func WithBatchOptions(opts ...common.BatchOption) Option {
-	return func(o *options) {
+	return func(o *runOptions) {
 		o.batchOptions = append(o.batchOptions, opts...)
 	}
 }
@@ -66,12 +67,12 @@ func WithBatchOptions(opts ...common.BatchOption) Option {
 // stops at the first error from a batch or from step.
 func Run[T any](
 	ctx context.Context,
-	client *common.JSONHTTPClient,
+	client parallelfetch.JsonBatchClient,
 	requests []common.BatchRequest,
 	step StepFunc[T],
 	opts ...Option,
 ) ([][]T, error) {
-	var options options
+	var options runOptions
 	for _, opt := range opts {
 		opt(&options)
 	}
