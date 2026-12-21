@@ -227,10 +227,15 @@ type BatchRecordReaderConnector interface {
 type BatchRecordReaderWithEventsConnector interface {
 	BatchRecordReaderConnector
 
-	// GetRecordsByIdsWithEvents works like GetRecordsByIds. events maps each
-	// record id to the webhook events received for it in this batch; an id may
-	// have none. The connector may use them for some values and fetch the rest.
-	GetRecordsByIdsWithEvents(
+	// GetRecordsByIdsFromEvents works like GetRecordsByIds and retrieves the set
+	// of records specified by the recordIds array. It also extracts data from
+	// subscribe action events. The connector may be able to get the full record
+	// from the event, or use the event for some values and fetch the rest via
+	// API.
+	//
+	// events maps each record id to the subscribe action events received for it
+	// in this batch; an id may have none.
+	GetRecordsByIdsFromEvents(
 		ctx context.Context,
 		objectName string,
 		recordIds []string,
