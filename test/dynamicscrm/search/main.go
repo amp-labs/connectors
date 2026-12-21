@@ -8,6 +8,7 @@ import (
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/providers/dynamicscrm"
 	connTest "github.com/amp-labs/connectors/test/dynamicscrm"
 	"github.com/amp-labs/connectors/test/utils"
 	"github.com/amp-labs/connectors/test/utils/testscenario"
@@ -92,6 +93,28 @@ func main() {
 		ObjectName: "incidents",
 		Fields:     caseFields,
 		Filter:     equals("_primarycontactid_value", contactID),
+	})
+
+	slog.Info("Searching contacts by email and state...")
+	testscenario.SearchThroughPages(ctx, conn, connectors.SearchParams{
+		ObjectName: "contacts",
+		Fields:     contactFields,
+		Filter: connectors.SearchFilter{
+			FieldFilters: []common.FieldFilter{
+				{FieldName: "emailaddress1", Operator: common.FilterOperatorEQ, Value: contactEmail},
+				{FieldName: "statecode", Operator: common.FilterOperatorEQ, Value: 0},
+			},
+		},
+	})
+
+	slog.Info("Searching cases of a contact by raw filter...")
+	testscenario.SearchThroughPages(ctx, conn, connectors.SearchParams{
+		ObjectName: "incidents",
+		Fields:     caseFields,
+		RawFilter: &common.RawFilter{
+			Type:   dynamicscrm.RawFilterTypeOData,
+			Filter: "_customerid_value eq " + contactID + " or _primarycontactid_value eq " + contactID,
+		},
 	})
 }
 

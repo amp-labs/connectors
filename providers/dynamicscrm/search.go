@@ -2,78 +2,55 @@ package dynamicscrm
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
+	"github.com/amp-labs/connectors/common/searchhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
-	"github.com/google/uuid"
 )
 
-const (
-	objectNameContacts  = "contacts"
-	objectNameIncidents = "incidents"
+// RawFilterTypeOData is the raw filter type Search accepts:
+// an OData `$filter` expression, sent to the Web API as is.
+const RawFilterTypeOData = "odata"
 
-	// Filter field names, as named by the Web API.
-	searchFieldContactID        = "contactid"
-	searchFieldEmail            = "emailaddress1"
-	searchFieldPhone            = "telephone1"
-	searchFieldMobilePhone      = "mobilephone"
-	searchFieldIncidentID       = "incidentid"
-	searchFieldCaseNumber       = "ticketnumber"
-	searchFieldCustomerID       = "_customerid_value"
-	searchFieldPrimaryContactID = "_primarycontactid_value"
-)
-
-var (
-	// ErrUnsupportedSearchField is returned when a filter names a field the object cannot be looked up by.
-	ErrUnsupportedSearchField = errors.New("field is not supported in search filter")
-
-	// ErrUnsupportedSearchOperator is returned for any operator other than equality.
-	ErrUnsupportedSearchOperator = errors.New("unsupported search operator")
-
-	// ErrUnsupportedSearchFilterCombination is returned when more than one field filter is given.
-	ErrUnsupportedSearchFilterCombination = errors.New("unsupported combination of search filters")
-
-	// ErrInvalidSearchValue is returned when a filter value is not a string, is empty,
-	// or is not a GUID where an identifier is expected.
-	ErrInvalidSearchValue = errors.New("invalid search filter value")
-)
-
-// searchableFields lists the fields each object can be looked up by.
-var searchableFields = datautils.Map[string, datautils.StringSet]{ // nolint:gochecknoglobals
-	objectNameContacts: datautils.NewStringSet(
-		searchFieldContactID, searchFieldEmail, searchFieldPhone, searchFieldMobilePhone,
-	),
-	objectNameIncidents: datautils.NewStringSet(
-		searchFieldIncidentID, searchFieldCaseNumber, searchFieldCustomerID, searchFieldPrimaryContactID,
-	),
+// ODataFilter is the raw filter of Search: an OData `$filter` expression.
+type ODataFilter struct {
+	Expression string
 }
 
-// searchIDFields names the primary key of each searchable object, which becomes the identifier of a row.
-var searchIDFields = datautils.Map[string, string]{ // nolint:gochecknoglobals
-	objectNameContacts:  searchFieldContactID,
-	objectNameIncidents: searchFieldIncidentID,
+// RawFilterType returns RawFilterTypeOData.
+func (ODataFilter) RawFilterType() string {
+	return RawFilterTypeOData
 }
 
-// identifierSearchFields holds the fields whose values are GUIDs.
-var identifierSearchFields = datautils.NewStringSet( // nolint:gochecknoglobals
-	searchFieldContactID, searchFieldIncidentID, searchFieldCustomerID, searchFieldPrimaryContactID,
-)
+// FromFilter accepts a non-blank string expression. The Web API checks the expression when the query runs.
+func (ODataFilter) FromFilter(filter any) (ODataFilter, error) {
+	expression, err := common.StringFilterValue(filter)
+	if err != nil {
+		return ODataFilter{}, err
+	}
 
-// Search looks up records by an exact value of one of their fields. A search is always by a single field.
+	return ODataFilter{Expression: expression}, nil
+}
+
+// objectIdFields names the primary key of each object that can be searched, which becomes the identifier of a row.
+var objectIdFields = datautils.Map[string, string]{ // nolint:gochecknoglobals
+	"contacts":  "contactid",
+	"incidents": "incidentid",
+}
+
+// Search looks up contacts and cases (`incidents`).
 //
-// Contacts can be found by `contactid`, `emailaddress1`, `telephone1` and `mobilephone`.
-// Cases (`incidents`) by `incidentid`, `ticketnumber` (the case number),
-// `_customerid_value` (the customer, a contact or an account) and `_primarycontactid_value`.
-//
-// Every lookup is a `$filter` equality on the entity set, so a value that matches nothing produces an empty result.
-// Identifiers must be GUIDs. Emails match case-insensitively.
-// Phones match the stored value exactly, formatting is not normalized:
-// a number stored as `614-555-0123` is not found by `6145550123`.
+// The filter is either a list of equality field filters, joined by `and`, or a raw OData `$filter` expression.
+// Any field can be filtered on, including lookups as `_<name>_value`. The Web API rejects unknown fields
+// and values of the wrong type, such as an identifier that is not a GUID.
+// A filter that matches nothing produces an empty result. Strings match case-insensitively,
+// formatting is not normalized: a phone stored as `614-555-0123` is not found by `6145550123`.
 //
 // https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/query/filter-rows
 func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*common.SearchResult, error) {
@@ -81,11 +58,7 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	if params.RawFilter != nil {
-		return nil, fmt.Errorf("%w: raw filters are not supported", common.ErrInvalidRawFilter)
-	}
-
-	if !searchableFields.Has(params.ObjectName) {
+	if !objectIdFields.Has(params.ObjectName) {
 		return nil, common.ErrOperationNotSupportedForObject
 	}
 
@@ -94,9 +67,9 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		return nil, err
 	}
 
-	pageSize := readhelper.PageSizeUpTo(common.ReadParams{PageSize: int(params.Limit)}, DefaultPageSize)
+	pageSize := searchhelper.PageSizeUpTo(params, DefaultPageSize)
 
-	rsp, err := c.Client.Get(ctx, searchURL.String(), newPaginationHeader(pageSize), common.Header{
+	rsp, err := c.Client.Get(ctx, searchURL.String(), newPaginationHeader(int(pageSize)), common.Header{
 		Key:   "Prefer",
 		Value: `odata.include-annotations="*"`,
 	})
@@ -108,7 +81,7 @@ func (c *Connector) Search(ctx context.Context, params *common.SearchParams) (*c
 		rsp,
 		getRecords,
 		getNextRecordsURL,
-		readhelper.MakeGetMarshaledDataWithId(readhelper.NewIdField(searchIDFields[params.ObjectName])),
+		readhelper.MakeGetMarshaledDataWithId(readhelper.NewIdField(objectIdFields[params.ObjectName])),
 		params.Fields,
 	)
 }
@@ -119,7 +92,7 @@ func (c *Connector) buildSearchURL(params *common.SearchParams) (*urlbuilder.URL
 		return constructURL(params.NextPage.String())
 	}
 
-	filter, err := resolveSearchFilter(params)
+	filter, err := searchFilter(params)
 	if err != nil {
 		return nil, err
 	}
@@ -135,47 +108,65 @@ func (c *Connector) buildSearchURL(params *common.SearchParams) (*urlbuilder.URL
 	return url, nil
 }
 
-// resolveSearchFilter validates the filter and returns it as an OData `$filter` expression.
-func resolveSearchFilter(params *common.SearchParams) (string, error) {
-	supported := searchableFields[params.ObjectName]
-
-	if len(params.Filter.FieldFilters) != 1 {
-		return "", fmt.Errorf("%w: exactly one field filter is expected, got %d",
-			ErrUnsupportedSearchFilterCombination, len(params.Filter.FieldFilters))
-	}
-
-	filter := params.Filter.FieldFilters[0]
-
-	if filter.Operator != common.FilterOperatorEQ {
-		return "", fmt.Errorf("%w: %q", ErrUnsupportedSearchOperator, filter.Operator)
-	}
-
-	if !supported.Has(filter.FieldName) {
-		return "", fmt.Errorf("%w: %q on %q", ErrUnsupportedSearchField, filter.FieldName, params.ObjectName)
-	}
-
-	value, err := common.AssertType[string](filter.Value)
-	if err != nil {
-		return "", fmt.Errorf("%w: field %q: %w", ErrInvalidSearchValue, filter.FieldName, err)
-	}
-
-	value = strings.TrimSpace(value)
-
-	if value == "" {
-		return "", fmt.Errorf("%w: field %q is empty", ErrInvalidSearchValue, filter.FieldName)
-	}
-
-	if identifierSearchFields.Has(filter.FieldName) {
-		id, err := uuid.Parse(value)
+// searchFilter returns the `$filter` expression: the raw filter as given, or one built from the field filters.
+func searchFilter(params *common.SearchParams) (string, error) {
+	if params.RawFilter != nil {
+		filter, err := common.RawFilterAs[ODataFilter](*params.RawFilter)
 		if err != nil {
-			return "", fmt.Errorf("%w: field %q expects a GUID, got %q",
-				ErrInvalidSearchValue, filter.FieldName, value)
+			return "", err
 		}
 
-		// GUIDs are OData literals of their own and are not quoted.
-		return filter.FieldName + " eq " + id.String(), nil
+		return filter.Expression, nil
 	}
 
-	// String literals are quoted, a quote inside is escaped by doubling it.
-	return filter.FieldName + " eq '" + strings.ReplaceAll(value, "'", "''") + "'", nil
+	conditions := make([]string, 0, len(params.Filter.FieldFilters))
+
+	for _, filter := range params.Filter.FieldFilters {
+		if filter.Operator != common.FilterOperatorEQ {
+			return "", fmt.Errorf("%w: %q", common.ErrSearchFilterOperatorUnsupported, filter.Operator)
+		}
+
+		condition, err := equalityCondition(filter.FieldName, filter.Value)
+		if err != nil {
+			return "", err
+		}
+
+		conditions = append(conditions, condition)
+	}
+
+	return strings.Join(conditions, " and "), nil
+}
+
+// equalityCondition returns an `eq` comparison of the field with the value as an OData literal.
+//
+// Strings are quoted, a quote inside is escaped by doubling it.
+// GUIDs are given as strings: the Web API matches identifier and lookup fields against quoted GUIDs.
+// Numbers and booleans are not quoted. Times are written in UTC.
+//
+// https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/query/filter-rows#comparison-operators
+func equalityCondition(fieldName string, value any) (string, error) {
+	var literal string
+
+	switch data := value.(type) {
+	case string:
+		literal = "'" + strings.ReplaceAll(data, "'", "''") + "'"
+	case bool:
+		literal = strconv.FormatBool(data)
+	case int, int8, int16, int32, int64,
+		uint, uint8, uint16, uint32, uint64:
+		literal = fmt.Sprint(data)
+	case float32:
+		// Avoids exponent notation (e.g. 1.5e+07).
+		literal = strconv.FormatFloat(float64(data), 'f', -1, 32)
+	case float64:
+		// Avoids exponent notation (e.g. 1.5e+07).
+		literal = strconv.FormatFloat(data, 'f', -1, 64)
+	case time.Time:
+		literal = datautils.Time.FormatRFC3339inUTC(data)
+	default:
+		return "", fmt.Errorf("%w: unsupported equality value type %T",
+			common.ErrSearchFilterValueUnsupported, value)
+	}
+
+	return fieldName + " eq " + literal, nil
 }
