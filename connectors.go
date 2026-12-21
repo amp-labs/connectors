@@ -214,6 +214,37 @@ type BatchRecordReaderConnector interface {
 	) (*common.BatchReadResult, error)
 }
 
+// BatchRecordReaderWithEventsConnector is an optional extension of
+// BatchRecordReaderConnector for webhook processing. GetRecordsByIds only gets
+// record ids, so a connector can't reuse data the webhook already carried. This
+// method also gets the events, so the connector can take values from them
+// instead of calling the provider again (e.g. AccuLynx's
+// job.milestone.status.current_changed carries the job's new status).
+//
+// Callers should prefer this method when a connector implements it, and fall
+// back to GetRecordsByIds otherwise. The result must match what GetRecordsByIds
+// would return for the same ids, fields and associations.
+type BatchRecordReaderWithEventsConnector interface {
+	BatchRecordReaderConnector
+
+	// GetRecordsByIdsFromEvents works like GetRecordsByIds and retrieves the set
+	// of records specified by the recordIds array. It also extracts data from
+	// subscribe action events. The connector may be able to get the full record
+	// from the event, or use the event for some values and fetch the rest via
+	// API.
+	//
+	// events maps each record id to the subscribe action events received for it
+	// in this batch; an id may have none.
+	GetRecordsByIdsFromEvents(
+		ctx context.Context,
+		objectName string,
+		recordIds []string,
+		fields []string,
+		associations []string,
+		events map[string][]common.SubscriptionEvent,
+	) (*common.BatchReadResult, error)
+}
+
 // WebhookVerifierConnector defines the interface for connectors that can
 // authenticate and process incoming webhook requests from a provider.
 //
