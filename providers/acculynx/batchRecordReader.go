@@ -48,6 +48,22 @@ func (c *Connector) GetRecordsByIds(
 	fields []string,
 	associations []string,
 ) (*common.BatchReadResult, error) {
+	return c.GetRecordsByIdsFromEvents(ctx, objectName, recordIds, fields, associations, nil)
+}
+
+// GetRecordsByIdsFromEvents is GetRecordsByIds, except that a job whose events
+// include job.milestone.status.current_changed takes its current status from
+// that event instead of calling GET /jobs/{jobId}/milestones/current.
+//
+//nolint:revive
+func (c *Connector) GetRecordsByIdsFromEvents(
+	ctx context.Context,
+	objectName string,
+	recordIds []string,
+	fields []string,
+	associations []string,
+	events map[string][]common.SubscriptionEvent,
+) (*common.BatchReadResult, error) {
 	objectName = strings.ToLower(objectName)
 
 	if !batchReadableObjects.Has(objectName) {
@@ -60,6 +76,7 @@ func (c *Connector) GetRecordsByIds(
 	}
 
 	fieldSet := datautils.NewSetFromList(fields)
+	eventStatuses := statusesFromEvents(events)
 
 	// Keyed by position so rows keep requested order.
 	tasks := make([]parallelfetch.Task[int, common.ReadResultRow], len(recordIds))
@@ -68,7 +85,8 @@ func (c *Connector) GetRecordsByIds(
 		idx, currentID := i, recordID
 
 		tasks[idx] = func(ctx context.Context) (int, *common.ReadResultRow, error) {
-			row, err := c.fetchSingleRecord(ctx, objectName, currentID, fieldSet, associations)
+			row, err := c.fetchSingleRecord(ctx, objectName, currentID, fieldSet, associations,
+				eventStatuses[currentID])
 			if err != nil {
 				return idx, nil, fmt.Errorf("fetch %s/%s: %w", objectName, currentID, err)
 			}
@@ -141,6 +159,7 @@ func (c *Connector) fetchSingleRecord(
 	objectName, recordID string,
 	fieldSet datautils.StringSet,
 	associations []string,
+	eventStatus map[string]any,
 ) (common.ReadResultRow, error) {
 	url, err := c.singleRecordURL(objectName, recordID)
 	if err != nil {
@@ -175,7 +194,7 @@ func (c *Connector) fetchSingleRecord(
 	}
 
 	if objectName == objectJobs && wantsMilestoneStatus(fieldSet.List()) {
-		if err := c.addMilestoneStatus(ctx, recordID, rawCopy, fields); err != nil {
+		if err := c.addMilestoneStatus(ctx, recordID, eventStatus, rawCopy, fields); err != nil {
 			return common.ReadResultRow{}, err
 		}
 	}
