@@ -41,6 +41,13 @@ func NewPKCEConnector(params common.ConnectorParams) (*Connector, error) {
 	return components.Init(providers.ServiceNowPKCE, params, constructor)
 }
 
+// NewClientCredentialsConnector builds the same connector under the
+// ServiceNowClientCredentials twin provider, where each connection supplies the
+// client ID and secret of an OAuth app registered in the customer's instance.
+func NewClientCredentialsConnector(params common.ConnectorParams) (*Connector, error) {
+	return components.Init(providers.ServiceNowClientCredentials, params, constructor)
+}
+
 func constructor(_ common.ConnectorParams, base *components.Connector) (*Connector, error) {
 	connector := &Connector{Connector: base}
 
