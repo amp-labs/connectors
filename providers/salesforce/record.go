@@ -7,6 +7,7 @@ import (
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/reader"
 )
 
 // GetRecordsByIds returns records matching identifiers.
@@ -70,12 +71,12 @@ func (c *Connector) buildReadByIdentifierURL(config recordsByIDsParams) (*urlbui
 		return nil, err
 	}
 
-	soql, err := makeSOQL(config.ReadParams, c.GetTimestampColumn(common.ObjectName(config.ObjectName)))
+	soql, err := reader.NewSoqlBuilder(config.ReadParams, c.GetTimestampColumn(common.ObjectName(config.ObjectName)))
 	if err != nil {
 		return nil, err
 	}
 
-	url.WithQueryParam("q", soql.WithIDs(config.RecordIdentifiers.List()).String())
+	url.WithQueryParam("q", soql.WithIDs(config.RecordIdentifiers.List()).Build().Query)
 
 	return url, nil
 }
