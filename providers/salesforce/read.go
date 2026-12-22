@@ -11,6 +11,7 @@ import (
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/internal/jsonquery"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/associations"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 )
@@ -125,7 +126,13 @@ func continueCappedRead(
 	rsp *common.JSONHTTPResponse,
 	result *common.ReadResult,
 ) (*common.ReadResult, error) {
-	if config.PageSize <= 0 || !result.Done || len(result.Data) == 0 {
+	// TODO this must be universal.
+	maxPageSize := config.PageSize
+	if config.Fields.Has(crm.SoqlSelectAllFields) {
+		maxPageSize = 200
+	}
+
+	if maxPageSize <= 0 || !result.Done || len(result.Data) == 0 {
 		return result, nil
 	}
 
@@ -136,12 +143,12 @@ func continueCappedRead(
 
 	// totalSize counts the rows of the whole query, across all of its batches.
 	// If it is missing, assume the cap was reached: one extra query is cheaper than lost rows.
-	totalSize, err := jsonquery.New(body).IntegerWithDefault("totalSize", int64(config.PageSize))
+	totalSize, err := jsonquery.New(body).IntegerWithDefault("totalSize", int64(maxPageSize))
 	if err != nil {
 		return nil, err
 	}
 
-	if totalSize < int64(config.PageSize) {
+	if totalSize < int64(maxPageSize) {
 		return result, nil
 	}
 

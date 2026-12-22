@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -11,6 +10,7 @@ import (
 	"github.com/amp-labs/connectors"
 	connTest "github.com/amp-labs/connectors/test/salesforce"
 	"github.com/amp-labs/connectors/test/utils"
+	"github.com/amp-labs/connectors/test/utils/testscenario"
 )
 
 const TimeoutSeconds = 30
@@ -31,18 +31,12 @@ func main() {
 	// Test Opportunity associations
 	fmt.Println("\nTesting Opportunity associations (Opportunity -> Account, Contacts)...")
 
-	res, err := conn.Read(ctx, connectors.ReadParams{
+	testscenario.ReadThroughPages(ctx, conn, connectors.ReadParams{
 		ObjectName: "Opportunity",
-		//Fields:     connectors.Fields("AMPERSAND-all"),
-		Fields: connectors.Fields("Id", "Name", "Amount", "StageName", "CloseDate"),
+		Fields:     connectors.Fields("AMPERSAND-all"),
+		//Fields: connectors.Fields("Id", "Name", "Amount", "StageName", "CloseDate"),
 
 		// Test both parent relationship (accounts) and junction relationship (contacts)
 		AssociatedObjects: []string{"accounts", "contacts"},
 	})
-	if err != nil {
-		utils.Fail("error reading Opportunity associations", "error", err)
-	}
-
-	fmt.Println("Opportunity associations result:")
-	utils.DumpJSON(res, os.Stdout)
 }

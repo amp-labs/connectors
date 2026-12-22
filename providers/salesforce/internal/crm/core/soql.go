@@ -38,7 +38,7 @@ type SOQLBuilder struct {
 
 // SelectFields sets the direct fields to select from the queried object,
 // replacing any previously selected fields.
-// When the query is rendered, "*" selects FIELDS(ALL) instead of explicit direct fields.
+// When the query is rendered, SoqlSelectAllFields selects FIELDS(ALL) instead of explicit direct fields.
 // Child-relationship subqueries are set via SelectSubqueries.
 func (s *SOQLBuilder) SelectFields(fields datautils.StringSet) *SOQLBuilder {
 	s.fields = fields.List()

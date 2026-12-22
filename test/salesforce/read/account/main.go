@@ -31,8 +31,9 @@ func main() {
 	res, err := conn.Read(ctx, connectors.ReadParams{
 		ObjectName: "Account",
 		Fields:     connectors.Fields("Id", "Name", "BillingCity", "IsDeleted", "SystemModstamp"),
-		Since:      timestamp("2024-08-28T13:47:37"),
-		Until:      timestamp("2025-01-01T00:00:00"),
+		//Fields:     connectors.Fields("AMPERSAND-all"),
+		Since: timestamp("2024-08-28T13:47:37"),
+		Until: timestamp("2025-01-01T00:00:00"),
 	})
 	if err != nil {
 		utils.Fail("error reading", "error", err)

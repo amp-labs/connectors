@@ -52,6 +52,10 @@ func getDataMarshaller(objectName string, associatedObjects []string, selectAll 
 			var readFields map[string]any
 			if selectAll {
 				readFields = common.ExtractAllLowercaseFieldsFromRaw(record)
+				// Attributes is a metadata which cannot be requested using SOQL.
+				// However, it is returned in the raw response.
+				// It would be wrong to return this data as part of fields.
+				delete(readFields, "attributes")
 			} else {
 				readFields = common.ExtractLowercaseFieldsFromRaw(fields, record)
 			}
