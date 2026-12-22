@@ -334,6 +334,7 @@ var connectorConstructors = map[providers.Provider]outputConstructorFunc{ // nol
 	providers.SendGrid:                          wrapper(newSendGridConnector),
 	providers.ServiceNow:                        wrapper(newServiceNowConnector),
 	providers.ServiceNowPKCE:                    wrapper(newServiceNowPKCEConnector),
+	providers.ServiceNowClientCredentials:       wrapper(newServiceNowClientCredentialsConnector),
 	providers.Shopify:                           wrapper(newShopifyConnector),
 	providers.Slack:                             wrapper(newSlackBotConnector),
 	providers.SlackUserScope:                    wrapper(newSlackUserConnector),
@@ -967,6 +968,12 @@ func newServiceNowPKCEConnector(
 	params common.ConnectorParams,
 ) (*servicenow.Connector, error) {
 	return servicenow.NewPKCEConnector(params)
+}
+
+func newServiceNowClientCredentialsConnector(
+	params common.ConnectorParams,
+) (*servicenow.Connector, error) {
+	return servicenow.NewClientCredentialsConnector(params)
 }
 
 func newChiliPiperConnector(
