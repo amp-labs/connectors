@@ -10,22 +10,23 @@ import (
 )
 
 func (s Strategy) Search(ctx context.Context, params *common.SearchParams) (*common.SearchResult, error) {
-	// Additional parameter validation.
-	if params.Limit != 0 {
-		return nil, common.ErrPaginationControl
-	}
-
-	builder, err := makeSOQL(params)
+	token, err := reader.NewNextPageToken(params.NextPage)
 	if err != nil {
 		return nil, err
 	}
 
-	soql := builder.Build()
-
-	url, err := s.buildSearchURL(params, soql)
+	url, err := s.buildSearchURL(params, token)
 	if err != nil {
 		return nil, err
 	}
+
+	soqlBuilder, err := makeSOQL(params, token)
+	if err != nil {
+		return nil, err
+	}
+
+	soql := soqlBuilder.Build()
+	url.WithQueryParam("q", soql.Query)
 
 	rsp, err := s.base.JSONHTTPClient().Get(ctx, url.String())
 	if err != nil {
@@ -43,21 +44,14 @@ func (s Strategy) Search(ctx context.Context, params *common.SearchParams) (*com
 	)
 }
 
-func (s Strategy) buildSearchURL(params *common.SearchParams, soql core.Soql) (*urlbuilder.URL, error) {
-	if len(params.NextPage) != 0 {
+func (s Strategy) buildSearchURL(params *common.SearchParams, token *reader.NextPageToken) (*urlbuilder.URL, error) {
+	if token.Value != "" && token.AfterId == "" {
 		// If NextPage is set, then we're reading the next page of results.
 		// All that matters is the NextPage URL, the fields are ignored.
-		return s.getModuleURL(params.NextPage.String())
+		return s.getModuleURL(token.Value)
 	}
 
 	// If NextPage is not set, then we're reading the first page of results.
 	// We need to construct the SOQL query and then make the request.
-	url, err := s.getQueryURL(core.QueryEndpoint(params.RawFilter != nil))
-	if err != nil {
-		return nil, err
-	}
-
-	url.WithQueryParam("q", soql.Query)
-
-	return url, nil
+	return s.getQueryURL(core.QueryEndpoint(params.RawFilter != nil))
 }

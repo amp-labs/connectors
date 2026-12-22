@@ -139,7 +139,9 @@ func (s *SOQLBuilder) Build() Soql {
 	if s.selectAll {
 		// If all fields are to be returned then we must limit to avoid error.
 		// Error example: `The SOQL FIELDS function must have a LIMIT of at most 200`
-		s.limit = identifiersLimit
+		if s.limit > identifiersLimit {
+			s.limit = identifiersLimit
+		}
 	}
 
 	if len(s.where) != 0 {

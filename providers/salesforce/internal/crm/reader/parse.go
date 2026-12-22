@@ -12,10 +12,6 @@ import (
 	"github.com/spyzhov/ajson"
 )
 
-// afterIDPageTokenPrefix starts a NextPage token that resumes a capped read after a record Id.
-// Salesforce's own next page tokens are URL paths, so they never start with it.
-const afterIDPageTokenPrefix = "after-id:"
-
 var errMissingRecordID = errors.New("salesforce record has no Id")
 
 func GetRecords(node *ajson.Node) ([]*ajson.Node, error) {
@@ -179,7 +175,10 @@ func attachAssociations(objectName string, associatedObjects []string) readhelpe
 			recordMap := common.ToStringMap(record.Raw)
 
 			// Store associations at this slice location.
-			rows[idx].Associations = associations.ExtractAssociations(recordMap, objectName, associatedObjects)
+			items := associations.ExtractAssociations(recordMap, objectName, associatedObjects)
+			if len(items) != 0 {
+				rows[idx].Associations = items
+			}
 		}
 
 		return nil
