@@ -5,6 +5,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/urlbuilder"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/composite"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/reader"
 )
@@ -40,7 +41,7 @@ func (c *Connector) Read(ctx context.Context, params common.ReadParams) (*common
 	soql := soqlBuilder.Build()
 	url.WithQueryParam("q", soql.Query)
 
-	rsp, err := c.Client.Get(ctx, url.String())
+	rsp, err := composite.DoGet(ctx, c.crmAdapter.Base, url)
 	if err != nil {
 		return nil, err
 	}

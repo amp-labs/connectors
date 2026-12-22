@@ -1,15 +1,21 @@
 package salesforce
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/amp-labs/connectors/providers"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
+	crmcore "github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 	"github.com/amp-labs/connectors/test/utils/mockutils"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
@@ -25,6 +31,10 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 	responseListContacts := testutils.DataFromFile(t, "read-list-contacts.json")
 	responseOpportunityWithAccount := testutils.DataFromFile(t, "read-opportunity-with-account.json")
 	responseOpportunityWithContacts := testutils.DataFromFile(t, "read-opportunity-with-contacts.json")
+	compositeErrorResponse := testutils.DataFromFile(t, "../internal/crm/metadata/test/composite-error-response.json")
+	compositeAccountsResponse := testutils.DataFromFile(t, "../internal/crm/metadata/test/composite-list-accounts.json")
+
+	longField := strings.Repeat("x", 2_000)
 
 	tests := []testconn.TestCaseRead{
 		{
@@ -47,6 +57,53 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			}.Server(),
 			ExpectedErrs: []error{
 				common.ErrBadRequest, testutils.StringError("sObject type 'Accout' is not supported"),
+			},
+		},
+		{
+			Name:  "Oversized URL uses composite API and returns subrequest error",
+			Input: common.ReadParams{ObjectName: "Account", Fields: connectors.Fields(longField, "Id")},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodPOST(),
+					mockcond.Path("/services/data/v60.0/composite"),
+					compositeRequestBodyCondition("SELECT Id, " + longField + " FROM Account"),
+				},
+				Then: mockserver.Response(http.StatusOK, compositeErrorResponse),
+			}.Server(),
+			ExpectedErrs: []error{
+				common.ErrBadRequest,
+				testutils.StringError("HTTP status 400"),
+			},
+		},
+		{
+			Name:  "Oversized URL uses composite API and parses successful Account rows",
+			Input: common.ReadParams{ObjectName: "Account", Fields: connectors.Fields(longField, "Id")},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.MethodPOST(),
+					mockcond.Path("/services/data/v60.0/composite"),
+					compositeRequestBodyCondition("SELECT Id, " + longField + " FROM Account"),
+				},
+				Then: mockserver.Response(http.StatusOK, compositeAccountsResponse),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 2,
+				Data: []common.ReadResultRow{
+					{
+						Id:     "001ak00000VYVFdAAP",
+						Fields: map[string]any{"id": "001ak00000VYVFdAAP"},
+						Raw:    map[string]any{"Id": "001ak00000VYVFdAAP"},
+					},
+					{
+						Id:     "001ak00000VXkDXAA1",
+						Fields: map[string]any{"id": "001ak00000VXkDXAA1"},
+						Raw:    map[string]any{"Id": "001ak00000VXkDXAA1"},
+					},
+				},
+				Done: true,
 			},
 		},
 		{
@@ -706,4 +763,54 @@ func constructTestConnectorGeneral(serverURL string, module common.ModuleID) (*C
 	}
 
 	return connector, nil
+}
+
+func compositeRequestBodyCondition(expectedSoql string) mockcond.CustomCondition {
+	return func(_ http.ResponseWriter, r *http.Request) bool {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			return false
+		}
+
+		_ = r.Body.Close()
+		r.Body = io.NopCloser(bytes.NewReader(body))
+
+		var request struct {
+			AllOrNone        *bool `json:"allOrNone"`
+			CompositeRequest []struct {
+				ReferenceID string `json:"referenceId"`
+				Method      string `json:"method"`
+				URL         string `json:"url"`
+			} `json:"compositeRequest"`
+		}
+
+		if err := json.Unmarshal(body, &request); err != nil {
+			return false
+		}
+
+		if request.AllOrNone == nil || *request.AllOrNone || len(request.CompositeRequest) != 1 {
+			return false
+		}
+
+		compositeRequest := request.CompositeRequest[0]
+
+		url, err := urlbuilder.New(compositeRequest.URL)
+		if err != nil {
+			return false
+		}
+
+		if compositeRequest.ReferenceID != "request_with_long_url" ||
+			compositeRequest.Method != http.MethodGet {
+			return false
+		}
+
+		actual, ok := url.GetFirstQueryParam("q")
+		if !ok {
+			return false
+		}
+
+		result := crmcore.CompareSoqlQuery(actual, expectedSoql)
+
+		return result.OK
+	}
 }
