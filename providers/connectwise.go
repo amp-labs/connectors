@@ -29,6 +29,12 @@ func init() {
 			Read:      true,
 			Subscribe: true,
 			Write:     true,
+			Search: SearchSupport{
+				Operators: SearchOperators{
+					Equals:   true,
+					Includes: true,
+				},
+			},
 		},
 		SubscribeRequirements: &SubscribeRequirements{
 			SubscribeByAPI: new(true),
