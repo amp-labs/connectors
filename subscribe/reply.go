@@ -21,9 +21,14 @@ import (
 //
 // No Registration (Reply has no shared resource to set up before subscribing) and no Maintenance
 // (Reply documents no expiry for webhook subscriptions, so there is nothing to renew).
+//
+// Reply requires WatchFieldsAuto="all" for subscribe update events: its webhook payloads describe the
+// activity, not the fields that changed, so there is no way to tell which fields changed. We therefore
+// treat every update event as watching all fields and fetch the full record back via the API.
 var replyConfig = ProviderConfig{
 	Subscription: SubscriptionConfig{
-		buildRequestFn: getReplyRequest,
+		buildRequestFn:          getReplyRequest,
+		requiresWatchFieldsAuto: true,
 	},
 	Verification: VerificationConfig{
 		verifierConnector: &reply.Connector{},

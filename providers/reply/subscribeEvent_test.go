@@ -44,7 +44,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:          common.SubscriptionEventTypeOther,
+					EventType:          common.SubscriptionEventTypeUpdate,
 					RawEventName:       "contact_opted_out",
 					ObjectName:         "contacts",
 					RecordId:           "12345",
@@ -61,7 +61,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:          common.SubscriptionEventTypeOther,
+					EventType:          common.SubscriptionEventTypeUpdate,
 					RawEventName:       "email_replied",
 					ObjectName:         "contacts",
 					RecordId:           "761575999",
@@ -78,7 +78,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:          common.SubscriptionEventTypeOther,
+					EventType:          common.SubscriptionEventTypeUpdate,
 					RawEventName:       "email_account_error",
 					ObjectName:         "email-accounts",
 					RecordId:           "1",
@@ -94,7 +94,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:          common.SubscriptionEventTypeOther,
+					EventType:          common.SubscriptionEventTypeUpdate,
 					RawEventName:       "linkedin_account_alerts",
 					ObjectName:         "linkedin-accounts",
 					RecordId:           "50",
@@ -110,7 +110,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:          common.SubscriptionEventTypeOther,
+					EventType:          common.SubscriptionEventTypeUpdate,
 					RawEventName:       "autopilot_stopped",
 					ObjectName:         "sequences",
 					RecordId:           "200",
@@ -126,7 +126,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:          common.SubscriptionEventTypeOther,
+					EventType:          common.SubscriptionEventTypeUpdate,
 					RawEventName:       "contact_finished",
 					ObjectName:         "contacts",
 					RecordId:           "12345",
@@ -178,7 +178,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:          common.SubscriptionEventTypeOther,
+					EventType:          common.SubscriptionEventTypeUpdate,
 					RawEventName:       "email_sent",
 					ObjectName:         "contacts",
 					EventTimeStampNano: eventTime,
@@ -196,7 +196,7 @@ func TestSubscriptionEvent(t *testing.T) { //nolint:funlen
 			},
 			Expected: []testconn.SubscriptionEventExpected{{
 				Data: testconn.SubscriptionEventExpectedData{
-					EventType:    common.SubscriptionEventTypeOther,
+					EventType:    common.SubscriptionEventTypeUpdate,
 					RawEventName: "contact_called",
 					ObjectName:   "contacts",
 					RecordId:     "12345",
@@ -247,7 +247,7 @@ func TestCapturedDeliveries(t *testing.T) {
 				Input: CollapsedSubscriptionEvent(delivery),
 				Expected: []testconn.SubscriptionEventExpected{{
 					Data: testconn.SubscriptionEventExpectedData{
-						EventType:          common.SubscriptionEventTypeOther,
+						EventType:          common.SubscriptionEventTypeUpdate,
 						RawEventName:       tt.eventType,
 						ObjectName:         tt.object,
 						RecordId:           tt.recordID,
@@ -346,4 +346,31 @@ func TestZeroValueConnectorIdentity(t *testing.T) {
 	var nilConn *Connector
 
 	assert.Equal(t, nilConn.String(), providers.Reply+".Connector")
+}
+
+func TestSubscriptionEventUpdatedFieldsAlwaysEmpty(t *testing.T) {
+	t.Parallel()
+
+	event := SubscriptionEvent{
+		"event":          envelope("contact_opted_out", "2026-04-21T09:30:00.000Z"),
+		"contact_fields": map[string]any{"id": float64(12345)},
+	}
+
+	fields, err := event.UpdatedFields()
+	assert.NilError(t, err)
+	assert.DeepEqual(t, fields, []string{})
+}
+
+func TestEveryObjectEventIsFolded(t *testing.T) {
+	t.Parallel()
+
+	// An update event on an object subscribes to every Reply event of that object.
+	expected := map[string]int{"contacts": 18, "email-accounts": 2, "linkedin-accounts": 1, "sequences": 1}
+
+	actual := make(map[string]int)
+	for object, events := range eventsByObject {
+		actual[object] = len(events)
+	}
+
+	assert.DeepEqual(t, actual, expected)
 }
