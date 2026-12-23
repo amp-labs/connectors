@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -23,27 +24,16 @@ func run() error {
 	ctx := context.Background()
 	conn := servicenow.GetServiceNowConnector(ctx)
 
-	err := testCreateLead(ctx, conn)
-	if err != nil {
-		return err
-	}
-
-	err = testUpdateLead(ctx, conn)
-	if err != nil {
-		return err
-	}
-
-	err = testCreateCase(ctx, conn)
-	if err != nil {
-		return err
-	}
-
-	err = testCreateContact(ctx, conn)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	// Run every test even when one fails: an instance may lack a plugin (leads,
+	// cases) or an API in the app's auth scope, and the rest are still worth running.
+	return errors.Join(
+		testCreateLead(ctx, conn),
+		testUpdateLead(ctx, conn),
+		testCreateCase(ctx, conn),
+		testCreateContact(ctx, conn),
+		testUpdateRecord(ctx, conn, "contact", map[string]any{"title": "Operations Manager"}),
+		testUpdateRecord(ctx, conn, "consumer", map[string]any{"title": "Premium Customer"}),
+	)
 }
 
 func testCreateLead(ctx context.Context, conn *ServiceNow.Connector) error {
@@ -163,6 +153,49 @@ func testCreateContact(ctx context.Context, conn *ServiceNow.Connector) error {
 	res, err := conn.Write(ctx, params)
 	if err != nil {
 		slog.Error(err.Error())
+	}
+
+	// Print the results
+	jsonStr, err := json.MarshalIndent(res, "", "  ")
+	if err != nil {
+		return fmt.Errorf("error marshalling JSON: %w", err)
+	}
+
+	_, _ = os.Stdout.Write(jsonStr)
+	_, _ = os.Stdout.WriteString("\n")
+
+	return nil
+}
+
+// testUpdateRecord updates the first record of the object. Contact and consumer
+// have no update in their dedicated APIs, so the connector sends these through the
+// Table API; the response is the updated record.
+func testUpdateRecord(
+	ctx context.Context, conn *ServiceNow.Connector, objectName string, changes map[string]any,
+) error {
+	// Fetch a real id from the instance rather than hardcoding one, so the update
+	// targets an existing record.
+	read, err := conn.Read(ctx, common.ReadParams{
+		ObjectName: objectName,
+		Fields:     datautils.NewStringSet("sys_id"),
+	})
+	if err != nil {
+		return fmt.Errorf("reading a %s to update: %w", objectName, err)
+	}
+
+	if len(read.Data) == 0 {
+		return fmt.Errorf("no %s found to update", objectName) //nolint: err113
+	}
+
+	recordID, _ := read.Data[0].Fields["sys_id"].(string)
+
+	res, err := conn.Write(ctx, common.WriteParams{
+		ObjectName: objectName,
+		RecordId:   recordID,
+		RecordData: changes,
+	})
+	if err != nil {
+		return fmt.Errorf("updating %s %s: %w", objectName, recordID, err)
 	}
 
 	// Print the results
