@@ -65,7 +65,7 @@ type ProviderReadResponseType interface {
 func ParseResult[R ProviderReadResponseType](
 	resp *JSONHTTPResponse,
 	extractRecords func(*ajson.Node) ([]R, error),
-	extractNextPage func(*ajson.Node) (string, error),
+	extractNextPage NextPageFunc,
 	marshalFunc func([]R, []string) ([]ReadResultRow, error),
 	fields datautils.Set[string],
 ) (*ReadResult, error) {
@@ -124,7 +124,7 @@ func ParseResultFiltered(
 	params ReadParams,
 	resp *JSONHTTPResponse,
 	extractRecords func(*ajson.Node) ([]*ajson.Node, error),
-	filterRecords func(ReadParams, *ajson.Node, []*ajson.Node) ([]*ajson.Node, string, error),
+	filterRecords RecordsFilterFunc,
 	marshalFunc func([]*ajson.Node, []string) ([]ReadResultRow, error),
 	fields datautils.Set[string],
 ) (*ReadResult, error) {

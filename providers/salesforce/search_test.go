@@ -41,15 +41,82 @@ func TestSearch(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: []error{common.ErrMissingSearchFilters},
 		},
 		{
-			Name: "Search with limit is not supported",
+			Name: "Limited search returns an after-id token when the page is full",
 			Input: common.SearchParams{
-				ObjectName: "Account",
-				Fields:     connectors.Fields("id"),
+				ObjectName: "Leads",
+				Fields:     connectors.Fields("Id"),
 				Filter:     connectors.SearchFilter{}.FilterBy("Name", common.FilterOperatorEQ, "Paris"),
-				Limit:      565656,
+				Limit:      2,
 			},
-			Server:       mockserver.Dummy(),
-			ExpectedErrs: []error{common.ErrPaginationControl},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/services/data/v60.0/query"),
+					crm.CheckSoqlQueryRequest(
+						"SELECT Id FROM Leads WHERE Name = 'Paris' ORDER BY Id LIMIT 2",
+					),
+				},
+				Then: mockserver.ResponseString(http.StatusOK, `{
+					"totalSize": 2,
+					"done": true,
+					"records": [
+						{"attributes": {"type": "Lead"}, "Id": "00Q000000000001AAA"},
+						{"attributes": {"type": "Lead"}, "Id": "00Q000000000002AAA"}
+					]
+				}`),
+			}.Server(),
+			Expected: &common.ReadResult{
+				Rows: 2,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"id": "00Q000000000001AAA"},
+					Raw: map[string]any{
+						"attributes": map[string]any{"type": "Lead"}, "Id": "00Q000000000001AAA",
+					},
+					Id: "00Q000000000001AAA",
+				}, {
+					Fields: map[string]any{"id": "00Q000000000002AAA"},
+					Raw: map[string]any{
+						"attributes": map[string]any{"type": "Lead"}, "Id": "00Q000000000002AAA",
+					},
+					Id: "00Q000000000002AAA",
+				}},
+				NextPage: "after-id:00Q000000000002AAA",
+				Done:     false,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Limited search resumes after the last ID and ends when the remaining page is short",
+			Input: common.SearchParams{
+				ObjectName: "Leads",
+				Fields:     connectors.Fields("Id"),
+				Filter:     connectors.SearchFilter{}.FilterBy("Name", common.FilterOperatorEQ, "Paris"),
+				Limit:      2,
+				NextPage:   "after-id:00Q000000000002AAA",
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/services/data/v60.0/query"),
+					crm.CheckSoqlQueryRequest(
+						"SELECT Id FROM Leads WHERE Name = 'Paris' AND Id > '00Q000000000002AAA' ORDER BY Id LIMIT 2",
+					),
+				},
+				Then: mockserver.ResponseString(http.StatusOK, `{
+					"totalSize": 1,
+					"done": true,
+					"records": [
+						{"attributes": {"type": "Lead"}, "Id": "00Q000000000003AAA"}
+					]
+				}`),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows:     1,
+				NextPage: "",
+				Done:     true,
+			},
+			ExpectedErrs: nil,
 		},
 		{
 			Name: "Correct error message is understood from JSON response",
