@@ -123,3 +123,28 @@ func objectPath(objectName string) (string, error) {
 
 	return path, nil
 }
+
+// updatePaths maps objects whose dedicated API cannot update a record to the
+// Table API path of the table behind them. The Contact and Consumer APIs only
+// list, get and create: PATCH and PUT on a record return 405. The record's
+// sys_id is the same on both routes, so updates go through the Table API.
+var updatePaths = map[string]string{ //nolint: gochecknoglobals
+	"contact":  "now/table/customer_contact", // Table API
+	"consumer": "now/table/csm_consumer",     // Table API
+}
+
+// updatePath resolves an object name to the path used to update one of its
+// records: the Table API path when the object has one in updatePaths, otherwise
+// the same path as objectPath.
+func updatePath(objectName string) (string, error) {
+	path, err := objectPath(objectName)
+	if err != nil {
+		return "", err
+	}
+
+	if tablePath, ok := updatePaths[objectName]; ok {
+		return tablePath, nil
+	}
+
+	return path, nil
+}
