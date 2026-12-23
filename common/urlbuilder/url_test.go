@@ -55,6 +55,58 @@ func TestNewURL(t *testing.T) { // nolint:funlen
 	}
 }
 
+func TestRelative(t *testing.T) { // nolint:funlen
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "Path without query or fragment",
+			input:    "https://example.com/v1/items",
+			expected: "/v1/items",
+		},
+		{
+			name:     "Root path has one leading slash",
+			input:    "https://example.com",
+			expected: "/",
+		},
+		{
+			name:     "Query parameters are encoded",
+			input:    "https://example.com/search?q=hello%20world&sort=recent",
+			expected: "/search?q=hello+world&sort=recent",
+		},
+		{
+			name:     "Query and fragment are preserved",
+			input:    "https://example.com/page?view=full#details",
+			expected: "/page?view=full#details",
+		},
+	}
+
+	for _, tt := range tests { // nolint:varnamelen
+		// nolint:varnamelen
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			u, err := New(tt.input)
+			if err != nil {
+				t.Fatalf("bad test (%v): %v", tt.name, err)
+			}
+
+			output := u.Relative()
+			if !reflect.DeepEqual(output, tt.expected) {
+				t.Fatalf("%s: expected: (%v), got: (%v)", tt.name, tt.expected, output)
+			}
+
+			if !strings.HasPrefix(output, "/") || strings.HasPrefix(output, "//") {
+				t.Fatalf("%s: expected exactly one leading slash, got: (%v)", tt.name, output)
+			}
+		})
+	}
+}
+
 func TestWithQueryParam(t *testing.T) { // nolint:funlen
 	t.Parallel()
 
