@@ -33,7 +33,7 @@ func (a *Strategy) fetchPermissionSetID(ctx context.Context) (string, error) {
 		SelectFields(datautils.NewSet("Id", "Name")).
 		From(PermissionSetType).
 		Where(fmt.Sprintf("Name='%v'", DefaultPermissionSetName)).
-		String()
+		Build().Query
 
 	url.WithQueryParam("q", soql)
 

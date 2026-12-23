@@ -11,6 +11,7 @@ import (
 	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/reader"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockserver"
 	"github.com/amp-labs/connectors/test/utils/testconn"
@@ -76,20 +77,20 @@ func TestValidateRawFilterParentheses(t *testing.T) {
 	}
 }
 
-func TestMakeSOQLRawFilterIsGroupedAfterTimeWindow(t *testing.T) {
+func TestSoqlBuilderRawFilterIsGroupedAfterTimeWindow(t *testing.T) {
 	t.Parallel()
 
-	soql, err := makeSOQL(common.ReadParams{
+	soql, err := reader.NewSoqlBuilder(common.ReadParams{
 		ObjectName: "Account",
 		Fields:     datautils.NewSet("Name"),
 		Since:      time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
 		Until:      time.Date(2024, 6, 15, 0, 0, 0, 0, time.UTC),
 		RawFilter:  soqlFilter("IsDeleted = true OR IsDeleted = false"),
-	}, defaultTimestampColumn)
+	}, reader.DefaultTimestampColumn)
 	assert.NilError(t, err)
 
 	crm.AssertSoqlQuery(t,
-		soql.String(),
+		soql.Build().Query,
 		"SELECT Id,Name FROM Account WHERE "+
 			"SystemModstamp > 2024-01-15T00:00:00Z AND "+
 			"SystemModstamp <= 2024-06-15T00:00:00Z AND "+
@@ -104,15 +105,15 @@ func TestQueryEndpoint(t *testing.T) {
 	assert.Equal(t, core.QueryEndpoint(true), "queryAll")
 }
 
-func TestMakeSOQLRejectsInvalidRawFilter(t *testing.T) {
+func TestSoqlBuilderRejectsInvalidRawFilter(t *testing.T) {
 	t.Parallel()
 
-	// Every SOQL path (read, bulk read, records by ID) builds through makeSOQL, so all of them reject it.
-	_, err := makeSOQL(common.ReadParams{
+	// Every SOQL path (read, bulk read, records by ID) builds through reader.NewSoqlBuilder, so all of them reject it.
+	_, err := reader.NewSoqlBuilder(common.ReadParams{
 		ObjectName: "Account",
 		Fields:     datautils.NewSet("Name"),
 		RawFilter:  soqlFilter("IsDeleted = true) OR (Id != null"),
-	}, defaultTimestampColumn)
+	}, reader.DefaultTimestampColumn)
 	assert.Assert(t, errors.Is(err, common.ErrInvalidRawFilter), "got error %v", err)
 }
 

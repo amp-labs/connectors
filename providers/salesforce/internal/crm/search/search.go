@@ -52,7 +52,7 @@ func (s Strategy) buildSearchURL(params *common.SearchParams) (*urlbuilder.URL, 
 		return nil, err
 	}
 
-	url.WithQueryParam("q", soql.String())
+	url.WithQueryParam("q", soql.Build().Query)
 
 	return url, nil
 }
