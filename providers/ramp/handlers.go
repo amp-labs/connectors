@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"github.com/amp-labs/connectors/common"
@@ -16,7 +17,6 @@ import (
 const (
 	pageSizeKey = "page_size"
 	pageSize    = "100"
-	data        = "data"
 )
 
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
@@ -53,7 +53,7 @@ func (c *Connector) parseReadResponse(
 ) (*common.ReadResult, error) {
 	return common.ParseResult(
 		response,
-		common.ExtractRecordsFromPath(data),
+		common.ExtractRecordsFromPath(recordsPath.Get(params.ObjectName)),
 		makeNextRecordsURL,
 		common.GetMarshaledData,
 		params.Fields,
@@ -61,6 +61,11 @@ func (c *Connector) parseReadResponse(
 }
 
 func (c *Connector) buildWriteRequest(ctx context.Context, params common.WriteParams) (*http.Request, error) {
+	if params.IsCreate() && updateOnlyObjects.Has(params.ObjectName) {
+		return nil, fmt.Errorf("%w: %s can only be updated, not created",
+			common.ErrOperationNotSupportedForObject, params.ObjectName)
+	}
+
 	path, err := metadata.Schemas.LookupURLPath(c.Module(), params.ObjectName)
 	if err != nil {
 		return nil, err
