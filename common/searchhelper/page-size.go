@@ -25,3 +25,13 @@ func PageSizeWithDefault(params *common.SearchParams, defaultPageSize int64) int
 
 	return params.Limit
 }
+
+// PageSizeUpTo returns the user-specified page size from params.
+// If params.Limit is empty or above maxPageSize, maxPageSize is returned instead.
+func PageSizeUpTo(params *common.SearchParams, maxPageSize int64) int64 {
+	if params.Limit <= 0 || params.Limit > maxPageSize {
+		return maxPageSize
+	}
+
+	return params.Limit
+}

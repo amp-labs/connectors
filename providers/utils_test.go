@@ -214,6 +214,11 @@ func TestReadModuleInfo(t *testing.T) { // nolint:funlen,maintidx
 					Proxy: true,
 					Read:  true,
 					Write: true,
+					Search: SearchSupport{
+						Operators: SearchOperators{
+							Equals: true,
+						},
+					},
 				},
 			},
 		},
@@ -305,6 +310,11 @@ func TestReadModuleInfo(t *testing.T) { // nolint:funlen,maintidx
 					Proxy: true,
 					Read:  true,
 					Write: true,
+					Search: SearchSupport{
+						Operators: SearchOperators{
+							Equals: true,
+						},
+					},
 				},
 			},
 			// expectedErr: common.ErrMissingModule,
@@ -465,6 +475,11 @@ func TestReadModuleInfo(t *testing.T) { // nolint:funlen,maintidx
 					Proxy: true,
 					Read:  true,
 					Write: true,
+					Search: SearchSupport{
+						Operators: SearchOperators{
+							Equals: true,
+						},
+					},
 				},
 			},
 		},

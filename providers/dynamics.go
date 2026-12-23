@@ -114,6 +114,12 @@ func init() { // nolint:funlen
 			Read:      true,
 			Subscribe: false,
 			Write:     true,
+			// Contacts and cases (incidents) can be looked up by any field, or by a raw OData $filter.
+			Search: SearchSupport{
+				Operators: SearchOperators{
+					Equals: true,
+				},
+			},
 		},
 		Metadata: &ProviderMetadata{
 			Input: []MetadataItemInput{
