@@ -1,0 +1,1524 @@
+{
+  "modules": {
+    "root": {
+      "id": "root",
+      "path": "",
+      "objects": {
+        "accounts/card": {
+          "displayName": "Card Accounts",
+          "path": "/v2/accounts/card",
+          "responseKey": "",
+          "fields": {
+            "account_limit": {
+              "displayName": "account_limit",
+              "valueType": "other"
+            },
+            "available_balance": {
+              "displayName": "available_balance",
+              "valueType": "other"
+            },
+            "current_balance": {
+              "displayName": "current_balance",
+              "valueType": "other"
+            },
+            "current_statement_period": {
+              "displayName": "current_statement_period",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            }
+          }
+        },
+        "accounts/cash": {
+          "displayName": "Cash Accounts",
+          "path": "/v2/accounts/cash",
+          "responseKey": "items",
+          "fields": {
+            "account_number": {
+              "displayName": "account_number",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "available_balance": {
+              "displayName": "available_balance",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "current_balance": {
+              "displayName": "current_balance",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "primary": {
+              "displayName": "primary",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "routing_number": {
+              "displayName": "routing_number",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            }
+          }
+        },
+        "budget_programs": {
+          "displayName": "Budget Programs",
+          "path": "/v1/budget_programs",
+          "responseKey": "items",
+          "fields": {
+            "budget_blueprints": {
+              "displayName": "budget_blueprints",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "budget_program_status": {
+              "displayName": "budget_program_status",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "BUDGET_PROGRAM_STATUS_ACTIVE",
+                  "displayValue": "BUDGET_PROGRAM_STATUS_ACTIVE"
+                },
+                {
+                  "value": "BUDGET_PROGRAM_STATUS_INACTIVE",
+                  "displayValue": "BUDGET_PROGRAM_STATUS_INACTIVE"
+                },
+                {
+                  "value": "BUDGET_PROGRAM_STATUS_DELETED",
+                  "displayValue": "BUDGET_PROGRAM_STATUS_DELETED"
+                }
+              ]
+            },
+            "created_at": {
+              "displayName": "created_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "creator_user_id": {
+              "displayName": "creator_user_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "description": {
+              "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "employee_filter": {
+              "displayName": "employee_filter",
+              "valueType": "other"
+            },
+            "existing_budget_ids": {
+              "displayName": "existing_budget_ids",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "updated_at": {
+              "displayName": "updated_at",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "budgets": {
+          "displayName": "Budgets",
+          "path": "/v2/budgets",
+          "responseKey": "items",
+          "fields": {
+            "account_id": {
+              "displayName": "account_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "amount": {
+              "displayName": "amount",
+              "valueType": "other"
+            },
+            "budget_id": {
+              "displayName": "budget_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "description": {
+              "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "end_date": {
+              "displayName": "end_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "limit_type": {
+              "displayName": "limit_type",
+              "valueType": "other"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "owner_user_ids": {
+              "displayName": "owner_user_ids",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "parent_budget_id": {
+              "displayName": "parent_budget_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "period_recurrence_type": {
+              "displayName": "period_recurrence_type",
+              "valueType": "other"
+            },
+            "spend_budget_status": {
+              "displayName": "spend_budget_status",
+              "valueType": "other"
+            },
+            "start_date": {
+              "displayName": "start_date",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "cards": {
+          "displayName": "Cards",
+          "path": "/v2/cards",
+          "responseKey": "items",
+          "fields": {
+            "billing_address": {
+              "displayName": "billing_address",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "budget_id": {
+              "displayName": "budget_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "card_name": {
+              "displayName": "card_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "card_type": {
+              "displayName": "card_type",
+              "valueType": "other"
+            },
+            "created_at": {
+              "displayName": "created_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "expiration_date": {
+              "displayName": "expiration_date",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "has_been_transferred": {
+              "displayName": "has_been_transferred",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "last_four": {
+              "displayName": "last_four",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "limit_type": {
+              "displayName": "limit_type",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "CARD",
+                  "displayValue": "CARD"
+                },
+                {
+                  "value": "USER",
+                  "displayValue": "USER"
+                }
+              ]
+            },
+            "mailing_address": {
+              "displayName": "mailing_address",
+              "valueType": "other"
+            },
+            "metadata": {
+              "displayName": "metadata",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "owner": {
+              "displayName": "owner",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "partner": {
+              "displayName": "partner",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "spend_controls": {
+              "displayName": "spend_controls",
+              "valueType": "other"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            }
+          }
+        },
+        "cost_centers": {
+          "displayName": "Cost Centers",
+          "path": "/v2/cost_centers",
+          "responseKey": "items",
+          "fields": {
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "departments": {
+          "displayName": "Departments",
+          "path": "/v2/departments",
+          "responseKey": "items",
+          "fields": {
+            "description": {
+              "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "expenses": {
+          "displayName": "Expenses",
+          "path": "/v1/expenses",
+          "responseKey": "items",
+          "fields": {
+            "active_change_request": {
+              "displayName": "active_change_request",
+              "valueType": "other"
+            },
+            "addenda": {
+              "displayName": "addenda",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "address": {
+              "displayName": "address",
+              "valueType": "other"
+            },
+            "approved_at": {
+              "displayName": "approved_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "billing_amount": {
+              "displayName": "billing_amount",
+              "valueType": "other"
+            },
+            "billing_entity_id": {
+              "displayName": "billing_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "booking_id": {
+              "displayName": "booking_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "budget": {
+              "displayName": "budget",
+              "valueType": "other"
+            },
+            "budget_amount": {
+              "displayName": "budget_amount",
+              "valueType": "other"
+            },
+            "budget_id": {
+              "displayName": "budget_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "card_transaction_reference_id": {
+              "displayName": "card_transaction_reference_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "category": {
+              "displayName": "category",
+              "valueType": "other"
+            },
+            "completion_date": {
+              "displayName": "completion_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "cost_center": {
+              "displayName": "cost_center",
+              "valueType": "other"
+            },
+            "cost_center_id": {
+              "displayName": "cost_center_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "custom_fields": {
+              "displayName": "custom_fields",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "dashboard_url": {
+              "displayName": "dashboard_url",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "department": {
+              "displayName": "department",
+              "valueType": "other"
+            },
+            "department_id": {
+              "displayName": "department_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "derived_compliance_status": {
+              "displayName": "derived_compliance_status",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "COMPLETED",
+                  "displayValue": "COMPLETED"
+                },
+                {
+                  "value": "DOCUMENTATION_DUE",
+                  "displayValue": "DOCUMENTATION_DUE"
+                },
+                {
+                  "value": "REVIEW_DUE",
+                  "displayValue": "REVIEW_DUE"
+                },
+                {
+                  "value": "null",
+                  "displayValue": "null"
+                }
+              ]
+            },
+            "expense_line_items": {
+              "displayName": "expense_line_items",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "expense_type": {
+              "displayName": "expense_type",
+              "valueType": "other"
+            },
+            "exported_at": {
+              "displayName": "exported_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "integration_billing_entity_id": {
+              "displayName": "integration_billing_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "integration_spending_entity_id": {
+              "displayName": "integration_spending_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "location": {
+              "displayName": "location",
+              "valueType": "other"
+            },
+            "location_id": {
+              "displayName": "location_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "memo": {
+              "displayName": "memo",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "merchant": {
+              "displayName": "merchant",
+              "valueType": "other"
+            },
+            "merchant_id": {
+              "displayName": "merchant_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "original_amount": {
+              "displayName": "original_amount",
+              "valueType": "other"
+            },
+            "payment": {
+              "displayName": "payment",
+              "valueType": "other"
+            },
+            "payment_posted_at": {
+              "displayName": "payment_posted_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "payment_status": {
+              "displayName": "payment_status",
+              "valueType": "other"
+            },
+            "policy": {
+              "displayName": "policy",
+              "valueType": "other"
+            },
+            "purchased_amount": {
+              "displayName": "purchased_amount",
+              "valueType": "other"
+            },
+            "purchased_at": {
+              "displayName": "purchased_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "receipts": {
+              "displayName": "receipts",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "repayment": {
+              "displayName": "repayment",
+              "valueType": "other"
+            },
+            "review": {
+              "displayName": "review",
+              "valueType": "other"
+            },
+            "spending_entity": {
+              "displayName": "spending_entity",
+              "valueType": "other"
+            },
+            "spending_entity_id": {
+              "displayName": "spending_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            },
+            "submitted_at": {
+              "displayName": "submitted_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "trip_id": {
+              "displayName": "trip_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "updated_at": {
+              "displayName": "updated_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "usd_equivalent_amount": {
+              "displayName": "usd_equivalent_amount",
+              "valueType": "other"
+            },
+            "user": {
+              "displayName": "user",
+              "valueType": "other"
+            },
+            "user_id": {
+              "displayName": "user_id",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "expenses/card": {
+          "displayName": "Card Expenses",
+          "path": "/v1/expenses/card",
+          "responseKey": "items",
+          "fields": {
+            "active_change_request": {
+              "displayName": "active_change_request",
+              "valueType": "other"
+            },
+            "addenda": {
+              "displayName": "addenda",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "address": {
+              "displayName": "address",
+              "valueType": "other"
+            },
+            "approved_at": {
+              "displayName": "approved_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "billing_amount": {
+              "displayName": "billing_amount",
+              "valueType": "other"
+            },
+            "billing_entity_id": {
+              "displayName": "billing_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "booking_id": {
+              "displayName": "booking_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "budget": {
+              "displayName": "budget",
+              "valueType": "other"
+            },
+            "budget_amount": {
+              "displayName": "budget_amount",
+              "valueType": "other"
+            },
+            "budget_id": {
+              "displayName": "budget_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "card_transaction_reference_id": {
+              "displayName": "card_transaction_reference_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "category": {
+              "displayName": "category",
+              "valueType": "other"
+            },
+            "completion_date": {
+              "displayName": "completion_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "cost_center": {
+              "displayName": "cost_center",
+              "valueType": "other"
+            },
+            "cost_center_id": {
+              "displayName": "cost_center_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "custom_fields": {
+              "displayName": "custom_fields",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "dashboard_url": {
+              "displayName": "dashboard_url",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "department": {
+              "displayName": "department",
+              "valueType": "other"
+            },
+            "department_id": {
+              "displayName": "department_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "derived_compliance_status": {
+              "displayName": "derived_compliance_status",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "COMPLETED",
+                  "displayValue": "COMPLETED"
+                },
+                {
+                  "value": "DOCUMENTATION_DUE",
+                  "displayValue": "DOCUMENTATION_DUE"
+                },
+                {
+                  "value": "REVIEW_DUE",
+                  "displayValue": "REVIEW_DUE"
+                },
+                {
+                  "value": "null",
+                  "displayValue": "null"
+                }
+              ]
+            },
+            "expense_line_items": {
+              "displayName": "expense_line_items",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "expense_type": {
+              "displayName": "expense_type",
+              "valueType": "other"
+            },
+            "exported_at": {
+              "displayName": "exported_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "integration_billing_entity_id": {
+              "displayName": "integration_billing_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "integration_spending_entity_id": {
+              "displayName": "integration_spending_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "location": {
+              "displayName": "location",
+              "valueType": "other"
+            },
+            "location_id": {
+              "displayName": "location_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "memo": {
+              "displayName": "memo",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "merchant": {
+              "displayName": "merchant",
+              "valueType": "other"
+            },
+            "merchant_id": {
+              "displayName": "merchant_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "original_amount": {
+              "displayName": "original_amount",
+              "valueType": "other"
+            },
+            "payment": {
+              "displayName": "payment",
+              "valueType": "other"
+            },
+            "payment_posted_at": {
+              "displayName": "payment_posted_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "payment_status": {
+              "displayName": "payment_status",
+              "valueType": "other"
+            },
+            "policy": {
+              "displayName": "policy",
+              "valueType": "other"
+            },
+            "purchased_amount": {
+              "displayName": "purchased_amount",
+              "valueType": "other"
+            },
+            "purchased_at": {
+              "displayName": "purchased_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "receipts": {
+              "displayName": "receipts",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "repayment": {
+              "displayName": "repayment",
+              "valueType": "other"
+            },
+            "review": {
+              "displayName": "review",
+              "valueType": "other"
+            },
+            "spending_entity": {
+              "displayName": "spending_entity",
+              "valueType": "other"
+            },
+            "spending_entity_id": {
+              "displayName": "spending_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            },
+            "submitted_at": {
+              "displayName": "submitted_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "trip_id": {
+              "displayName": "trip_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "updated_at": {
+              "displayName": "updated_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "usd_equivalent_amount": {
+              "displayName": "usd_equivalent_amount",
+              "valueType": "other"
+            },
+            "user": {
+              "displayName": "user",
+              "valueType": "other"
+            },
+            "user_id": {
+              "displayName": "user_id",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "fields": {
+          "displayName": "Fields",
+          "path": "/v1/fields",
+          "responseKey": "items",
+          "fields": {
+            "brex_id": {
+              "displayName": "brex_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "group": {
+              "displayName": "group",
+              "valueType": "other"
+            },
+            "is_disabled": {
+              "displayName": "is_disabled",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "remote_id": {
+              "displayName": "remote_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "updated_at": {
+              "displayName": "updated_at",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "legal_entities": {
+          "displayName": "Legal Entities",
+          "path": "/v2/legal_entities",
+          "responseKey": "items",
+          "fields": {
+            "billingAddress": {
+              "displayName": "billingAddress",
+              "valueType": "other"
+            },
+            "createdAt": {
+              "displayName": "createdAt",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "displayName": {
+              "displayName": "displayName",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "isDefault": {
+              "displayName": "isDefault",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            }
+          }
+        },
+        "linked_accounts": {
+          "displayName": "Linked Accounts",
+          "path": "/v1/linked_accounts",
+          "responseKey": "items",
+          "fields": {
+            "available_balance": {
+              "displayName": "available_balance",
+              "valueType": "other"
+            },
+            "bank_details": {
+              "displayName": "bank_details",
+              "valueType": "other"
+            },
+            "brex_account_id": {
+              "displayName": "brex_account_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "current_balance": {
+              "displayName": "current_balance",
+              "valueType": "other"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "last_four": {
+              "displayName": "last_four",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "locations": {
+          "displayName": "Locations",
+          "path": "/v2/locations",
+          "responseKey": "items",
+          "fields": {
+            "description": {
+              "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "spend_limits": {
+          "displayName": "Spend Limits",
+          "path": "/v2/spend_limits",
+          "responseKey": "items",
+          "fields": {
+            "account_id": {
+              "displayName": "account_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "authorization_settings": {
+              "displayName": "authorization_settings",
+              "valueType": "other"
+            },
+            "authorization_visibility": {
+              "displayName": "authorization_visibility",
+              "valueType": "other"
+            },
+            "auto_create_limit_cards_setting": {
+              "displayName": "auto_create_limit_cards_setting",
+              "valueType": "other"
+            },
+            "auto_transfer_cards_setting": {
+              "displayName": "auto_transfer_cards_setting",
+              "valueType": "other"
+            },
+            "current_period_balance": {
+              "displayName": "current_period_balance",
+              "valueType": "other"
+            },
+            "department_id": {
+              "displayName": "department_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "description": {
+              "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "end_date": {
+              "displayName": "end_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "end_time_utc": {
+              "displayName": "end_time_utc",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "expense_policy_id": {
+              "displayName": "expense_policy_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "expense_visibility": {
+              "displayName": "expense_visibility",
+              "valueType": "other"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "legal_entity_id": {
+              "displayName": "legal_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "limit_approval_policy_id": {
+              "displayName": "limit_approval_policy_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "limit_increase_request_policy_id": {
+              "displayName": "limit_increase_request_policy_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "limit_increase_setting": {
+              "displayName": "limit_increase_setting",
+              "valueType": "other"
+            },
+            "member_user_ids": {
+              "displayName": "member_user_ids",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "merchant_category_controls": {
+              "displayName": "merchant_category_controls",
+              "valueType": "other"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "owner_user_ids": {
+              "displayName": "owner_user_ids",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "parent_budget_id": {
+              "displayName": "parent_budget_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "period_recurrence_type": {
+              "displayName": "period_recurrence_type",
+              "valueType": "other"
+            },
+            "spend_type": {
+              "displayName": "spend_type",
+              "valueType": "other"
+            },
+            "start_date": {
+              "displayName": "start_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "start_time_utc": {
+              "displayName": "start_time_utc",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            },
+            "transaction_limit": {
+              "displayName": "transaction_limit",
+              "valueType": "other"
+            }
+          }
+        },
+        "titles": {
+          "displayName": "Titles",
+          "path": "/v2/titles",
+          "responseKey": "items",
+          "fields": {
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "transactions/card/primary": {
+          "displayName": "Card Transactions",
+          "path": "/v2/transactions/card/primary",
+          "responseKey": "items",
+          "fields": {
+            "amount": {
+              "displayName": "amount",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "card_id": {
+              "displayName": "card_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "card_metadata": {
+              "displayName": "card_metadata",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "card_transaction_operation_reference_id": {
+              "displayName": "card_transaction_operation_reference_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "description": {
+              "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "expense_id": {
+              "displayName": "expense_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "initiated_at_date": {
+              "displayName": "initiated_at_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "merchant": {
+              "displayName": "merchant",
+              "valueType": "other"
+            },
+            "posted_at_date": {
+              "displayName": "posted_at_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "type": {
+              "displayName": "type",
+              "valueType": "other"
+            },
+            "usd_equivalent_amount": {
+              "displayName": "usd_equivalent_amount",
+              "valueType": "other"
+            }
+          }
+        },
+        "transfers": {
+          "displayName": "Transfers",
+          "path": "/v1/transfers",
+          "responseKey": "items",
+          "fields": {
+            "amount": {
+              "displayName": "amount",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "cancellation_reason": {
+              "displayName": "cancellation_reason",
+              "valueType": "other"
+            },
+            "counterparty": {
+              "displayName": "counterparty",
+              "valueType": "other"
+            },
+            "created_at": {
+              "displayName": "created_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "creator_user_id": {
+              "displayName": "creator_user_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "description": {
+              "displayName": "description",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "display_name": {
+              "displayName": "display_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "estimated_delivery_date": {
+              "displayName": "estimated_delivery_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "external_memo": {
+              "displayName": "external_memo",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "imad": {
+              "displayName": "imad",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "is_ppro_enabled": {
+              "displayName": "is_ppro_enabled",
+              "valueType": "boolean",
+              "providerType": "boolean"
+            },
+            "omad": {
+              "displayName": "omad",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "originating_account": {
+              "displayName": "originating_account",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "payment_type": {
+              "displayName": "payment_type",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "ACH",
+                  "displayValue": "ACH"
+                },
+                {
+                  "value": "DOMESTIC_WIRE",
+                  "displayValue": "DOMESTIC_WIRE"
+                },
+                {
+                  "value": "CHEQUE",
+                  "displayValue": "CHEQUE"
+                },
+                {
+                  "value": "INTERNATIONAL_WIRE",
+                  "displayValue": "INTERNATIONAL_WIRE"
+                },
+                {
+                  "value": "BOOK_TRANSFER",
+                  "displayValue": "BOOK_TRANSFER"
+                },
+                {
+                  "value": "STABLECOIN",
+                  "displayValue": "STABLECOIN"
+                }
+              ]
+            },
+            "process_date": {
+              "displayName": "process_date",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "singleSelect",
+              "providerType": "string",
+              "values": [
+                {
+                  "value": "PROCESSING",
+                  "displayValue": "PROCESSING"
+                },
+                {
+                  "value": "SCHEDULED",
+                  "displayValue": "SCHEDULED"
+                },
+                {
+                  "value": "PENDING_APPROVAL",
+                  "displayValue": "PENDING_APPROVAL"
+                },
+                {
+                  "value": "FAILED",
+                  "displayValue": "FAILED"
+                },
+                {
+                  "value": "PROCESSED",
+                  "displayValue": "PROCESSED"
+                }
+              ]
+            }
+          }
+        },
+        "trips": {
+          "displayName": "Trips",
+          "path": "/v1/trips",
+          "responseKey": "items",
+          "fields": {
+            "billable_at": {
+              "displayName": "billable_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "booker_user_id": {
+              "displayName": "booker_user_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "created_at": {
+              "displayName": "created_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "custom_fields": {
+              "displayName": "custom_fields",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "ends_at": {
+              "displayName": "ends_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "name": {
+              "displayName": "name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "starts_at": {
+              "displayName": "starts_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            },
+            "traveler": {
+              "displayName": "traveler",
+              "valueType": "other"
+            },
+            "trip_reference": {
+              "displayName": "trip_reference",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "updated_at": {
+              "displayName": "updated_at",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "version": {
+              "displayName": "version",
+              "valueType": "int",
+              "providerType": "integer"
+            }
+          }
+        },
+        "users": {
+          "displayName": "Users",
+          "path": "/v2/users",
+          "responseKey": "items",
+          "fields": {
+            "cost_center_id": {
+              "displayName": "cost_center_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "custom_fields": {
+              "displayName": "custom_fields",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "department_id": {
+              "displayName": "department_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "email": {
+              "displayName": "email",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "first_name": {
+              "displayName": "first_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "last_name": {
+              "displayName": "last_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "legal_entity_id": {
+              "displayName": "legal_entity_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "location_id": {
+              "displayName": "location_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "manager_id": {
+              "displayName": "manager_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "metadata": {
+              "displayName": "metadata",
+              "valueType": "other",
+              "providerType": "object"
+            },
+            "remote_display_id": {
+              "displayName": "remote_display_id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "role_name": {
+              "displayName": "role_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "status": {
+              "displayName": "status",
+              "valueType": "other"
+            },
+            "title_id": {
+              "displayName": "title_id",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        },
+        "vendors": {
+          "displayName": "Vendors",
+          "path": "/v1/vendors",
+          "responseKey": "items",
+          "fields": {
+            "company_name": {
+              "displayName": "company_name",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "email": {
+              "displayName": "email",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "id": {
+              "displayName": "id",
+              "valueType": "string",
+              "providerType": "string"
+            },
+            "payment_accounts": {
+              "displayName": "payment_accounts",
+              "valueType": "other",
+              "providerType": "array"
+            },
+            "phone": {
+              "displayName": "phone",
+              "valueType": "string",
+              "providerType": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
