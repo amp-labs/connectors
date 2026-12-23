@@ -151,8 +151,14 @@ func (c *Connector) buildWriteRequest(ctx context.Context, params common.WritePa
 	logging.With(ctx, "connector", providers.ServiceNow)
 
 	method := http.MethodPost
+	resolvePath := objectPath
 
-	path, err := objectPath(params.ObjectName)
+	if len(params.RecordId) > 0 {
+		method = http.MethodPatch
+		resolvePath = updatePath
+	}
+
+	path, err := resolvePath(params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
@@ -164,8 +170,6 @@ func (c *Connector) buildWriteRequest(ctx context.Context, params common.WritePa
 
 	if len(params.RecordId) > 0 {
 		url.AddPath(params.RecordId)
-
-		method = http.MethodPatch
 	}
 
 	jsonData, err := json.Marshal(params.RecordData)
