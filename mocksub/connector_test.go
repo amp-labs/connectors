@@ -2,6 +2,7 @@ package mocksub_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/amp-labs/connectors/common"
@@ -129,6 +130,30 @@ func TestGetRecordsByIdsMissingIdsNotReported(t *testing.T) {
 
 	if len(batchRes.Rows) != 0 || batchRes.HasFailures() {
 		t.Errorf("expected no rows and no failures, got %+v", batchRes)
+	}
+}
+
+func TestGetRecordsByIdsRecordsOnlyInline(t *testing.T) {
+	t.Parallel()
+
+	store := mocksub.NewStore()
+	store.Seed("channels", "C1", map[string]any{"id": "C1", "name": "general"})
+
+	conn := mocksub.NewConnector(providers.MockSlack, mocksub.WithStore(store),
+		mocksub.WithRecordsOnlyInline(mocksub.SlackInlineObjects...))
+
+	_, err := conn.GetRecordsByIds(context.Background(), "Messages", []string{"C1:1.0"}, []string{"text"}, nil)
+	if !errors.Is(err, common.ErrRecordsOnlyInline) {
+		t.Fatalf("messages: expected ErrRecordsOnlyInline, got %v", err)
+	}
+
+	batchRes, err := conn.GetRecordsByIds(context.Background(), "channels", []string{"C1"}, []string{"name"}, nil)
+	if err != nil {
+		t.Fatalf("channels: unexpected error: %v", err)
+	}
+
+	if len(batchRes.Rows) != 1 {
+		t.Fatalf("channels: expected 1 row, got %d", len(batchRes.Rows))
 	}
 }
 

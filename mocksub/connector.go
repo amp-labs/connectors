@@ -2,7 +2,9 @@ package mocksub
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
@@ -24,6 +26,7 @@ type Connector struct {
 	store               *Store
 	objectNameFromEvent ObjectNameFromEventFunc
 	reportMissingIds    bool
+	recordsOnlyInline   []string
 }
 
 var (
@@ -57,6 +60,19 @@ func WithObjectNameFromEvent(fn ObjectNameFromEventFunc) Option {
 func WithMissingIdsReported() Option {
 	return func(c *Connector) {
 		c.reportMissingIds = true
+	}
+}
+
+// SlackInlineObjects are the Slack objects whose records exist only in the webhook payload. It
+// mirrors the Slack connector's internal webhook.ObjectRecordsInline, which other packages
+// cannot import.
+var SlackInlineObjects = []string{"messages"} //nolint:gochecknoglobals
+
+// WithRecordsOnlyInline makes GetRecordsByIds return common.ErrRecordsOnlyInline for the given
+// objects, as a provider does when its webhook payload is the only source of the record.
+func WithRecordsOnlyInline(objectNames ...string) Option {
+	return func(c *Connector) {
+		c.recordsOnlyInline = objectNames
 	}
 }
 
@@ -109,6 +125,13 @@ func (c *Connector) GetRecordsByIds(
 	fields []string,
 	_ []string,
 ) (*common.BatchReadResult, error) {
+	// Objects declared inline-only have no fetchable records, matching the real provider.
+	for _, inlineObject := range c.recordsOnlyInline {
+		if strings.EqualFold(objectName, inlineObject) {
+			return nil, fmt.Errorf("%w: %s", common.ErrRecordsOnlyInline, objectName)
+		}
+	}
+
 	records := make([]map[string]any, 0, len(recordIds))
 
 	for _, id := range recordIds {
