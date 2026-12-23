@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/composite"
 )
 
 var ErrCannotReadMetadata = errors.New("cannot read object metadata, it is possible you don't have the correct permissions set") // nolint:lll
@@ -51,7 +52,7 @@ func (c *Connector) ListObjectMetadata(
 func (c *Connector) crmListObjectMetadata(ctx context.Context,
 	objectNames []string,
 ) (*common.ListObjectMetadataResult, error) {
-	requests := make([]compositeRequestItem, len(objectNames))
+	requests := make([]composite.Request, len(objectNames))
 
 	// Construct describe requests for each object name
 	for idx, objectName := range objectNames {
@@ -60,51 +61,32 @@ func (c *Connector) crmListObjectMetadata(ctx context.Context,
 			return nil, err
 		}
 
-		requests[idx] = compositeRequestItem{
+		requests[idx] = composite.Request{
 			Method:      "GET",
 			URL:         describeObjectURL.String(),
 			ReferenceId: objectName,
 		}
 	}
 
-	// Construct endpoint for the request
-	compositeRequestEndpoint, err := c.getRestApiURL("composite")
-	if err != nil {
-		return nil, err
-	}
-
-	// Make the request
-	result, err := c.Client.Post(
-		ctx,
-		compositeRequestEndpoint.String(),
-		compositeRequest{
-			CompositeRequest: requests,
-			// If we fail to fetch metadata for one object, we don't want to fail the entire request.
-			AllOrNone: false,
-		},
-	)
+	// If we fail to fetch metadata for one object, we don't want to fail the entire request.
+	responses, err := composite.DoRequests(ctx, c.crmAdapter.Base, requests, false)
 	if err != nil {
 		return nil, fmt.Errorf("error fetching Salesforce fields: %w", err)
 	}
 
 	// Construct map of object names to object metadata
-	return constructResponseMap(result)
+	return constructResponseMap(responses)
 }
 
 // constructResponseMap constructs a map of object names to object metadata from the composite response.
-func constructResponseMap(response *common.JSONHTTPResponse) (*common.ListObjectMetadataResult, error) {
-	resp, err := common.UnmarshalJSON[compositeResponse](response)
-	if err != nil {
-		return nil, fmt.Errorf("error unmarshalling response from JSON: %w", err)
-	}
-
+func constructResponseMap(responses []composite.Response) (*common.ListObjectMetadataResult, error) {
 	// Construct map of object names to object metadata
 	objectsMap := common.NewListObjectMetadataResult()
 
-	for _, subRes := range resp.CompositeResponse {
+	for _, subRes := range responses {
 		result := &describeSObjectResult{}
 
-		err = json.Unmarshal(subRes.Body, result)
+		err := json.Unmarshal(subRes.Body, result)
 		if err != nil {
 			// If one of the sub-requests of the composite request fails, then subRes.Body will look like:
 			// "[{\"errorCode\":\"NOT_FOUND\",\"message\":\"The requested resource does not exist\"}]"
@@ -129,31 +111,6 @@ func constructResponseMap(response *common.JSONHTTPResponse) (*common.ListObject
 	}
 
 	return objectsMap, nil
-}
-
-type compositeRequest struct {
-	AllOrNone        bool                   `json:"allOrNone"`
-	CompositeRequest []compositeRequestItem `json:"compositeRequest"`
-}
-
-type compositeResponse struct {
-	CompositeResponse []compositeResponseItem `json:"compositeResponse"`
-}
-
-type compositeRequestItem struct {
-	// ReferenceId allows us to map the result to the original request
-	ReferenceId string `json:"referenceId"`
-	Method      string `json:"method"`
-	URL         string `json:"url"`
-	Body        any    `json:"body,omitempty"`
-}
-
-type compositeResponseItem struct {
-	// ReferenceId comes from the original request
-	ReferenceId    string            `json:"referenceId"`
-	Body           json.RawMessage   `json:"body"`
-	HttpHeaders    map[string]string `json:"httpHeaders"`    //nolint:revive
-	HttpStatusCode int               `json:"httpStatusCode"` //nolint:revive
 }
 
 // See https://developer.salesforce.com/docs/atlas.en-us.244.0.api.meta/api/sforce_api_calls_describesobjects_describesobjectresult.htm.
