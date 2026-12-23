@@ -45,6 +45,12 @@ func (c *Connector) ListObjectMetadata(
 		return c.pardotAdapter.ListObjectMetadata(ctx, objectNames)
 	}
 
+	return c.crmListObjectMetadata(ctx, objectNames)
+}
+
+func (c *Connector) crmListObjectMetadata(ctx context.Context,
+	objectNames []string,
+) (*common.ListObjectMetadataResult, error) {
 	requests := make([]compositeRequestItem, len(objectNames))
 
 	// Construct describe requests for each object name
@@ -107,9 +113,18 @@ func constructResponseMap(response *common.JSONHTTPResponse) (*common.ListObject
 				"%w: %s", ErrCannotReadMetadata, string(subRes.Body),
 			)
 		} else {
-			objectsMap.Result[strings.ToLower(result.Name)] = *common.NewObjectMetadata(
+			objectMetadata := common.NewObjectMetadata(
 				result.Label, result.transformToFields(),
 			)
+			objectMetadata.AddFieldMetadata(FieldNameIncludeAllFields, common.FieldMetadata{
+				DisplayName:  "All fields",
+				ValueType:    common.ValueTypeOther,
+				ProviderType: "none",
+				ReadOnly:     new(true),
+			})
+
+			objectName := strings.ToLower(result.Name)
+			objectsMap.Result[objectName] = *objectMetadata
 		}
 	}
 
