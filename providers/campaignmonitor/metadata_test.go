@@ -37,7 +37,10 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 				Result: map[string]common.ObjectMetadata{
 					"clients": {
 						DisplayName: "Clients",
-						Fields:      map[string]common.FieldMetadata{},
+						Fields: map[string]common.FieldMetadata{
+							"ClientID": {DisplayName: "ClientID"},
+							"Name":     {DisplayName: "Name"},
+						},
 						FieldsMap: map[string]string{
 							"ClientID": "ClientID",
 							"Name":     "Name",
@@ -45,7 +48,11 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 					},
 					"admins": {
 						DisplayName: "Admins",
-						Fields:      map[string]common.FieldMetadata{},
+						Fields: map[string]common.FieldMetadata{
+							"EmailAddress": {DisplayName: "EmailAddress"},
+							"Name":         {DisplayName: "Name"},
+							"Status":       {DisplayName: "Status"},
+						},
 						FieldsMap: map[string]string{
 							"EmailAddress": "EmailAddress",
 							"Name":         "Name",

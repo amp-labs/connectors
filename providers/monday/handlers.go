@@ -89,10 +89,10 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ObjectMetadata, error) {
-	objectMetadata := common.ObjectMetadata{
-		FieldsMap:   make(map[string]string),
-		DisplayName: naming.CapitalizeFirstLetterEveryWord(objectName),
-	}
+	objectMetadata := common.NewObjectMetadata(
+		naming.CapitalizeFirstLetterEveryWord(naming.SeparateUnderscoreWords(objectName)),
+		make(common.FieldsMetadata),
+	)
 
 	metadataResp, err := common.UnmarshalJSON[MetadataResponse](response)
 	if err != nil {
@@ -109,11 +109,12 @@ func (c *Connector) parseSingleObjectMetadataResponse(
 
 	// Process each field from the introspection result
 	for _, field := range metadataResp.Data.Type.Fields {
-		// TODO fix deprecated
-		objectMetadata.FieldsMap[field.Name] = field.Name // nolint:staticcheck
+		objectMetadata.AddFieldMetadata(field.Name, common.FieldMetadata{
+			DisplayName: field.Name,
+		})
 	}
 
-	return &objectMetadata, nil
+	return objectMetadata, nil
 }
 
 func getBoardsBaseFields() string {

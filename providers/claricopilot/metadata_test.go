@@ -43,7 +43,24 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 				Result: map[string]common.ObjectMetadata{
 					"calls": {
 						DisplayName: "Calls",
-						Fields:      nil,
+						Fields: map[string]common.FieldMetadata{
+							"audio_url":            {DisplayName: "audio_url"},
+							"bot_not_join_reason":  {DisplayName: "bot_not_join_reason"},
+							"call_review_page_url": {DisplayName: "call_review_page_url"},
+							"disposition":          {DisplayName: "disposition"},
+							"externalParticipants": {DisplayName: "externalParticipants"},
+							"id":                   {DisplayName: "id"},
+							"joinedParticipants":   {DisplayName: "joinedParticipants"},
+							"last_modified_time":   {DisplayName: "last_modified_time"},
+							"metrics":              {DisplayName: "metrics"},
+							"source_id":            {DisplayName: "source_id"},
+							"status":               {DisplayName: "status"},
+							"time":                 {DisplayName: "time"},
+							"title":                {DisplayName: "title"},
+							"type":                 {DisplayName: "type"},
+							"users":                {DisplayName: "users"},
+							"video_url":            {DisplayName: "video_url"},
+						},
 						FieldsMap: map[string]string{
 							"audio_url":            "audio_url",
 							"bot_not_join_reason":  "bot_not_join_reason",
@@ -65,7 +82,13 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 					},
 					"users": {
 						DisplayName: "Users",
-						Fields:      nil,
+						Fields: map[string]common.FieldMetadata{
+							"email":        {DisplayName: "email"},
+							"id":           {DisplayName: "id"},
+							"is_recording": {DisplayName: "is_recording"},
+							"name":         {DisplayName: "name"},
+							"role":         {DisplayName: "role"},
+						},
 						FieldsMap: map[string]string{
 							"email":        "email",
 							"id":           "id",
