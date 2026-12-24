@@ -2,11 +2,15 @@
 package common
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"slices"
+	"sync"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestFailureReasonOf_Nil(t *testing.T) {
@@ -289,4 +293,80 @@ func marshalForBatch(t *testing.T, records []map[string]any, fields []string) *B
 	}
 
 	return NewBatchReadResult(rows)
+}
+
+func TestBatchReadResult_MarshalJSON(t *testing.T) {
+	t.Parallel()
+
+	httpErr := NewHTTPError(
+		http.StatusUnauthorized,
+		[]byte(`{"message":"unauthorized"}`),
+		Headers{{Key: "Set-Cookie", Value: "session=secret"}},
+		ErrAccessToken,
+	)
+
+	type output struct {
+		json string
+		err  error
+	}
+
+	cases := []struct {
+		name string
+		in   BatchReadResult
+		want output
+	}{
+		{
+			name: "no batch error leaves the error key out",
+			in:   BatchReadResult{Rows: []ReadResultRow{}},
+			want: output{json: `{"rows":[]}`},
+		},
+		{
+			name: "HTTP error is written as its text, without the response headers",
+			in: BatchReadResult{
+				Rows: []ReadResultRow{},
+				Error: &BatchReadError{
+					ErrorType: "INVALID_CREDENTIAL",
+					Message:   "credentials marked as invalid",
+					RawError:  httpErr,
+				},
+			},
+			want: output{json: `{"rows":[],"error":{"errorType":"INVALID_CREDENTIAL",` +
+				`"message":"credentials marked as invalid","rawError":"HTTP status 401: access token invalid"}}`},
+		},
+		{
+			name: "wrapped error is written as its text",
+			in: BatchReadResult{
+				Rows: []ReadResultRow{},
+				Error: &BatchReadError{
+					ErrorType: "RATE_LIMITED",
+					Message:   "the provider rate-limited the request",
+					RawError:  fmt.Errorf("fetch contacts: %w", ErrLimitExceeded),
+				},
+			},
+			want: output{json: `{"rows":[],"error":{"errorType":"RATE_LIMITED",` +
+				`"message":"the provider rate-limited the request","rawError":"fetch contacts: ` +
+				ErrLimitExceeded.Error() + `"}}`},
+		},
+		{
+			name: "nil raw error is written as an empty string",
+			in: BatchReadResult{
+				Rows:  []ReadResultRow{},
+				Error: &BatchReadError{ErrorType: "PROVIDER_ERROR", Message: "the provider returned an error"},
+			},
+			want: output{json: `{"rows":[],"error":{"errorType":"PROVIDER_ERROR",` +
+				`"message":"the provider returned an error","rawError":""}}`},
+		},
+	}
+
+	var wg sync.WaitGroup
+
+	// Serialize each case and compare the whole JSON document.
+	for _, tc := range cases {
+		wg.Go(func() {
+			body, err := json.Marshal(tc.in)
+			assert.Equal(t, tc.want, output{json: string(body), err: err}, tc.name)
+		})
+	}
+
+	wg.Wait()
 }
