@@ -131,6 +131,126 @@ func TestSubscriptionEvent(t *testing.T) {
 				},
 			}},
 		},
+		{
+			Name: "Generic association event is named after the object it starts from",
+			Input: SubscriptionEvent{
+				"subscriptionType": "object.associationChange",
+				"associationType":  "DEAL_TO_EMAIL",
+				"fromObjectTypeId": "0-3",
+				"toObjectTypeId":   "0-49",
+				"portalId":         101,
+				"occurredAt":       1625097600000,
+				"fromObjectId":     123,
+				"toObjectId":       456,
+			},
+			Expected: []testconn.SubscriptionEventExpected{{
+				Data: testconn.SubscriptionEventExpectedData{
+					EventType:          "associationUpdate",
+					RawEventName:       "object.associationChange",
+					ObjectName:         "deal",
+					Workspace:          "101",
+					EventTimeStampNano: 1625097600000000000,
+				},
+				Err: testconn.SubscriptionEventExpectedErr{
+					RecordId: testutils.StringError("key not found"),
+				},
+			}},
+		},
+		{
+			Name: "Generic association event in the opposite direction",
+			Input: SubscriptionEvent{
+				"subscriptionType": "object.associationChange",
+				"associationType":  "EMAIL_TO_DEAL",
+				"fromObjectTypeId": "0-49",
+				"toObjectTypeId":   "0-3",
+				"portalId":         101,
+				"occurredAt":       1625097600000,
+				"fromObjectId":     123,
+				"toObjectId":       456,
+			},
+			Expected: []testconn.SubscriptionEventExpected{{
+				Data: testconn.SubscriptionEventExpectedData{
+					EventType:          "associationUpdate",
+					RawEventName:       "object.associationChange",
+					ObjectName:         "email",
+					Workspace:          "101",
+					EventTimeStampNano: 1625097600000000000,
+				},
+				Err: testconn.SubscriptionEventExpectedErr{
+					RecordId: testutils.StringError("key not found"),
+				},
+			}},
+		},
+		{
+			Name: "Generic association event from an unknown object type",
+			Input: SubscriptionEvent{
+				"subscriptionType": "object.associationChange",
+				"associationType":  "ORDER_TO_COMPANY",
+				"fromObjectTypeId": "0-123",
+				"toObjectTypeId":   "0-2",
+				"portalId":         101,
+				"occurredAt":       1625097600000,
+				"fromObjectId":     123,
+				"toObjectId":       456,
+			},
+			Expected: []testconn.SubscriptionEventExpected{{
+				Data: testconn.SubscriptionEventExpectedData{
+					EventType:          "associationUpdate",
+					RawEventName:       "object.associationChange",
+					Workspace:          "101",
+					EventTimeStampNano: 1625097600000000000,
+				},
+				Err: testconn.SubscriptionEventExpectedErr{
+					ObjectName: testutils.StringError("subscription is not supported for the object '0-123'"),
+					RecordId:   testutils.StringError("key not found"),
+				},
+			}},
+		},
+		{
+			Name: "Generic association event without fromObjectTypeId",
+			Input: SubscriptionEvent{
+				"subscriptionType": "object.associationChange",
+				"portalId":         101,
+				"occurredAt":       1625097600000,
+				"fromObjectId":     123,
+				"toObjectId":       456,
+			},
+			Expected: []testconn.SubscriptionEventExpected{{
+				Data: testconn.SubscriptionEventExpectedData{
+					EventType:          "associationUpdate",
+					RawEventName:       "object.associationChange",
+					Workspace:          "101",
+					EventTimeStampNano: 1625097600000000000,
+				},
+				Err: testconn.SubscriptionEventExpectedErr{
+					ObjectName: testutils.StringError("subscription is not supported for the object 'object'"),
+					RecordId:   testutils.StringError("key not found"),
+				},
+			}},
+		},
+		{
+			Name: "Object specific association event is named after its event prefix",
+			Input: SubscriptionEvent{
+				"subscriptionType": "contact.associationChange",
+				"associationType":  "CONTACT_TO_COMPANY",
+				"portalId":         101,
+				"occurredAt":       1625097600000,
+				"fromObjectId":     123,
+				"toObjectId":       456,
+			},
+			Expected: []testconn.SubscriptionEventExpected{{
+				Data: testconn.SubscriptionEventExpectedData{
+					EventType:          "associationUpdate",
+					RawEventName:       "contact.associationChange",
+					ObjectName:         "contact",
+					Workspace:          "101",
+					EventTimeStampNano: 1625097600000000000,
+				},
+				Err: testconn.SubscriptionEventExpectedErr{
+					RecordId: testutils.StringError("key not found"),
+				},
+			}},
+		},
 	} {
 		t.Run(tt.Name, func(t *testing.T) {
 			tt.Run(t)

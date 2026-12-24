@@ -115,8 +115,19 @@ func (evt SubscriptionEvent) RawEventName() (string, error) {
 
 var errSubscriptionSupportedForObject = errors.New("subscription is not supported for the object")
 
+// rawEventGenericAssociationChange is the subscriptionType of generic webhook association events.
+const rawEventGenericAssociationChange = "object.associationChange"
+
+// ObjectName returns the singular name of the object the event is about. For generic association
+// events this is the object the association starts from, because they have no objectTypeId.
 func (evt SubscriptionEvent) ObjectName() (string, error) {
 	objType, err := evt.ObjectTypeId()
+	if err != nil {
+		if rawEvent, _ := evt.RawEventName(); rawEvent == rawEventGenericAssociationChange {
+			objType, err = evt.asMap().GetString("fromObjectTypeId")
+		}
+	}
+
 	if err == nil {
 		// this is newer version(generic webhook) of event case where objectTypeId is present that
 		// subscriptionType does not have reference to object name e.g) object.creation
@@ -232,5 +243,28 @@ func (evt SubscriptionEvent) UpdatedFields() ([]string, error) {
 		"changeSource": "CRM",
 		"propertyName": "message",
 		"propertyValue": "sample-value"
+	}
+
+	Generic webhook association event. HubSpot sends one event per direction, and neither has
+	objectId or objectTypeId:
+
+	{
+		"appId": 4210286,
+		"eventId": 100,
+		"subscriptionId": 7644196,
+		"portalId": 44237313,
+		"occurredAt": 1796772367243,
+		"subscriptionType": "object.associationChange",
+		"attemptNumber": 0,
+		"changeSource": "API",
+		"associationType": "DEAL_TO_EMAIL",
+		"associationTypeId": 209,
+		"associationCategory": "HUBSPOT_DEFINED",
+		"associationRemoved": false,
+		"isPrimaryAssociation": false,
+		"fromObjectId": 123,
+		"fromObjectTypeId": "0-3",
+		"toObjectId": 456,
+		"toObjectTypeId": "0-49"
 	}
 */
