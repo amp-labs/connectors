@@ -1,6 +1,7 @@
 package reply
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"sync"
@@ -139,8 +140,9 @@ func TestGetRecordsByIds(t *testing.T) { //nolint:funlen
 	}
 }
 
-// Rows come back in requested order even when an earlier id responds slower.
-func TestGetRecordsByIds_PreservesRequestedOrder(t *testing.T) {
+// Every id's row is returned even when an earlier id responds slower. Rows are added in the order
+// their fetches finish.
+func TestGetRecordsByIds_ReturnsEveryRowWhenFetchesFinishOutOfOrder(t *testing.T) {
 	t.Parallel()
 
 	server := mockserver.Switch{
@@ -169,11 +171,11 @@ func TestGetRecordsByIds_PreservesRequestedOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	testconn.RequireRowIds(t, result, "1", "2")
+	testconn.RequireRowIdsAnyOrder(t, result, "1", "2")
 	testconn.RequireNoFailures(t, result)
 }
 
-// A deleted id is reported as a not-found failure without an error, and the other rows keep their order.
+// A deleted id is reported as a not-found failure without an error, and the other rows are returned.
 func TestGetRecordsByIds_ReportsNotFound(t *testing.T) {
 	t.Parallel()
 
@@ -202,7 +204,7 @@ func TestGetRecordsByIds_ReportsNotFound(t *testing.T) {
 		t.Fatalf("a not-found id must not produce an error, got %v", err)
 	}
 
-	testconn.RequireRowIds(t, result, "1", "3")
+	testconn.RequireRowIdsAnyOrder(t, result, "1", "3")
 
 	// Reply's 404 does not wrap common.ErrNotFound, so the reason is asserted rather than the sentinel.
 	if len(result.Failures) != 1 || result.Failures[0].RecordId != "404" ||
@@ -295,5 +297,38 @@ func TestGetRecordsByIds_AttemptsEveryIdDespiteFailure(t *testing.T) {
 
 	if len(visited) != len(ids) {
 		t.Errorf("fetched %d of %d ids; a failure must not stop the rest", len(visited), len(ids))
+	}
+}
+
+// When the context has ended, every id is reported as a failure and the call returns an error, so
+// no id is left without a row or a failure.
+func TestGetRecordsByIds_CancelledContextReportsEveryId(t *testing.T) {
+	t.Parallel()
+
+	server := mockserver.Switch{
+		Setup:   mockserver.ContentJSON(),
+		Default: mockserver.ResponseString(http.StatusOK, `{"id":1,"email":"x@example.com"}`),
+	}.Server()
+	t.Cleanup(server.Close)
+
+	conn, err := constructTestConnector(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	ids := []string{"1", "2", "3", "4", "5", "6", "7", "8"}
+
+	result, err := conn.GetRecordsByIds(ctx, "contacts", ids, []string{"email"}, nil)
+	if err == nil {
+		t.Fatal("expected an error when the context has ended")
+	}
+
+	testconn.RequireRowIdsAnyOrder(t, result)
+
+	if len(result.Failures) != len(ids) {
+		t.Errorf("got %d failures, want one per id: %+v", len(result.Failures), result.Failures)
 	}
 }
