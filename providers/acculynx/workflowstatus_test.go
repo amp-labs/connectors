@@ -3,6 +3,7 @@ package acculynx
 import (
 	"context"
 	_ "embed"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -296,4 +297,87 @@ func TestGetRecordsByIdsJobsMilestoneStatusWithCustomField(t *testing.T) {
 	assert.Equal(t, len(res.Rows), 1)
 	assert.Equal(t, res.Rows[0].Fields["appointment_outcome"], "Sold")
 	assertMilestoneStatus(t, res.Rows[0], fields, map[string]any{"job-001": expectedCurrentWorkflowStatus()})
+}
+
+// statusChangedEvent is a job.milestone.status.current_changed delivery for jobID,
+// shaped like a production payload, carrying the status of
+// job-milestone-current-status.json under the given name.
+func statusChangedEvent(t *testing.T, jobID, eventTime, name string) SubscriptionEvent {
+	t.Helper()
+
+	milestone := "https://api.acculynx.com/api/v2/jobs/" + jobID + "/milestones/893c971d-4dba-4b95-ae1e-a4ba477b906c"
+
+	var event SubscriptionEvent
+
+	assert.NilError(t, json.Unmarshal([]byte(`{
+		"topicName": "job.milestone.status.current_changed",
+		"eventDateTime": "`+eventTime+`",
+		"event": {"job": {"id": "`+jobID+`", "milestone": {"id": "893c971d-4dba-4b95-ae1e-a4ba477b906c",
+			"_link": "`+milestone+`",
+			"status": {
+				"id": "31081f76-4a5d-4efd-8bc3-22a1a3fbb83f",
+				"_link": "`+milestone+`/status/31081f76-4a5d-4efd-8bc3-22a1a3fbb83f",
+				"name": "`+name+`",
+				"date": "2023-11-10T15:00:00Z",
+				"changedBy": {"id": "user-1"},
+				"workflowStatus": {"id": "40be7484-ece1-4a01-9b4c-2de030d0c841", "name": "Follow Up"}
+			}}}}
+	}`), &event))
+
+	return event
+}
+
+// A job whose events include a status change takes its status from the event,
+// and it equals what GET .../milestones/current would have given. Other jobs
+// still fetch it.
+func TestGetRecordsByIdsFromEventsMilestoneStatus(t *testing.T) {
+	t.Parallel()
+
+	found := mockserver.Response(http.StatusOK, jobMilestoneCurrentStatusResponse)
+	jobUpdated := SubscriptionEvent{
+		"topicName": "job_updated",
+		"event":     map[string]any{"job": map[string]any{"id": "job-002"}},
+	}
+
+	var calls atomic.Int32
+
+	srv := workflowStatusServer(map[string]http.HandlerFunc{"job-001": found, "job-002": found}, &calls)
+	defer srv.Close()
+
+	conn, err := constructTestReadConnector(srv.URL)
+	assert.NilError(t, err)
+
+	fields := []string{"id", fieldMilestoneStatus, fieldMilestoneStatusName}
+	events := map[string][]common.SubscriptionEvent{
+		"job-001": {statusChangedEvent(t, "job-001", "2026-11-10T15:00:00.123Z", "Follow Up")},
+		"job-002": {jobUpdated},
+	}
+
+	res, err := conn.GetRecordsByIdsFromEvents(context.Background(), objectJobs,
+		[]string{"job-001", "job-002"}, fields, nil, events)
+	assert.NilError(t, err)
+	assert.Equal(t, len(res.Rows), 2)
+	assert.Equal(t, calls.Load(), int32(1), "only job-002 fetches its status")
+
+	want := map[string]any{"job-001": expectedCurrentWorkflowStatus(), "job-002": expectedCurrentWorkflowStatus()}
+	for _, row := range res.Rows {
+		assertMilestoneStatus(t, row, fields, want)
+	}
+}
+
+// With several status changes for a job in one batch, the latest one wins,
+// whatever order the events arrive in.
+func TestStatusesFromEventsLatestWins(t *testing.T) {
+	t.Parallel()
+
+	statuses := statusesFromEvents(map[string][]common.SubscriptionEvent{
+		"job-001": {
+			statusChangedEvent(t, "job-001", "2026-11-10T15:00:02Z", "Newest"),
+			statusChangedEvent(t, "job-001", "2026-11-10T15:00:01Z", "Older"),
+		},
+		"job-002": {SubscriptionEvent{"topicName": "job_updated"}},
+	})
+
+	assert.Equal(t, len(statuses), 1)
+	assert.Equal(t, statuses["job-001"]["name"], "Newest")
 }
