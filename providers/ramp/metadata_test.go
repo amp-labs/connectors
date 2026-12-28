@@ -116,7 +116,7 @@ func TestListObjectMetadata(t *testing.T) { //nolint:funlen
 							},
 						},
 					},
-					// The spec declares "data" as an array of arrays; the script unwraps it.
+					// The spec declares "data" as an array of arrays; the script zooms into it.
 					"vendors/credits": {
 						DisplayName: "Vendor Credits",
 						Fields: map[string]common.FieldMetadata{

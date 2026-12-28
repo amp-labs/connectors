@@ -2,18 +2,21 @@ package files
 
 import (
 	_ "embed"
+
+	"github.com/amp-labs/connectors/scripts/openapi/internal/api"
 )
 
 var (
-	// SpecFile is the static file containing the Ramp OpenAPI spec.
+	// Static file containing openapi spec.
 	//
 	//go:embed developer-api.json
-	SpecFile []byte
+	apiFile []byte
 
 	// ManualObjects holds hand-authored list schemas the OpenAPI extractor cannot produce.
 	//
 	//go:embed manual-objects.json
 	ManualObjects []byte
 
-	OutputDir = "providers/ramp/internal/metadata" //nolint:gochecknoglobals
+	OpenApiFile = api.NewFile(apiFile)               //nolint:gochecknoglobals
+	OutputDir   = "providers/ramp/internal/metadata" //nolint:gochecknoglobals
 )

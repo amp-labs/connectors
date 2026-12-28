@@ -60,6 +60,7 @@ The `api.List` options determine how the extractor locates the **collection** an
 
 - `WithMediaType` selects the response representation to inspect. Default is JSON.
 - `WithArrayLocator` identifies the array containing the collection items, such as `data` or an object-specific property.
+- `WithArrayLocations` sets the exact array location for individual endpoints that differ from the rest, such as an array of arrays.
 - `WithPropertyFlattener` identifies a nested property whose fields should become fields of the extracted schema.
 - `WithOperationFilter` excludes operations that are not suitable for the connector.
 - `WithAutoSelectArrayItems` selects the only array when the response shape makes the choice unambiguous.

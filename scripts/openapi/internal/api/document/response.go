@@ -9,6 +9,7 @@ import (
 
 func (p PathItem) RetrieveListResponseSchema(httpOperation HTTPOperation,
 	locator ArrayLocator,
+	arrayLocations map[string]ArrayLocation,
 	propertyFlattener PropertyFlattener,
 	operationFilter OperationFilter,
 	mime string,
@@ -46,7 +47,17 @@ func (p PathItem) RetrieveListResponseSchema(httpOperation HTTPOperation,
 		},
 	}
 
-	object, err := extractListObjectForSchema(p.urlPath, schema, locator, autoSelectArrayItem)
+	var (
+		object *listObject
+		err    error
+	)
+
+	if location, ok := arrayLocations[p.urlPath]; ok {
+		object, err = extractItemsAtLocation(p.urlPath, schema, location)
+	} else {
+		object, err = extractListObjectForSchema(p.urlPath, schema, locator, autoSelectArrayItem)
+	}
+
 	if err != nil {
 		result.Problem = err
 
@@ -54,6 +65,7 @@ func (p PathItem) RetrieveListResponseSchema(httpOperation HTTPOperation,
 	}
 
 	result.Fields = object.GetFields(propertyFlattener)
+	result.ResponseZoom = object.itemsZoom
 	result.ResponseKey = object.itemsLocation
 	result.Origin.ItemsSchemaRef = object.itemsSchemaRef
 	result.Origin.ItemsSchema = object.itemsSchema
@@ -103,6 +115,7 @@ type listObject struct {
 	responseSchema *openapi3.Schema
 	itemsSchema    *openapi3.Schema
 	itemsSchemaRef string
+	itemsZoom      []string
 	itemsLocation  string
 	isDynamicItems bool
 }

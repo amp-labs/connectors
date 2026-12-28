@@ -2,6 +2,7 @@ package output
 
 import (
 	"path/filepath"
+	"slices"
 
 	"github.com/amp-labs/connectors/internal/httpkit"
 	"github.com/amp-labs/connectors/scripts/openapi/internal/api/pipeline"
@@ -52,7 +53,7 @@ func extractEndpoints(pipelines map[string]*pipeline.Pipeline[spec.Schema]) any 
 			endpoint := &Endpoint{
 				URL:         object.UrlPath,
 				Operation:   object.Operation,
-				ResponseKey: object.ResponseKey,
+				ResponseKey: responseKey(object),
 				PathIds:     httpkit.ExtractPathIds(object.UrlPath),
 			}
 
@@ -72,6 +73,21 @@ func extractEndpoints(pipelines map[string]*pipeline.Pipeline[spec.Schema]) any 
 	return result
 }
 
+// responseKey is the name of the property holding the items,
+// or the full path when the endpoint was configured with a zoom, ex: ["data", ""].
+func responseKey(object spec.Schema) any {
+	if len(object.ResponseZoom) != 0 {
+		return append(slices.Clone(object.ResponseZoom), object.ResponseKey)
+	}
+
+	if object.ResponseKey == "" {
+		// Omit from the output.
+		return nil
+	}
+
+	return object.ResponseKey
+}
+
 type Actions struct {
 	Read   *Endpoint `json:"read,omitempty"`
 	Create *Endpoint `json:"create,omitempty"`
@@ -82,6 +98,6 @@ type Actions struct {
 type Endpoint struct {
 	URL         string   `json:"url,omitempty"`
 	Operation   string   `json:"operation,omitempty"`
-	ResponseKey string   `json:"responseKey,omitempty"`
+	ResponseKey any      `json:"responseKey,omitempty"`
 	PathIds     []string `json:"pathIds,omitempty"`
 }

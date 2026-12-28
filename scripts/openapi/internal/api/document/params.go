@@ -6,6 +6,18 @@ import "github.com/getkin/kin-openapi/openapi3"
 // Below you can find the common cases.
 type ArrayLocator func(objectName, fieldName string) bool
 
+// ArrayLocation points at the array of items inside a response schema. It mirrors how jsonquery navigates JSON:
+// Zoom is the path of properties to walk through, and Key names the property holding the array.
+// An empty Key refers to the schema reached by Zoom itself.
+//
+// Zooming into an array property lands on its items. This makes it possible to describe an array of arrays:
+//
+//	{"data": [[{"id": 1}]]}	->	ArrayLocation{Zoom: []string{"data"}, Key: ""}
+type ArrayLocation struct {
+	Zoom []string
+	Key  string
+}
+
 // PropertyFlattener is used to inherit fields from nested object moving them to the top level.
 // Ex:
 //
