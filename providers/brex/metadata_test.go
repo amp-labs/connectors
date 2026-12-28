@@ -1,7 +1,7 @@
 package brex
 
 import (
-	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/amp-labs/connectors/common"
@@ -97,22 +97,22 @@ func TestListObjectMetadata(t *testing.T) { //nolint:funlen
 			t.Parallel()
 
 			tt.Run(t, func() (testconn.TestableMetadataReader, error) {
-				return constructTestConnector(tt.Server.URL)
+				return constructTestConnector(tt.Server)
 			})
 		})
 	}
 }
 
-func constructTestConnector(serverURL string) (*Connector, error) {
+func constructTestConnector(server *httptest.Server) (*Connector, error) {
 	connector, err := NewConnector(common.ConnectorParams{
 		Module:              common.ModuleRoot,
-		AuthenticatedClient: &http.Client{},
+		AuthenticatedClient: server.Client(),
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	connector.SetUnitTestBaseURL(serverURL)
+	connector.SetUnitTestMockServerBaseUrl(server.URL)
 
 	return connector, nil
 }
