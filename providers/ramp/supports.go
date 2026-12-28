@@ -7,7 +7,7 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/components"
 	"github.com/amp-labs/connectors/internal/datautils"
-	"github.com/amp-labs/connectors/providers/ramp/metadata"
+	"github.com/amp-labs/connectors/providers/ramp/internal/metadata"
 )
 
 // sinceParamMap maps each object name to the query parameter used for incremental reads.

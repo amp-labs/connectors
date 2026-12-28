@@ -1,5 +1,5 @@
 // Extracts list endpoint schemas from the Ramp OpenAPI spec and writes
-// providers/ramp/metadata/objectsMetadata.json.
+// providers/ramp/internal/metadata/objectsMetadata.json.gz.
 package main
 
 import (
@@ -84,7 +84,7 @@ func main() {
 	output.PrintUnusedRules("readObjects", readObjects)
 	output.PrintRedundantKeys("displayNameOverride", displayNameOverride)
 
-	goutils.MustBeNil(output.WriteMetadata(files.OutputDir, pipe,
+	goutils.MustBeNil(output.WriteZippedMetadata(files.OutputDir, pipe,
 		output.WithManualObjects(files.ManualObjects)))
 	goutils.MustBeNil(output.WriteQueryParamStats(files.OutputDir, pipe))
 	goutils.MustBeNil(output.WriteEndpoints(files.OutputDir, &pipe, nil, nil, nil))

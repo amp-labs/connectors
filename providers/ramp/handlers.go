@@ -11,7 +11,7 @@ import (
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/internal/jsonquery"
-	"github.com/amp-labs/connectors/providers/ramp/metadata"
+	"github.com/amp-labs/connectors/providers/ramp/internal/metadata"
 )
 
 const (
