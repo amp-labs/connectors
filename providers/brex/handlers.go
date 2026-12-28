@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/internal/jsonquery"
@@ -15,12 +17,12 @@ import (
 	"github.com/google/uuid"
 )
 
-const (
-	// pageSize is Brex's default page size; most list endpoints accept up to 1000.
-	pageSize = "100"
-)
-
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
+	if params.NextPage != "" {
+		// Next page token is a full URL.
+		return http.NewRequestWithContext(ctx, http.MethodGet, params.NextPage.String(), nil)
+	}
+
 	path, err := metadata.Catalog.ReadPath(params.ObjectName)
 	if err != nil {
 		return nil, err
@@ -32,11 +34,7 @@ func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadPara
 	}
 
 	if !unpaginatedObjects.Has(params.ObjectName) {
-		url.WithQueryParam("limit", pageSize)
-
-		if params.NextPage != "" {
-			url.WithQueryParam("cursor", params.NextPage.String())
-		}
+		url.WithQueryParam("limit", pageSize.Get(params.ObjectName))
 	}
 
 	if !params.Since.IsZero() {
@@ -54,10 +52,31 @@ func (c *Connector) parseReadResponse(
 	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ReadResult, error) {
+	nextPage := nextRecordsURL(params.ObjectName, request.URL)
+
+	if timeField, ok := timeFilterFields[params.ObjectName]; ok {
+		return common.ParseResultFiltered(
+			params,
+			response,
+			common.MakeRecordsFunc(recordsPath.Get(params.ObjectName)),
+			readhelper.MakeTimeFilterFunc(
+				// Brex documents the order only as "chronological", without naming the timestamp,
+				// so every page is read.
+				readhelper.Unordered,
+				readhelper.NewTimeBoundary(),
+				timeField,
+				time.RFC3339,
+				nextPage,
+			),
+			common.MakeMarshaledDataFunc(nil),
+			params.Fields,
+		)
+	}
+
 	return common.ParseResult(
 		response,
-		extractRecords,
-		getNextRecordsCursor,
+		common.ExtractRecordsFromPath(recordsPath.Get(params.ObjectName)),
+		nextPage,
 		common.GetMarshaledData,
 		params.Fields,
 	)

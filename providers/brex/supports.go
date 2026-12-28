@@ -19,6 +19,32 @@ var sinceParamMap = map[string]string{ //nolint:gochecknoglobals
 	"transactions/card/primary": "posted_at_start",
 }
 
+// timeFilterFields maps each object to the timestamp the connector filters on, because its endpoint
+// takes no time filter. Only objects with a precise last-update time belong here:
+//   - created_at misses updates, and every other object that has it can still change.
+//   - budget_programs returns updated_at as a date without time, so same-day updates would be skipped.
+var timeFilterFields = map[string]string{ //nolint:gochecknoglobals
+	"fields": "updated_at",
+}
+
+// pageSize holds the maximum page size of each object. Brex answers with 400 Bad Request
+// when the limit exceeds 1000: https://developer.brex.com/guides/pagination
+// Expenses accept at most 100: https://developer.brex.com/changelog (February 2026).
+var pageSize = datautils.NewDefaultMap(datautils.Map[string, string]{ //nolint:gochecknoglobals
+	"expenses":      "100",
+	"expenses/card": "100",
+}, func(string) string {
+	return "1000"
+})
+
+// recordsPath names the response field holding the records.
+// Card accounts are listed as a top-level array.
+var recordsPath = datautils.NewDefaultMap(datautils.Map[string, string]{ //nolint:gochecknoglobals
+	"accounts/card": "",
+}, func(string) string {
+	return "items"
+})
+
 // writeObjects lists the objects that support create and update. Brex creates with POST on the
 // list path and updates with PUT on the record path; omitted fields are left unchanged.
 // Transfers are left read-only because creating one moves money.

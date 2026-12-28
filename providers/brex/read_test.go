@@ -19,6 +19,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 	responseUsersFirstPage := testutils.DataFromFile(t, "read/users/first-page.json")
 	responseUsersLastPage := testutils.DataFromFile(t, "read/users/last-page.json")
 	responseCardAccounts := testutils.DataFromFile(t, "read/accounts-card/response.json")
+	responseFields := testutils.DataFromFile(t, "read/fields/first-page.json")
 	responseEmpty := testutils.DataFromFile(t, "read/empty-response.json")
 
 	since := time.Date(2026, 11, 1, 8, 30, 0, 0, time.UTC)
@@ -43,7 +44,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: []error{common.ErrOperationNotSupportedForObject},
 		},
 		{
-			Name: "Read users first page returns the next cursor",
+			Name: "Read users first page returns the next page URL",
 			Input: common.ReadParams{
 				ObjectName: "users",
 				Fields:     connectors.Fields("id", "email"),
@@ -53,7 +54,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				If: mockcond.And{
 					mockcond.MethodGET(),
 					mockcond.Path("/v2/users"),
-					mockcond.QueryParam("limit", "100"),
+					mockcond.QueryParam("limit", "1000"),
 					mockcond.QueryParamsMissing("cursor"),
 				},
 				Then: mockserver.Response(http.StatusOK, responseUsersFirstPage),
@@ -81,23 +82,23 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 						"manager_id": "cuuser_cl0a1b2c3d4e5f6g7h8i9j0k",
 					},
 				}},
-				NextPage: "dXNlcl8wMDI=",
+				NextPage: testconn.URLTestServer + "/v2/users?cursor=dXNlcl8wMDI%3D&limit=1000",
 				Done:     false,
 			},
 			ExpectedErrs: nil,
 		},
 		{
-			Name: "Read users next page sends the cursor and is done",
+			Name: "Read users next page requests the URL as is and is done",
 			Input: common.ReadParams{
 				ObjectName: "users",
 				Fields:     connectors.Fields("id"),
-				NextPage:   "dXNlcl8wMDI=",
+				NextPage:   testconn.URLTestServer + "/v2/users?cursor=dXNlcl8wMDI%3D&limit=1000",
 			},
 			Server: mockserver.Conditional{
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/v2/users"),
-					mockcond.QueryParam("limit", "100"),
+					mockcond.QueryParam("limit", "1000"),
 					mockcond.QueryParam("cursor", "dXNlcl8wMDI="),
 				},
 				Then: mockserver.Response(http.StatusOK, responseUsersLastPage),
@@ -160,7 +161,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: nil,
 		},
 		{
-			Name: "Incremental read of expenses uses updated_at_start",
+			Name: "Incremental read of expenses uses updated_at_start and the smaller page size",
 			Input: common.ReadParams{
 				ObjectName: "expenses",
 				Fields:     connectors.Fields("id"),
@@ -170,6 +171,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Setup: mockserver.ContentJSON(),
 				If: mockcond.And{
 					mockcond.Path("/v1/expenses"),
+					mockcond.QueryParam("limit", "100"),
 					mockcond.QueryParam("updated_at_start", "2026-11-01T08:30:00Z"),
 				},
 				Then: mockserver.Response(http.StatusOK, responseEmpty),
@@ -211,6 +213,56 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Then: mockserver.Response(http.StatusOK, responseEmpty),
 			}.Server(),
 			Expected:     &common.ReadResult{Rows: 0, Data: []common.ReadResultRow{}, Done: true},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Incremental read of fields filters by updated_at and continues to the next page",
+			Input: common.ReadParams{
+				ObjectName: "fields",
+				Fields:     connectors.Fields("name"),
+				Since:      since,
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/v1/fields"),
+					mockcond.QueryParam("limit", "1000"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseFields),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			// The outdated record comes between two recent ones, so it must not stop the read.
+			Expected: &common.ReadResult{
+				Rows: 2,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"name": "Project"},
+					Raw:    map[string]any{"updated_at": "2026-11-01T08:30:00Z"},
+				}, {
+					Fields: map[string]any{"name": "Client"},
+					Raw:    map[string]any{"updated_at": "2026-11-05T12:00:00.250Z"},
+				}},
+				NextPage: testconn.URLTestServer + "/v1/fields?cursor=ZmllbGRfMDAz&limit=1000",
+				Done:     false,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Full read of fields returns every record",
+			Input: common.ReadParams{
+				ObjectName: "fields",
+				Fields:     connectors.Fields("name"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If:    mockcond.Path("/v1/fields"),
+				Then:  mockserver.Response(http.StatusOK, responseFields),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{
+				Rows:     3,
+				NextPage: testconn.URLTestServer + "/v1/fields?cursor=ZmllbGRfMDAz&limit=1000",
+				Done:     false,
+			},
 			ExpectedErrs: nil,
 		},
 		{

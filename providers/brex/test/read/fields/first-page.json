@@ -1,0 +1,26 @@
+{
+  "next_cursor": "ZmllbGRfMDAz",
+  "items": [
+    {
+      "brex_id": "field_cl1a2b3c4d5e6f7g8h9i0j1k",
+      "name": "Project",
+      "remote_id": "project",
+      "updated_at": "2026-11-01T08:30:00Z",
+      "is_disabled": false
+    },
+    {
+      "brex_id": "field_cl2b3c4d5e6f7g8h9i0j1k2l",
+      "name": "Region",
+      "remote_id": "region",
+      "updated_at": "2026-10-31T23:59:59Z",
+      "is_disabled": false
+    },
+    {
+      "brex_id": "field_cl3c4d5e6f7g8h9i0j1k2l3m",
+      "name": "Client",
+      "remote_id": null,
+      "updated_at": "2026-11-05T12:00:00.250Z",
+      "is_disabled": false
+    }
+  ]
+}
