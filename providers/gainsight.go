@@ -13,7 +13,7 @@ func init() {
 			Header: &ApiKeyOptsHeader{
 				Name: "accesskey",
 			},
-			DocsURL: "https://support.gainsight.com/gainsight_nxt/API_and_Developer_Docs/Generate_REST_API/Generate_REST_API_Access_Key", //nolint:lll
+			DocsURL: "https://support.gainsight.com/docs/generate-rest-api-key-1",
 		},
 		//nolint:all
 		Media: &Media{
