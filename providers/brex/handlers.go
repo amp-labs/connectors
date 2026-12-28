@@ -133,12 +133,7 @@ func (c *Connector) parseWriteResponse(
 		return &common.WriteResult{Success: true, RecordId: params.RecordId}, nil
 	}
 
-	idField, ok := recordIDFields[params.ObjectName]
-	if !ok {
-		idField = "id"
-	}
-
-	recordID, err := jsonquery.New(body).StrWithDefault(idField, params.RecordId)
+	recordID, err := jsonquery.New(body).StrWithDefault(recordIDFields.Get(params.ObjectName), params.RecordId)
 	if err != nil {
 		return nil, err
 	}

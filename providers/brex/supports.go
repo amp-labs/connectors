@@ -65,9 +65,11 @@ var writeObjects = []string{ //nolint:gochecknoglobals
 var updateOnlyObjects = datautils.NewSet("expenses/card") //nolint:gochecknoglobals
 
 // recordIDFields names the response field holding the record ID when it isn't "id".
-var recordIDFields = map[string]string{ //nolint:gochecknoglobals
+var recordIDFields = datautils.NewDefaultMap(datautils.Map[string, string]{ //nolint:gochecknoglobals
 	"budgets": "budget_id",
-}
+}, func(string) string {
+	return "id"
+})
 
 // unpaginatedObjects are listed in a single response and take no cursor or limit.
 var unpaginatedObjects = datautils.NewSet("accounts/card", "accounts/cash") //nolint:gochecknoglobals
