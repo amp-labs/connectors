@@ -65,7 +65,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 				Data: []common.ReadResultRow{{
 					Fields: map[string]any{
 						"id":            "0b2bce4e-28f9-4d3c-8d3b-3c46d2d32e11",
-						"amount":        float64(42.5),
+						"amount":        42.5,
 						"merchant_name": "Blue Bottle Coffee",
 					},
 					Raw: map[string]any{
@@ -172,7 +172,7 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 			ExpectedErrs: nil,
 		},
 		{
-			Name: "Read last page of cards is done",
+			Name: "Read last page of cards returns done",
 			Input: common.ReadParams{
 				ObjectName: "cards",
 				Fields:     connectors.Fields("id", "last_four"),
