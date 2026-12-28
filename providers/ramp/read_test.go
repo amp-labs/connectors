@@ -20,6 +20,10 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 	responseFunds := testutils.DataFromFile(t, "read/funds/response.json")
 	responseCards := testutils.DataFromFile(t, "read/cards/response.json")
 	responseUnifiedRequests := testutils.DataFromFile(t, "read/unified-requests/response.json")
+	responseTripsNested := testutils.DataFromFile(t, "read/trips/nested.json")
+	responseTripsFlat := testutils.DataFromFile(t, "read/trips/flat.json")
+	responseCreditsNested := testutils.DataFromFile(t, "read/vendor-credits/nested.json")
+	responseCreditsFlat := testutils.DataFromFile(t, "read/vendor-credits/flat.json")
 	responseEmpty := testutils.DataFromFile(t, "read/empty-response.json")
 	responseErrorUnauthorized := testutils.DataFromFile(t, "errors/unauthorized.json")
 	responseErrorBadRequest := testutils.DataFromFile(t, "errors/bad-request.json")
@@ -302,6 +306,120 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop,maintidx
 					Raw: map[string]any{
 						"created_at": "2026-11-02T09:15:00+00:00",
 					},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			// Ramp's spec declares "data" as an array of arrays for trips and vendor credits,
+			// while the examples in the same spec show a flat array. Both shapes are supported.
+			Name: "Read trips from nested data arrays",
+			Input: common.ReadParams{
+				ObjectName: "trips",
+				Fields:     connectors.Fields("id", "name"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/developer/v1/trips"),
+					mockcond.QueryParam("page_size", "100"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseTripsNested),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 2,
+				Data: []common.ReadResultRow{{
+					Id:     "1f2e3d4c-5b6a-4798-8a9b-0c1d2e3f4a5b",
+					Fields: map[string]any{"id": "1f2e3d4c-5b6a-4798-8a9b-0c1d2e3f4a5b", "name": "NYC onsite"},
+					Raw:    map[string]any{"status": "completed"},
+				}, {
+					Id:     "2a3b4c5d-6e7f-4809-9bac-1d2e3f4a5b6c",
+					Fields: map[string]any{"id": "2a3b4c5d-6e7f-4809-9bac-1d2e3f4a5b6c", "name": "Berlin conference"},
+					Raw:    map[string]any{"status": "completed"},
+				}},
+				NextPage: "https://api.ramp.com/developer/v1/trips?page_size=100&start=2a3b4c5d-6e7f-4809-9bac-1d2e3f4a5b6c", //nolint:lll
+				Done:     false,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Read trips from a flat data array",
+			Input: common.ReadParams{
+				ObjectName: "trips",
+				Fields:     connectors.Fields("id", "name"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/developer/v1/trips"),
+					mockcond.QueryParam("page_size", "100"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseTripsFlat),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Id:     "1f2e3d4c-5b6a-4798-8a9b-0c1d2e3f4a5b",
+					Fields: map[string]any{"id": "1f2e3d4c-5b6a-4798-8a9b-0c1d2e3f4a5b", "name": "NYC onsite"},
+					Raw:    map[string]any{"status": "completed"},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Read vendor credits from nested data arrays",
+			Input: common.ReadParams{
+				ObjectName: "vendors/credits",
+				Fields:     connectors.Fields("id", "vendor_id"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/developer/v1/vendors/credits"),
+					mockcond.QueryParam("page_size", "100"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseCreditsNested),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Id:     "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+					Fields: map[string]any{"id": "a1b2c3d4-e5f6-7890-1234-567890abcdef", "vendor_id": "f1e2d3c4-b5a6-7890-1234-567890fedcba"},
+					Raw:    map[string]any{"reference_number": "VENDORCREDITREF_12345"},
+				}},
+				NextPage: "",
+				Done:     true,
+			},
+			ExpectedErrs: nil,
+		},
+		{
+			Name: "Read vendor credits from a flat data array",
+			Input: common.ReadParams{
+				ObjectName: "vendors/credits",
+				Fields:     connectors.Fields("id", "vendor_id"),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/developer/v1/vendors/credits"),
+					mockcond.QueryParam("page_size", "100"),
+				},
+				Then: mockserver.Response(http.StatusOK, responseCreditsFlat),
+			}.Server(),
+			Comparator: testconn.ComparatorSubsetRead,
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Id:     "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+					Fields: map[string]any{"id": "a1b2c3d4-e5f6-7890-1234-567890abcdef", "vendor_id": "f1e2d3c4-b5a6-7890-1234-567890fedcba"},
+					Raw:    map[string]any{"reference_number": "VENDORCREDITREF_12345"},
 				}},
 				NextPage: "",
 				Done:     true,

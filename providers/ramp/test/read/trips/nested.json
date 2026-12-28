@@ -1,0 +1,63 @@
+{
+  "data": [
+    [
+      {
+        "id": "1f2e3d4c-5b6a-4798-8a9b-0c1d2e3f4a5b",
+        "name": "NYC onsite",
+        "description": null,
+        "status": "completed",
+        "start_date": "2026-11-03T00:00:00+00:00",
+        "end_date": "2026-11-05T00:00:00+00:00",
+        "length_in_days": 2,
+        "locations": [],
+        "spend_events": [
+          {
+            "id": "6e0a4b1c-9d2f-4c8e-b7a5-3f1d2e4c5b6a",
+            "spend_type": "TRANSACTION"
+          }
+        ],
+        "total_spend_amount": {
+          "currency": "USD",
+          "value": 125000
+        },
+        "travel_types": [
+          "FLIGHT",
+          "HOTEL"
+        ],
+        "user_id": "5b6f1d1c-2c0b-4d8b-9b8a-9a3f6f0b1c2d",
+        "created_at": "2026-10-20T12:00:00+00:00",
+        "updated_at": "2026-11-06T08:00:00+00:00"
+      },
+      {
+        "id": "2a3b4c5d-6e7f-4809-9bac-1d2e3f4a5b6c",
+        "name": "Berlin conference",
+        "description": null,
+        "status": "completed",
+        "start_date": "2026-11-03T00:00:00+00:00",
+        "end_date": "2026-11-05T00:00:00+00:00",
+        "length_in_days": 2,
+        "locations": [],
+        "spend_events": [
+          {
+            "id": "6e0a4b1c-9d2f-4c8e-b7a5-3f1d2e4c5b6a",
+            "spend_type": "TRANSACTION"
+          }
+        ],
+        "total_spend_amount": {
+          "currency": "USD",
+          "value": 125000
+        },
+        "travel_types": [
+          "FLIGHT",
+          "HOTEL"
+        ],
+        "user_id": "5b6f1d1c-2c0b-4d8b-9b8a-9a3f6f0b1c2d",
+        "created_at": "2026-10-20T12:00:00+00:00",
+        "updated_at": "2026-11-06T08:00:00+00:00"
+      }
+    ]
+  ],
+  "page": {
+    "next": "https://api.ramp.com/developer/v1/trips?page_size=100&start=2a3b4c5d-6e7f-4809-9bac-1d2e3f4a5b6c"
+  }
+}

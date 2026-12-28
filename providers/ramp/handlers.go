@@ -53,7 +53,7 @@ func (c *Connector) parseReadResponse(
 ) (*common.ReadResult, error) {
 	return common.ParseResult(
 		response,
-		common.ExtractRecordsFromPath(recordsPath.Get(params.ObjectName)),
+		extractRecords(params.ObjectName),
 		makeNextRecordsURL,
 		common.GetMarshaledData,
 		params.Fields,

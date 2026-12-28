@@ -62,6 +62,9 @@ var recordsPath = datautils.NewDefaultMap(datautils.Map[string, string]{ //nolin
 	return "data"
 })
 
+// nestedArrayObjects lists objects whose "data" is declared in Ramp's spec as an array of arrays.
+var nestedArrayObjects = datautils.NewSet("trips", "vendors/credits") //nolint:gochecknoglobals
+
 func supportedOperations() components.EndpointRegistryInput {
 	readSupport := metadata.Catalog.Objects.Keys()
 

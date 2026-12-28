@@ -1,0 +1,126 @@
+{
+  "data": [
+    [
+      {
+        "accounting_date": "2022-08-22",
+        "accounting_field_selections": [
+          {
+            "category_info": {
+              "external_id": "GL_ACCOUNT",
+              "id": "0c0d0bcc-8716-4e05-a651-4ad5e64d2b3e",
+              "name": "GL Account",
+              "type": "GL_ACCOUNT"
+            },
+            "display_name": "Office Expenses - Renamed",
+            "external_id": "601000",
+            "id": "07b4ce4d-2750-412e-aef4-6b7815f1411c",
+            "name": "Office Expenses",
+            "type": "GL_ACCOUNT"
+          }
+        ],
+        "applied_bills": [
+          {
+            "amount": {
+              "amount": 4000,
+              "currency_code": "USD",
+              "minor_unit_conversion_rate": 100
+            },
+            "bill_id": "b4ff2c24-9832-4e97-8035-ca22488d7b62"
+          }
+        ],
+        "applied_draft_bills": [
+          {
+            "amount": {
+              "amount": 3000,
+              "currency_code": "USD",
+              "minor_unit_conversion_rate": 100
+            },
+            "bill_id": "08256ee8-de1e-4ac7-8cf2-b413fcebc14a"
+          }
+        ],
+        "archived_at": null,
+        "created_at": "2022-08-22T10:30:00.000000+00:00",
+        "entity_id": "0f1e2d3c-4b5a-6789-0123-4567890abcde",
+        "expense_line_items": [
+          {
+            "accounting_field_selections": [
+              {
+                "category_info": {
+                  "external_id": "GL_ACCOUNT",
+                  "id": "396d543c-cbc4-40e9-b39e-2f70904ca1fc",
+                  "name": "GL Account",
+                  "type": "GL_ACCOUNT"
+                },
+                "display_name": "Meals and Entertainment",
+                "external_id": "702000",
+                "id": "0ac28cc6-aff2-42c1-962f-e860511ecc92",
+                "name": "Food and Drink",
+                "type": "GL_ACCOUNT"
+              }
+            ],
+            "amount": {
+              "amount": 50000,
+              "currency_code": "USD",
+              "minor_unit_conversion_rate": 100
+            },
+            "memo": "Expense line item memo"
+          }
+        ],
+        "id": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+        "inventory_line_items": [
+          {
+            "accounting_field_selections": [
+              {
+                "category_info": {
+                  "external_id": "GL_ACCOUNT",
+                  "id": "966e61ca-f54e-4c62-813e-4f5b4050bb22",
+                  "name": "GL Account",
+                  "type": "GL_ACCOUNT"
+                },
+                "display_name": null,
+                "external_id": "601000",
+                "id": "3353e3e9-c6ed-4bcf-8349-0668cf351d97",
+                "name": "Office Supplies",
+                "type": "GL_ACCOUNT"
+              }
+            ],
+            "amount": {
+              "amount": 25000,
+              "currency_code": "USD",
+              "minor_unit_conversion_rate": 100
+            },
+            "memo": "Inventory line item memo",
+            "unit_price": {
+              "amount": 5000,
+              "currency_code": "USD",
+              "minor_unit_conversion_rate": 100
+            },
+            "unit_quantity": 5
+          }
+        ],
+        "reference_bill_id": "b1a2c3d4-e5f6-7890-1234-567890abcdef",
+        "reference_number": "VENDORCREDITREF_12345",
+        "remaining_amount": {
+          "amount": 100000,
+          "currency_code": "USD",
+          "minor_unit_conversion_rate": 100
+        },
+        "sync_status": "SYNC_READY",
+        "total_amount": {
+          "amount": 200000,
+          "currency_code": "USD",
+          "minor_unit_conversion_rate": 100
+        },
+        "total_applied_amount": {
+          "amount": 100000,
+          "currency_code": "USD",
+          "minor_unit_conversion_rate": 100
+        },
+        "vendor_id": "f1e2d3c4-b5a6-7890-1234-567890fedcba"
+      }
+    ]
+  ],
+  "page": {
+    "next": null
+  }
+}
