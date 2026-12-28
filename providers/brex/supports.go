@@ -7,7 +7,7 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/components"
 	"github.com/amp-labs/connectors/internal/datautils"
-	"github.com/amp-labs/connectors/providers/brex/metadata"
+	"github.com/amp-labs/connectors/providers/brex/internal/metadata"
 )
 
 // sinceParamMap maps each object to the query parameter used for incremental reads.
@@ -47,7 +47,7 @@ var recordIDFields = map[string]string{ //nolint:gochecknoglobals
 var unpaginatedObjects = datautils.NewSet("accounts/card", "accounts/cash") //nolint:gochecknoglobals
 
 func supportedOperations() components.EndpointRegistryInput {
-	readSupport := metadata.Schemas.ObjectNames().GetList(common.ModuleRoot)
+	readSupport := metadata.Catalog.Objects.Keys()
 
 	return components.EndpointRegistryInput{
 		common.ModuleRoot: {

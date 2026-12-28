@@ -11,7 +11,7 @@ import (
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/datautils"
 	"github.com/amp-labs/connectors/internal/jsonquery"
-	"github.com/amp-labs/connectors/providers/brex/metadata"
+	"github.com/amp-labs/connectors/providers/brex/internal/metadata"
 	"github.com/google/uuid"
 )
 
@@ -21,7 +21,7 @@ const (
 )
 
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
-	path, err := metadata.Schemas.LookupURLPath(c.Module(), params.ObjectName)
+	path, err := metadata.Catalog.ReadPath(params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +69,7 @@ func (c *Connector) buildWriteRequest(ctx context.Context, params common.WritePa
 			common.ErrOperationNotSupportedForObject, params.ObjectName)
 	}
 
-	path, err := metadata.Schemas.LookupURLPath(c.Module(), params.ObjectName)
+	path, err := metadata.Catalog.ReadPath(params.ObjectName)
 	if err != nil {
 		return nil, err
 	}
