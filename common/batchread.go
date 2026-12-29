@@ -1,6 +1,7 @@
 package common
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -13,6 +14,40 @@ type BatchReadResult struct {
 
 	// Failures are the requested ids that could not be fetched.
 	Failures []RecordFailure `json:"failures,omitempty"`
+
+	// Error is the error that applies to the whole batch, nil when there is none.
+	Error *BatchReadError `json:"error,omitempty"`
+}
+
+// BatchReadError is an error that applies to every id of a batch.
+type BatchReadError struct {
+	// ErrorType is Ampersand's classification: INVALID_CREDENTIAL, RATE_LIMITED or PROVIDER_ERROR.
+	ErrorType string `json:"errorType"`
+
+	// Message is Ampersand's explanation of the error.
+	Message string `json:"message"`
+
+	// RawError is the underlying error. It is serialized as its text.
+	RawError error `json:"rawError"`
+}
+
+// MarshalJSON writes RawError as its text. By default encoding/json writes most errors as {}, and an
+// HTTPError as an object that includes the provider's response headers.
+func (e BatchReadError) MarshalJSON() ([]byte, error) {
+	var rawError string
+	if e.RawError != nil {
+		rawError = e.RawError.Error()
+	}
+
+	return json.Marshal(struct {
+		ErrorType string `json:"errorType"`
+		Message   string `json:"message"`
+		RawError  string `json:"rawError"`
+	}{
+		ErrorType: e.ErrorType,
+		Message:   e.Message,
+		RawError:  rawError,
+	})
 }
 
 // RecordFailure is a single requested id that could not be fetched.
