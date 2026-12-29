@@ -3,6 +3,7 @@ package dynamicscrm
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/amp-labs/connectors"
 	"github.com/amp-labs/connectors/common"
@@ -124,6 +125,62 @@ func TestRead(t *testing.T) { //nolint:funlen,gocognit,cyclop
 				Done:     false,
 			},
 			ExpectedErrs: nil,
+		},
+		{
+			Name: "Incremental read filters records modified within the time window",
+			Input: common.ReadParams{
+				ObjectName: "accounts",
+				Fields:     connectors.Fields("name"),
+				Since:      time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC),
+				Until:      time.Date(2026, time.December, 16, 10, 30, 0, 0, time.FixedZone("PKT", 5*60*60)),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api/data/v9.2/accounts"),
+					mockcond.QueryParam("$filter",
+						"modifiedon gt 2026-12-15T00:00:00Z and modifiedon le 2026-12-16T05:30:00Z"),
+				},
+				Then: mockserver.ResponseString(http.StatusOK, `{"value": [{"name": "Fabrikam, Inc."}]}`),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 1, Done: true},
+		},
+		{
+			Name: "Incremental read with only Since has an open upper bound",
+			Input: common.ReadParams{
+				ObjectName: "systemusers",
+				Fields:     connectors.Fields("fullname"),
+				Since:      time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api/data/v9.2/systemusers"),
+					mockcond.QueryParam("$filter", "modifiedon gt 2026-12-15T00:00:00Z"),
+				},
+				Then: mockserver.ResponseString(http.StatusOK, `{"value": [{"fullname": "Ayan Barua"}]}`),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 1, Done: true},
+		},
+		{
+			Name: "Object without incremental reading is read in full",
+			Input: common.ReadParams{
+				ObjectName: "accountleadscollection",
+				Fields:     connectors.Fields("accountid"),
+				Since:      time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api/data/v9.2/accountleadscollection"),
+					mockcond.QueryParamsMissing("$filter"),
+				},
+				Then: mockserver.ResponseString(http.StatusOK, `{"value": []}`),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 0, Done: true},
 		},
 	}
 
