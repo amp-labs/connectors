@@ -93,7 +93,7 @@ require (
 require (
 	cloud.google.com/go/bigquery v1.87.0
 	github.com/PuerkitoBio/goquery v1.14.0
-	github.com/amp-labs/amp-common v0.0.0-20261229015449-a72057fb02d4
+	github.com/amp-labs/amp-common v0.0.0-20261229021321-d52e609411d6
 	github.com/antchfx/xmlquery v1.6.0
 	github.com/apache/arrow/go/v15 v15.0.2
 	github.com/aws/aws-sdk-go-v2 v1.51.1
