@@ -43,7 +43,7 @@ var (
 	ErrUnsupportedSearchFilterCombination = errors.New("unsupported combination of search filters")
 
 	// ErrInvalidSearchValue is returned when a filter value is not a string, is empty,
-	// or is a non-numeric identifier.
+	// or is an identifier that is not a whole non-negative number.
 	ErrInvalidSearchValue = errors.New("invalid search filter value")
 )
 
@@ -59,6 +59,7 @@ var identifierSearchFields = datautils.NewStringSet(searchFieldID, searchFieldRe
 // Search looks up records by an exact value of one of their fields. A search is always by a single field.
 //
 // Contacts can be found by `id`, `email`, `phone` and `mobile`. Tickets by `id` and `requester_id`.
+// Identifiers can be given as strings or numbers, other values as strings.
 //
 // Lookups by `id` are served by the "view" endpoints. A record that does not exist produces an empty result.
 // Contacts are looked up by `email`, `phone` and `mobile` via the filters of the contacts list.
@@ -219,7 +220,7 @@ func resolveSearchFilter(params *common.SearchParams) (field, value string, err 
 		return "", "", fmt.Errorf("%w: %q on %q", ErrUnsupportedSearchField, filter.FieldName, params.ObjectName)
 	}
 
-	value, err = common.AssertType[string](filter.Value)
+	value, err = searchValue(filter.FieldName, filter.Value)
 	if err != nil {
 		return "", "", fmt.Errorf("%w: field %q: %w", ErrInvalidSearchValue, filter.FieldName, err)
 	}
@@ -238,4 +239,20 @@ func resolveSearchFilter(params *common.SearchParams) (field, value string, err 
 	}
 
 	return filter.FieldName, value, nil
+}
+
+// searchValue returns the filter value as a string.
+// Identifiers are numbers in Freshdesk responses, so they can also be given as integers,
+// or as float64, which is how JSON numbers are decoded. Other fields must be strings.
+func searchValue(fieldName string, value any) (string, error) {
+	if identifierSearchFields.Has(fieldName) {
+		switch number := value.(type) {
+		case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
+			return fmt.Sprint(number), nil
+		case float64:
+			return strconv.FormatFloat(number, 'f', -1, 64), nil
+		}
+	}
+
+	return common.AssertType[string](value)
 }

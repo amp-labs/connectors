@@ -78,6 +78,21 @@ func main() {
 		Filter:     equals("requester_id", contactID),
 		Limit:      1,
 	})
+
+	// Identifiers can also be given as numbers, as they come in Freshdesk responses.
+	slog.Info("Searching ticket by id given as an integer...")
+	testscenario.SearchThroughPages(ctx, conn, connectors.SearchParams{
+		ObjectName: "tickets",
+		Fields:     ticketFields,
+		Filter:     equals("id", 4),
+	})
+
+	slog.Info("Searching tickets by requester id given as a JSON number...")
+	testscenario.SearchThroughPages(ctx, conn, connectors.SearchParams{
+		ObjectName: "tickets",
+		Fields:     ticketFields,
+		Filter:     equals("requester_id", float64(39006759102)),
+	})
 }
 
 func equals(fieldName string, value any) connectors.SearchFilter {

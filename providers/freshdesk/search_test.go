@@ -113,11 +113,31 @@ func TestSearch(t *testing.T) { // nolint:funlen,maintidx
 			ExpectedErrs: []error{ErrUnsupportedSearchFilterCombination},
 		},
 		{
-			Name: "Filter value must be a string",
+			Name: "Filter value of a field other than an identifier must be a string",
 			Input: common.SearchParams{
 				ObjectName: "contacts",
 				Fields:     connectors.Fields("id"),
-				Filter:     equalsFilter("id", float64(7001)),
+				Filter:     equalsFilter("phone", float64(15555550123)),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{ErrInvalidSearchValue},
+		},
+		{
+			Name: "Identifier given as a number must be whole",
+			Input: common.SearchParams{
+				ObjectName: "tickets",
+				Fields:     connectors.Fields("id"),
+				Filter:     equalsFilter("id", 42.5),
+			},
+			Server:       mockserver.Dummy(),
+			ExpectedErrs: []error{ErrInvalidSearchValue},
+		},
+		{
+			Name: "Identifier given as a number cannot be negative",
+			Input: common.SearchParams{
+				ObjectName: "tickets",
+				Fields:     connectors.Fields("id"),
+				Filter:     equalsFilter("requester_id", -7001),
 			},
 			Server:       mockserver.Dummy(),
 			ExpectedErrs: []error{ErrInvalidSearchValue},
@@ -308,6 +328,39 @@ func TestSearch(t *testing.T) { // nolint:funlen,maintidx
 				NextPage: "https://slot.freshdesk.com/api/v2/tickets?requester_id=7001&per_page=100&updated_since=1970-01-01T00:00:00Z&page=2",
 				Done:     false,
 			},
+		},
+		{
+			Name: "Ticket is found by id given as an integer",
+			Input: common.SearchParams{
+				ObjectName: "tickets",
+				Fields:     connectors.Fields("id"),
+				Filter:     equalsFilter("id", 42),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If:    mockcond.Path("/api/v2/tickets/42"),
+				Then:  mockserver.ResponseString(http.StatusOK, `{"id": 42}`),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.SearchResult{Rows: 1, Done: true},
+		},
+		{
+			Name: "Tickets of a requester given as a JSON number are listed",
+			Input: common.SearchParams{
+				ObjectName: "tickets",
+				Fields:     connectors.Fields("id"),
+				Filter:     equalsFilter("requester_id", float64(43012345678)),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If: mockcond.And{
+					mockcond.Path("/api/v2/tickets"),
+					mockcond.QueryParam("requester_id", "43012345678"),
+				},
+				Then: mockserver.ResponseString(http.StatusOK, `[{"id": 42}]`),
+			}.Server(),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.SearchResult{Rows: 1, Done: true},
 		},
 		{
 			Name: "Tickets of a requester that does not exist produce empty result",
