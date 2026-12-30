@@ -1,0 +1,11 @@
+{
+  "error_v2": {
+    "additional_info": {
+      "field": "name"
+    },
+    "error_code": "INVALID_REQUEST",
+    "error_id": "c41e7a90",
+    "message": "Missing data for required field: name",
+    "notes": null
+  }
+}
