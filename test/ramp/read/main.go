@@ -88,4 +88,28 @@ func main() {
 	}
 
 	utils.DumpJSON(res, os.Stdout)
+
+	slog.Info("Reading trips...")
+
+	res, err = conn.Read(ctx, common.ReadParams{
+		ObjectName: "trips",
+		Fields:     connectors.Fields("id", "name", "status", "user_id"),
+	})
+	if err != nil {
+		utils.Fail("error reading trips", "error", err)
+	}
+
+	utils.DumpJSON(res, os.Stdout)
+
+	slog.Info("Reading vendor credits...")
+
+	res, err = conn.Read(ctx, common.ReadParams{
+		ObjectName: "vendors/credits",
+		Fields:     connectors.Fields("id", "vendor_id", "total_amount", "sync_status"),
+	})
+	if err != nil {
+		utils.Fail("error reading vendor credits", "error", err)
+	}
+
+	utils.DumpJSON(res, os.Stdout)
 }

@@ -67,6 +67,50 @@ func extractItemsFromArrayHolder(
 	return nil, createUnprocessableObjectError(endpointPath)
 }
 
+// The location of the array is known in advance, so walk the schema straight to it.
+func extractItemsAtLocation(
+	endpointPath string, schema *openapi3.Schema, location ArrayLocation,
+) (*listObject, error) {
+	current := schema.NewRef()
+
+	for _, name := range location.Zoom {
+		current = getProperty(current, name)
+
+		if items, isArray := getItems(current); isArray {
+			current = items
+		}
+	}
+
+	if location.Key != "" {
+		current = getProperty(current, location.Key)
+	}
+
+	items, isArray := getItems(current)
+	if !isArray {
+		return nil, createUnprocessableObjectError(endpointPath)
+	}
+
+	return &listObject{
+		endpointPath:   endpointPath,
+		responseSchema: schema,
+		itemsSchema:    items.Value,
+		itemsSchemaRef: items.Ref,
+		itemsZoom:      location.Zoom,
+		itemsLocation:  location.Key,
+	}, nil
+}
+
+// getProperty returns the named property, or an empty reference when it is not declared.
+func getProperty(schema *openapi3.SchemaRef, name string) *openapi3.SchemaRef {
+	if schema.Value != nil {
+		if property := schema.Value.Properties[name]; property != nil {
+			return property
+		}
+	}
+
+	return &openapi3.SchemaRef{}
+}
+
 // The schema contains multiple properties that collectively form a normalized representation of the API response.
 // The procedure will identify and collect only the fields of array type.
 func extractPropertiesArrayType(schema *openapi3.Schema) []Array {

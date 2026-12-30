@@ -35,6 +35,7 @@ func (e Extractor) ExtractListSchemas(httpOperation HTTPOperation, opts ...ListO
 	for _, path := range e.doc.GetPaths() {
 		schema, found, err := path.RetrieveListResponseSchema(httpOperation,
 			params.locator,
+			params.arrayLocations,
 			params.propertyFlattener,
 			params.operationFilter,
 			params.mediaType,

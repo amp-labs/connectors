@@ -8,6 +8,7 @@ import (
 
 type (
 	ArrayLocator      = document.ArrayLocator
+	ArrayLocation     = document.ArrayLocation
 	OperationFilter   = document.OperationFilter
 	PropertyFlattener = document.PropertyFlattener
 )
@@ -50,6 +51,7 @@ type listParams struct {
 	propertyFlattener   PropertyFlattener
 	autoSelectArrayItem *bool
 	locator             ArrayLocator
+	arrayLocations      map[string]ArrayLocation
 	operationFilter     OperationFilter
 }
 
@@ -99,6 +101,14 @@ var List = listOptions{} // nolint:gochecknoglobals
 func (listOptions) WithArrayLocator(locator ArrayLocator) ListOption {
 	return func(params *listParams) {
 		params.locator = locator
+	}
+}
+
+// WithArrayLocations sets the exact array location for the given endpoint paths.
+// All other endpoints use the ArrayLocator.
+func (listOptions) WithArrayLocations(locations map[string]ArrayLocation) ListOption {
+	return func(params *listParams) {
+		params.arrayLocations = locations
 	}
 }
 

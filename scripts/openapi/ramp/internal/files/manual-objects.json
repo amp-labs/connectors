@@ -1,0 +1,193 @@
+{
+  "cards": {
+    "path": "/developer/v1/cards",
+    "displayName": "Cards",
+    "fields": {
+      "card_program_id": {
+        "displayName": "card_program_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "cardholder_id": {
+        "displayName": "cardholder_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "cardholder_name": {
+        "displayName": "cardholder_name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "created_at": {
+        "displayName": "created_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "display_name": {
+        "displayName": "display_name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "entity_id": {
+        "displayName": "entity_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "expiration": {
+        "displayName": "expiration",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "fulfillment": {
+        "displayName": "fulfillment",
+        "valueType": "other"
+      },
+      "has_program_overridden": {
+        "displayName": "has_program_overridden",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "is_physical": {
+        "displayName": "is_physical",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "last_four": {
+        "displayName": "last_four",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "spending_restrictions": {
+        "displayName": "spending_restrictions",
+        "valueType": "other"
+      },
+      "state": {
+        "displayName": "state",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACTIVE",
+            "displayValue": "ACTIVE"
+          },
+          {
+            "value": "CHIP_LOCKED",
+            "displayValue": "CHIP_LOCKED"
+          },
+          {
+            "value": "SUSPENDED",
+            "displayValue": "SUSPENDED"
+          },
+          {
+            "value": "TERMINATED",
+            "displayValue": "TERMINATED"
+          },
+          {
+            "value": "UNACTIVATED",
+            "displayValue": "UNACTIVATED"
+          }
+        ]
+      }
+    }
+  },
+  "limits": {
+    "path": "/developer/v1/limits",
+    "displayName": "Limits",
+    "fields": {
+      "balance": {
+        "displayName": "balance",
+        "valueType": "other"
+      },
+      "cards": {
+        "displayName": "cards",
+        "valueType": "other",
+        "providerType": "array"
+      },
+      "created_at": {
+        "displayName": "created_at",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "display_name": {
+        "displayName": "display_name",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "entity_id": {
+        "displayName": "entity_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "has_program_overridden": {
+        "displayName": "has_program_overridden",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "id": {
+        "displayName": "id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "is_exempt_from_policy_agent": {
+        "displayName": "is_exempt_from_policy_agent",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "is_shareable": {
+        "displayName": "is_shareable",
+        "valueType": "boolean",
+        "providerType": "boolean"
+      },
+      "permitted_spend_types": {
+        "displayName": "permitted_spend_types",
+        "valueType": "other"
+      },
+      "restrictions": {
+        "displayName": "restrictions",
+        "valueType": "other"
+      },
+      "spend_program_id": {
+        "displayName": "spend_program_id",
+        "valueType": "string",
+        "providerType": "string"
+      },
+      "state": {
+        "displayName": "state",
+        "valueType": "singleSelect",
+        "providerType": "string",
+        "values": [
+          {
+            "value": "ACTIVE",
+            "displayValue": "ACTIVE"
+          },
+          {
+            "value": "ARCHIVED",
+            "displayValue": "ARCHIVED"
+          },
+          {
+            "value": "SUSPENDED",
+            "displayValue": "SUSPENDED"
+          },
+          {
+            "value": "TERMINATED",
+            "displayValue": "TERMINATED"
+          }
+        ]
+      },
+      "suspension": {
+        "displayName": "suspension",
+        "valueType": "other"
+      },
+      "users": {
+        "displayName": "users",
+        "valueType": "other",
+        "providerType": "array"
+      }
+    }
+  }
+}

@@ -70,11 +70,11 @@ func (l fieldDefinitionLocation) newNestedLocation(
 //
 // location represents the current node in the schema tree. Its paths field
 // encodes how to reach this node from the root by following $ref URIs. As
-// extractFields recurses through anyOf, allOf, and properties, it creates
+// extractFields recurses through anyOf, oneOf, allOf, and properties, it creates
 // child locations via newNestedLocation, extending this reference path.
 //
 // The function handles:
-//   - anyOf: merges fields from all alternative schemas, representing the
+//   - anyOf, oneOf: merges fields from all alternative schemas, representing the
 //     union of possible fields.
 //   - allOf: collects fields from all parent schemas, representing inherited
 //     fields.
@@ -94,13 +94,14 @@ func extractFields(
 ) spec.Fields {
 	combinedFields := make(spec.Fields)
 
-	if location.schema.AnyOf != nil {
-		// this object can be represented by various definitions
-		// we merge those fields to represent the whole domain of possible fields
-		// of course omitting duplicates.
-		for _, ref := range location.schema.AnyOf {
+	// this object can be represented by various definitions
+	// we merge those fields to represent the whole domain of possible fields
+	// of course omitting duplicates.
+	for _, alternatives := range []openapi3.SchemaRefs{location.schema.AnyOf, location.schema.OneOf} {
+		for _, ref := range alternatives {
 			nestedLocation := location.newNestedLocation(ref.Ref, ref.Value)
 			fields := extractFields(endpointPath, propertyFlattener, origin, nestedLocation)
+			warnConflictingFieldTypes(endpointPath, combinedFields, fields)
 			combinedFields.AddMapValues(fields)
 		}
 	}
@@ -142,6 +143,17 @@ func extractFields(
 	}
 
 	return combinedFields
+}
+
+// warnConflictingFieldTypes draws attention to fields that schema alternatives declare with different types.
+// Only one definition of such field is kept, so the provider may need special handling.
+func warnConflictingFieldTypes(endpointPath string, existing, incoming spec.Fields) {
+	for name, field := range incoming {
+		if current, ok := existing[name]; ok && current.Type != field.Type {
+			slog.Warn("Field has different types across schema alternatives",
+				"endpoint", endpointPath, "field", name, "types", []string{current.Type, field.Type})
+		}
+	}
 }
 
 // buildFieldOrigin constructs FieldOrigin with consistent ComponentRefs/ComponentNames.

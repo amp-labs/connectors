@@ -32,6 +32,9 @@ type Schema struct {
 	// ResponseKey name of the JSON property that contains list items,
 	// determined by the configured document.ArrayLocator.
 	ResponseKey string
+	// ResponseZoom is the path of JSON properties leading to ResponseKey.
+	// It is set only for endpoints configured with document.ArrayLocation.
+	ResponseZoom []string
 	// Fields are recursively expanded from the OpenAPI schema found at ResponseKey.
 	Fields Fields
 	// QueryParams lists all query parameters declared for this endpoint.
@@ -67,16 +70,17 @@ func (s Schema) Clone() Schema {
 	}
 
 	return Schema{
-		ObjectName:  s.ObjectName,
-		UrlPath:     s.UrlPath,
-		Operation:   s.Operation,
-		DisplayName: s.DisplayName,
-		ResponseKey: s.ResponseKey,
-		Fields:      fields,
-		QueryParams: slices.Clone(s.QueryParams),
-		Problem:     s.Problem,
-		Origin:      s.Origin,
-		Tags:        datautils.NewSetFromList(s.Tags.List()),
+		ObjectName:   s.ObjectName,
+		UrlPath:      s.UrlPath,
+		Operation:    s.Operation,
+		DisplayName:  s.DisplayName,
+		ResponseKey:  s.ResponseKey,
+		ResponseZoom: slices.Clone(s.ResponseZoom),
+		Fields:       fields,
+		QueryParams:  slices.Clone(s.QueryParams),
+		Problem:      s.Problem,
+		Origin:       s.Origin,
+		Tags:         datautils.NewSetFromList(s.Tags.List()),
 	}
 }
 
