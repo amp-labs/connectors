@@ -18,6 +18,13 @@ func init() {
 			Read:      true,
 			Subscribe: false,
 			Write:     true,
+			// Contacts can be looked up by id, email, phone, mobile.
+			// Tickets by id, requester_id.
+			Search: SearchSupport{
+				Operators: SearchOperators{
+					Equals: true,
+				},
+			},
 		},
 		Media: &Media{
 			DarkMode: &MediaTypeDarkMode{
