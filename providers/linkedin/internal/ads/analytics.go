@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/common/readhelper"
 	"github.com/amp-labs/connectors/providers"
 	"github.com/amp-labs/connectors/providers/linkedin/internal/shared"
 )
@@ -56,7 +57,7 @@ func (c *Adapter) Read(ctx context.Context, params common.ReadParams) (*common.R
 
 // readAnalytics returns one row per campaign and day. The newest dates come first.
 func (c *Adapter) readAnalytics(ctx context.Context, params common.ReadParams) (*common.ReadResult, error) {
-	window, err := newAnalyticsWindow(params, time.Now())
+	window, err := newAnalyticsWindow(params)
 	if err != nil {
 		return nil, err
 	}
@@ -226,21 +227,19 @@ type analyticsWindow struct {
 }
 
 // newAnalyticsWindow finds the dates to read. LinkedIn dates are whole UTC days, both ends included.
-func newAnalyticsWindow(params common.ReadParams, now time.Time) (analyticsWindow, error) {
-	today := utcDay(now)
+func newAnalyticsWindow(params common.ReadParams) (analyticsWindow, error) {
+	since, until := readhelper.PairedDateWindow(params.Since, params.Until)
 
 	window := analyticsWindow{
-		oldest: today.AddDate(-analyticsRetentionYears, 0, 1),
-		end:    today,
+		oldest: utcDay(since),
+		end:    utcDay(until),
 		days:   analyticsWindowDays,
 	}
 
-	if since := utcDay(params.Since); since.After(window.oldest) {
-		window.oldest = since
-	}
-
-	if !params.Until.IsZero() && params.Until.Before(today) {
-		window.end = utcDay(params.Until)
+	// LinkedIn rejects dates older than the data it keeps.
+	limit := utcDay(time.Now()).AddDate(-analyticsRetentionYears, 0, 1)
+	if window.oldest.Before(limit) {
+		window.oldest = limit
 	}
 
 	if params.NextPage == "" {

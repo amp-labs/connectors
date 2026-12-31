@@ -138,6 +138,17 @@ func TestAdAnalyticsRead(t *testing.T) { // nolint:funlen
 			ExpectedErrs: []error{testutils.StringError("adAnalytics has too many rows for a single day: 2026-01-01")},
 		},
 		{
+			Name:  "Read without dates starts from today",
+			Input: common.ReadParams{ObjectName: "adAnalytics", Fields: spend},
+			Server: analyticsServer(analyticsDates(
+				time.Now().UTC().AddDate(0, 0, -29).Format(time.DateOnly),
+				time.Now().UTC().Format(time.DateOnly),
+			), 1),
+			Comparator: testconn.ComparatorPagination,
+			Expected: &common.ReadResult{Rows: 1, NextPage: common.NextPageToken(
+				time.Now().UTC().AddDate(0, 0, -30).Format(time.DateOnly) + "/30")},
+		},
+		{
 			Name: "Full history starts at the oldest date LinkedIn keeps",
 			Input: common.ReadParams{
 				ObjectName: "adAnalytics", Fields: spend,
