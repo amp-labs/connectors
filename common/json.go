@@ -47,6 +47,36 @@ type JSONHTTPResponse struct {
 	body *ajson.Node
 }
 
+// NewJsonHttpResponse creates a JSONHTTPResponse from the provided response body,
+// status code, and HTTP headers.
+//
+// It unmarshals a non-empty body into a JSON value. If the body is empty, the
+// response is created with an empty body and no parsed JSON value.
+//
+// Returns nil if the non-empty body cannot be unmarshaled as JSON.
+func NewJsonHttpResponse(body []byte, code int, header http.Header) (*JSONHTTPResponse, error) {
+	if len(body) == 0 {
+		return &JSONHTTPResponse{
+			bodyBytes: make([]byte, 0),
+			Code:      code,
+			Headers:   header,
+			body:      nil,
+		}, nil
+	}
+
+	jsonBody, err := ajson.Unmarshal(body)
+	if err != nil {
+		return nil, err
+	}
+
+	return &JSONHTTPResponse{
+		bodyBytes: body,
+		Code:      code,
+		Headers:   header,
+		body:      jsonBody,
+	}, nil
+}
+
 // Body returns JSON node. If it is empty the flag will indicate so.
 // Empty response body is a special case and should be handled explicitly.
 func (j *JSONHTTPResponse) Body() (*ajson.Node, bool) {

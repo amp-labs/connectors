@@ -160,6 +160,18 @@ func (u *URL) Origin() string {
 	return u.delegate.Scheme + "://" + u.delegate.Host
 }
 
+// Relative returns the URL without its origin, including its path, query, and fragment.
+func (u *URL) Relative() string {
+	u.delegate.RawQuery = u.queryValuesToString()
+
+	relative := "/" + strings.TrimLeft(u.delegate.RequestURI(), "/")
+	if fragment := u.delegate.EscapedFragment(); fragment != "" {
+		relative += "#" + fragment
+	}
+
+	return relative
+}
+
 func (u *URL) String() string {
 	// Everything stays the same
 	// The only thing that we alter in the delegate's query params
