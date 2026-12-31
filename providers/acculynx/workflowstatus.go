@@ -141,12 +141,20 @@ func (c *Connector) attachWorkflowStatusRows(ctx context.Context, fields []strin
 
 // addMilestoneStatus is the GetRecordsByIds counterpart of
 // attachWorkflowStatusRows, so a job fetched for a webhook carries its current
-// status. It writes to both maps because fields may be a clone of raw with
-// custom fields added.
-func (c *Connector) addMilestoneStatus(ctx context.Context, jobID string, raw, fields map[string]any) error {
-	status, ok, err := c.workflowStatusFor(ctx, jobID)
-	if err != nil || !ok {
-		return err
+// status. A non-nil eventStatus (from statusesFromEvents) is used as is and
+// saves the fetch. It writes to both maps because fields may be a clone of raw
+// with custom fields added.
+func (c *Connector) addMilestoneStatus(
+	ctx context.Context, jobID string, eventStatus map[string]any, raw, fields map[string]any,
+) error {
+	status := eventStatus
+	if status == nil {
+		fetched, ok, err := c.workflowStatusFor(ctx, jobID)
+		if err != nil || !ok {
+			return err
+		}
+
+		status = fetched
 	}
 
 	values := milestoneStatusValues(status)
@@ -227,4 +235,71 @@ func (c *Connector) fetchMilestoneStatuses(ctx context.Context, jobID string) ([
 	}
 
 	return milestone.Statuses, nil
+}
+
+const topicMilestoneStatusChanged = "job.milestone.status.current_changed"
+
+// statusesFromEvents returns, per job id, the current status carried by its
+// latest job.milestone.status.current_changed event. Jobs without one are
+// absent, so their status is fetched.
+func statusesFromEvents(events map[string][]common.SubscriptionEvent) map[string]map[string]any {
+	out := make(map[string]map[string]any)
+
+	for jobID, jobEvents := range events {
+		latest := int64(-1)
+
+		for _, event := range jobEvents {
+			accuEvent, ok := event.(SubscriptionEvent)
+			if !ok {
+				continue
+			}
+
+			status, ok := accuEvent.milestoneStatus()
+			if !ok {
+				continue
+			}
+
+			if ts, _ := accuEvent.EventTimeStampNano(); ts >= latest {
+				latest, out[jobID] = ts, status
+			}
+		}
+	}
+
+	return out
+}
+
+// milestoneStatus converts a job.milestone.status.current_changed payload's
+// event.job.milestone.status into the entry GET /milestones/current returns
+// (see currentStatus), so both paths deliver the same value:
+//
+//	{"id", "_link", "name", "date", "changedBy", "workflowStatus"}
+//	-> {"id", "_link", "name", "isCurrent": true, "duration": {"startDate": date}, "workflowStatus"}
+func (e SubscriptionEvent) milestoneStatus() (map[string]any, bool) {
+	if topic, _ := e.RawEventName(); topic != topicMilestoneStatusChanged {
+		return nil, false
+	}
+
+	job, err := e.objectWrapper()
+	if err != nil {
+		return nil, false
+	}
+
+	milestone, _ := job["milestone"].(map[string]any)
+	status, _ := milestone["status"].(map[string]any)
+
+	if id, _ := status["id"].(string); id == "" {
+		return nil, false
+	}
+
+	link, _ := status["_link"].(string)
+
+	return map[string]any{
+		"id": status["id"],
+		// The webhook links to .../status/{id}, the API to .../statuses/{id}.
+		"_link":          strings.Replace(link, "/status/", "/statuses/", 1),
+		"name":           status["name"],
+		"isCurrent":      true,
+		"duration":       map[string]any{"startDate": status["date"]},
+		"workflowStatus": status["workflowStatus"],
+	}, true
 }

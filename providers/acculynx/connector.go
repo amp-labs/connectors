@@ -19,9 +19,10 @@ import (
 )
 
 var (
-	_ connectors.BatchRecordReaderConnector = &Connector{}
-	_ connectors.WebhookVerifierConnector   = &Connector{}
-	_ connectors.SubscribeConnector         = &Connector{}
+	_ connectors.BatchRecordReaderConnector           = &Connector{}
+	_ connectors.BatchRecordReaderWithEventsConnector = &Connector{}
+	_ connectors.WebhookVerifierConnector             = &Connector{}
+	_ connectors.SubscribeConnector                   = &Connector{}
 )
 
 // Connector is the AccuLynx connector.
