@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -9,9 +10,75 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/datautils"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/composite"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 )
 
 var ErrPermissionSetUpsert = errors.New("metadata: upsert PermissionSet failed")
+
+func (a *Strategy) ListObjectMetadata(ctx context.Context,
+	objectNames []string,
+) (*common.ListObjectMetadataResult, error) {
+	requests := make([]composite.Request, len(objectNames))
+
+	// Construct describe requests for each object name
+	for idx, objectName := range objectNames {
+		describeObjectURL, err := a.base.GetRelativeUrlSobjectsDescribe(objectName)
+		if err != nil {
+			return nil, err
+		}
+
+		requests[idx] = composite.Request{
+			Method:      "GET",
+			URL:         describeObjectURL.String(),
+			ReferenceId: objectName,
+		}
+	}
+
+	// If we fail to fetch metadata for one object, we don't want to fail the entire request.
+	responses, err := composite.DoRequests(ctx, a.base, requests, false)
+	if err != nil {
+		return nil, fmt.Errorf("error fetching Salesforce fields: %w", err)
+	}
+
+	// Construct map of object names to object metadata
+	return constructResponseMap(responses)
+}
+
+// constructResponseMap constructs a map of object names to object metadata from the composite response.
+func constructResponseMap(responses []composite.Response) (*common.ListObjectMetadataResult, error) {
+	// Construct map of object names to object metadata
+	objectsMap := common.NewListObjectMetadataResult()
+
+	for _, subRes := range responses {
+		result := &describeSObjectResult{}
+
+		err := json.Unmarshal(subRes.Body, result)
+		if err != nil {
+			// If one of the sub-requests of the composite request fails, then subRes.Body will look like:
+			// "[{\"errorCode\":\"NOT_FOUND\",\"message\":\"The requested resource does not exist\"}]"
+			// which will fail the json.Unmarshall
+			objectsMap.Errors[strings.ToLower(subRes.ReferenceId)] = fmt.Errorf(
+				"%w: %s", ErrCannotReadMetadata, string(subRes.Body),
+			)
+		} else {
+			objectMetadata := common.NewObjectMetadata(
+				result.Label, result.transformToFields(),
+			)
+			objectMetadata.AddFieldMetadata(core.SoqlSelectAllFields, common.FieldMetadata{
+				DisplayName:  "All fields",
+				ValueType:    common.ValueTypeOther,
+				ProviderType: "none",
+				ReadOnly:     new(true),
+			})
+
+			objectName := strings.ToLower(result.Name)
+			objectsMap.Result[objectName] = *objectMetadata
+		}
+	}
+
+	return objectsMap, nil
+}
 
 // UpsertMetadata creates or updates the definition of custom fields in Salesforce.
 //

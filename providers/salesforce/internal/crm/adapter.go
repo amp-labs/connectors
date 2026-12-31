@@ -19,6 +19,10 @@ import (
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 )
 
+// SoqlSelectAllFields is a special marker field returned by ListObjectMetadata
+// for all objects. When supplied in a read request, it triggers a special read that
+// includes all available fields in the response, ignoring any other requested fields.
+// Therefore, this field should be supplied on its own.
 const SoqlSelectAllFields = core.SoqlSelectAllFields
 
 // CheckSoqlQueryRequest returns a custom mock condition for matching a SOQL query.
@@ -47,6 +51,7 @@ func AssertSoqlQuery(t *testing.T, actualQuery, expectedQuery string) {
 }
 
 var (
+	_ connectors.ObjectMetadataConnector = (*Adapter)(nil)
 	_ connectors.UpsertMetadataConnector = (*Adapter)(nil)
 	_ connectors.DeleteMetadataConnector = (*Adapter)(nil)
 	_ connectors.BatchWriteConnector     = (*Adapter)(nil)
