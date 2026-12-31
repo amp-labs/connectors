@@ -67,7 +67,7 @@ func GetObjectTypeSubscribeEventsList(
 		collapsedEvents = connectwise.CollapsedSubscriptionEvent(rawEvent)
 	case providers.AccuLynx:
 		collapsedEvents = acculynx.CollapsedSubscriptionEvent(rawEvent)
-	case providers.Slack:
+	case providers.Slack, providers.MockSlack:
 		collapsedEvents = slack.CollapsedSubscriptionEvent(rawEvent)
 	case providers.SlackUserScope:
 		collapsedEvents = slack.CollapsedSubscriptionEvent(rawEvent)
