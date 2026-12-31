@@ -759,10 +759,11 @@ func (c *Connector) lookupMarketingCampaignContacts(ctx context.Context, // noli
 		}
 	}
 
-	// Fetch contacts.
+	// Fetch contacts. The identifiers are sorted so every attempt sends the same batch read requests,
+	// which lets a retried read reuse their saved responses.
 	contactBatchResult := batch.Read[crmObjectSchema[ContactID]](ctx, c.batchAdapter, batch.ReadParams{
 		ObjectName:  core.ObjectContacts,
-		Identifiers: contactIDs.List(),
+		Identifiers: slices.Sorted(maps.Keys(contactIDs)),
 	})
 
 	if err := joinErrorsExceptNotFound(ctx, contactBatchResult.Errors); err != nil {

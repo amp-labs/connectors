@@ -133,7 +133,9 @@ type campaignContactsServer struct {
 	reportPaths    []string
 	batchReadIDs   []string
 	batchReadSizes []int
-	otherRequests  []string
+	// The contact identifiers of each batch read request, in the order the request listed them.
+	batchReadRequests [][]string
+	otherRequests     []string
 }
 
 func newCampaignContactsServer(
@@ -248,6 +250,13 @@ func (s *campaignContactsServer) answerBatchRead(t *testing.T, w http.ResponseWr
 	defer s.mutex.Unlock()
 
 	s.batchReadSizes = append(s.batchReadSizes, len(payload.Inputs))
+
+	requestIDs := make([]string, 0, len(payload.Inputs))
+	for _, input := range payload.Inputs {
+		requestIDs = append(requestIDs, input.ID)
+	}
+
+	s.batchReadRequests = append(s.batchReadRequests, requestIDs)
 
 	results := make([]map[string]any, 0, len(payload.Inputs))
 	missing := make([]string, 0)
@@ -564,6 +573,83 @@ func TestLookupMarketingCampaignContactsBoundsBatchReadConcurrency(t *testing.T)
 	if maxInFlight := server.maxBatchReadsInFlight.Load(); maxInFlight > common.DefaultBatchConcurrency {
 		t.Errorf("max batch reads in flight = %d, want at most %d", maxInFlight, common.DefaultBatchConcurrency)
 	}
+}
+
+// TestLookupMarketingCampaignContactsSendsTheSameBatchReads checks that the contact batch reads
+// list the contacts in sorted order, so a retried read sends identical requests and can reuse the
+// responses saved for them.
+func TestLookupMarketingCampaignContactsSendsTheSameBatchReads(t *testing.T) {
+	t.Parallel()
+
+	const (
+		webinar = "00000000-0000-0000-0000-000000000001"
+		ebook   = "00000000-0000-0000-0000-000000000002"
+	)
+
+	tests := []struct {
+		name      string
+		campaigns []string
+		reports   map[string]map[string][]string
+		want      [][]string // the contacts of each batch read request, ordered by first contact
+	}{
+		{
+			name:      "contacts of one report are read in sorted order, 50 per request",
+			campaigns: []string{webinar},
+			reports: map[string]map[string][]string{
+				webinar: {"influencedContacts": contactIDRange(1, 120)},
+			},
+			want: slices.Collect(slices.Chunk(sorted(contactIDRange(1, 120)), 50)),
+		},
+		{
+			name:      "contacts listed by several reports and campaigns are read once, in sorted order",
+			campaigns: []string{webinar, ebook},
+			reports: map[string]map[string][]string{
+				webinar: {
+					"contactFirstTouch":  contactIDRange(1, 40),
+					"influencedContacts": contactIDRange(21, 40),
+				},
+				ebook: {"contactLastTouch": contactIDRange(51, 30)},
+			},
+			want: slices.Collect(slices.Chunk(sorted(contactIDRange(1, 80)), 50)),
+		},
+	}
+
+	var waitGroup sync.WaitGroup
+
+	for _, testCase := range tests {
+		waitGroup.Go(func() {
+			server := newCampaignContactsServer(t, testCase.campaigns, testCase.reports)
+			defer server.Close()
+
+			connector, err := constructTestConnector(server.URL)
+			if err != nil {
+				t.Errorf("%s: constructing connector: %v", testCase.name, err)
+
+				return
+			}
+
+			if _, err := connector.lookupMarketingCampaignContacts(t.Context(), testCase.campaigns); err != nil {
+				t.Errorf("%s: lookup: %v", testCase.name, err)
+
+				return
+			}
+
+			server.mutex.Lock()
+			got := slices.Clone(server.batchReadRequests)
+			server.mutex.Unlock()
+
+			// Requests run concurrently, so they arrive in any order.
+			slices.SortFunc(got, func(left, right []string) int {
+				return strings.Compare(left[0], right[0])
+			})
+
+			if !reflect.DeepEqual(got, testCase.want) {
+				t.Errorf("%s: batch read requests = %v\nwant %v", testCase.name, got, testCase.want)
+			}
+		})
+	}
+
+	waitGroup.Wait()
 }
 
 func lookupCampaignContacts(
