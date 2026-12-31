@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"os"
 	"os/signal"
 	"syscall"
 
@@ -13,13 +14,10 @@ import (
 	"github.com/amp-labs/connectors/test/utils/testscenario"
 )
 
-// Values for a contact that exists in the connected GetResponse account.
-// Copy contactId / email / campaignId from: go run ./test/getresponse/contacts/read/main.go
+// Use an email that belongs to a single contact in the connected account.
 const (
-	contactID        = "pV3r"
-	contactEmail     = "john.doe@example.com"
-	campaignID       = "C" // list/campaign the contact belongs to
-	searchPageSize   = 10
+	contactEmail   = "lhernandez@example.com"
+	searchPageSize = 10
 )
 
 func main() {
@@ -30,7 +28,29 @@ func main() {
 
 	conn := connTest.GetGetResponseConnector(ctx)
 
-	fields := connectors.Fields("contactId", "email", "name", "createdOn")
+	fields := connectors.Fields("contactId", "email", "name", "createdOn", "campaign")
+
+	slog.Info("Searching contact by email (exactMatch)...")
+	result, err := conn.Search(ctx, &common.SearchParams{
+		ObjectName: "contacts",
+		Fields:     fields,
+		Filter:     equals("email", contactEmail),
+	})
+	if err != nil {
+		utils.Fail("error searching by email", "error", err)
+	}
+	utils.DumpJSON(result, os.Stdout)
+	if len(result.Data) != 1 || !result.Done {
+		utils.Fail("choose an email matching exactly one contact", "rows", result.Rows)
+	}
+
+	contact := result.Data[0].Raw
+	contactID, _ := contact["contactId"].(string)
+	campaign, _ := contact["campaign"].(map[string]any)
+	campaignID, _ := campaign["campaignId"].(string)
+	if contactID == "" || campaignID == "" {
+		utils.Fail("email result missing contactId or campaign.campaignId")
+	}
 
 	slog.Info("Searching contact by contactId...")
 	testscenario.SearchThroughPages(ctx, conn, common.SearchParams{
@@ -44,13 +64,6 @@ func main() {
 		ObjectName: "contacts",
 		Fields:     fields,
 		Filter:     equals("id", contactID),
-	})
-
-	slog.Info("Searching contact by email (exactMatch)...")
-	testscenario.SearchThroughPages(ctx, conn, common.SearchParams{
-		ObjectName: "contacts",
-		Fields:     fields,
-		Filter:     equals("email", contactEmail),
 	})
 
 	slog.Info("Searching contacts by campaignId (list)...")

@@ -11,6 +11,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
+	"github.com/amp-labs/connectors/common/searchhelper"
 	"github.com/amp-labs/connectors/common/urlbuilder"
 	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/spyzhov/ajson"
@@ -191,20 +192,8 @@ func (c *Connector) buildContactListSearchURL(
 }
 
 func (c *Connector) applyContactSearchPagination(contactURL *urlbuilder.URL, params *common.SearchParams) {
-	pageSizeParam := pageSize
-	if params.Limit > 0 {
-		pageSizeParam = strconv.FormatInt(params.Limit, 10)
-		if int(params.Limit) > maxPageSizeInt {
-			pageSizeParam = strconv.Itoa(maxPageSizeInt)
-		}
-	} else {
-		pageSizeParam = readhelper.PageSizeWithDefaultStr(
-			common.ReadParams{PageSize: 0},
-			strconv.Itoa(maxPageSizeInt),
-		)
-	}
-
-	contactURL.WithQueryParam(pageSizeKey, pageSizeParam)
+	limit := searchhelper.PageSizeUpTo(params, maxPageSizeInt)
+	contactURL.WithQueryParam(pageSizeKey, strconv.FormatInt(limit, 10))
 	contactURL.WithQueryParam(pageKey, "1")
 }
 
