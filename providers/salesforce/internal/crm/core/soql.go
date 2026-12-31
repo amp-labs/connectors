@@ -13,7 +13,7 @@ import (
 const (
 	// See `Limiting Result Rows` section on this webpage:
 	// https://developer.salesforce.com/docs/atlas.en-us.soql_sosl.meta/soql_sosl/sforce_api_calls_soql_select_fields.htm
-	identifiersLimitStr = "200"
+	identifiersLimit = 200
 
 	SoqlSelectAllFields = "AMPERSAND-all"
 )
@@ -33,7 +33,7 @@ type SOQLBuilder struct {
 	where   []string
 	orderBy string
 
-	limit string
+	limit int64
 }
 
 // SelectFields sets the direct fields to select from the queried object,
@@ -75,7 +75,7 @@ func (s *SOQLBuilder) From(from string) *SOQLBuilder {
 }
 
 func (s *SOQLBuilder) Limit(limit int64) *SOQLBuilder {
-	s.limit = strconv.FormatInt(limit, 10)
+	s.limit = limit
 
 	return s
 }
@@ -123,8 +123,14 @@ func (s *SOQLBuilder) SelectCount() *SOQLBuilder {
 	return s
 }
 
-func (s *SOQLBuilder) String() string {
-	query := fmt.Sprintf(
+type Soql struct {
+	Query string
+	Limit int64
+}
+
+func (s *SOQLBuilder) Build() Soql {
+	result := Soql{}
+	result.Query = fmt.Sprintf(
 		"SELECT %s FROM %s",
 		s.selectClause(),
 		s.from,
@@ -133,22 +139,24 @@ func (s *SOQLBuilder) String() string {
 	if s.selectAll {
 		// If all fields are to be returned then we must limit to avoid error.
 		// Error example: `The SOQL FIELDS function must have a LIMIT of at most 200`
-		s.limit = identifiersLimitStr
+		s.limit = identifiersLimit
 	}
 
 	if len(s.where) != 0 {
-		query += " WHERE " + strings.Join(s.where, " AND ")
+		result.Query += " WHERE " + strings.Join(s.where, " AND ")
 	}
 
 	if len(s.orderBy) != 0 {
-		query += " ORDER BY " + s.orderBy
+		result.Query += " ORDER BY " + s.orderBy
 	}
 
-	if len(s.limit) != 0 {
-		query += " LIMIT " + s.limit
+	if s.limit > 0 {
+		limit := strconv.FormatInt(s.limit, 10)
+		result.Query += " LIMIT " + limit
+		result.Limit = s.limit
 	}
 
-	return query
+	return result
 }
 
 // QueryEndpoint returns the REST resource that runs a SOQL query: queryAll when the query

@@ -28,22 +28,18 @@ func main() {
 	ctx, done = context.WithTimeout(ctx, TimeoutSeconds*time.Second)
 	defer done()
 
-	// Test Account associations
-	fmt.Println("Testing Account associations (Account -> Contacts, Opportunities)...")
-
 	res, err := conn.Read(ctx, connectors.ReadParams{
 		ObjectName: "Account",
 		Fields:     connectors.Fields("Id", "Name", "BillingCity", "IsDeleted", "SystemModstamp"),
-		Since:      timestamp("2024-08-28T13:47:37"),
-
-		// Names must be plural, i.e. "Contacts", "Opportunities", etc.
-		AssociatedObjects: []string{"Contacts", "Opportunities"},
+		//Fields:     connectors.Fields("AMPERSAND-all"),
+		Since: timestamp("2024-08-28T13:47:37"),
+		Until: timestamp("2025-01-01T00:00:00"),
 	})
 	if err != nil {
-		utils.Fail("error reading Account associations", "error", err)
+		utils.Fail("error reading", "error", err)
 	}
 
-	fmt.Println("Account associations result:")
+	fmt.Println("Reading..")
 	utils.DumpJSON(res, os.Stdout)
 }
 

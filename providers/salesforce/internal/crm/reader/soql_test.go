@@ -1,4 +1,4 @@
-package salesforce
+package reader
 
 import (
 	"strings"
@@ -14,12 +14,12 @@ import (
 func TestSoqlBuilderWithIDs(t *testing.T) {
 	t.Parallel()
 
-	soql, err := makeSOQL(common.ReadParams{
+	soql, err := NewSoqlBuilder(common.ReadParams{
 		ObjectName: "Account",
 		// Note: fields doesn't preserve order of elements.
 		// To simplify test only one element is included.
 		Fields: datautils.NewSet("shippingstreet"),
-	}, defaultTimestampColumn)
+	}, DefaultTimestampColumn)
 	assert.NilError(t, err)
 
 	{
@@ -36,7 +36,7 @@ func TestSoqlBuilderWithIDs(t *testing.T) {
 				"001ak00000OQ4VCAA1",
 			})
 
-		output := soql.String()
+		output := soql.Build().Query
 		crm.AssertSoqlQuery(t,
 			output,
 			"SELECT Id,shippingstreet FROM Account WHERE Id IN ("+
@@ -54,14 +54,14 @@ func TestSoqlBuilderWithParentAssociation(t *testing.T) {
 	t.Parallel()
 
 	// Test that AccountId is added to SOQL when accounts is requested as association
-	soql, err := makeSOQL(common.ReadParams{
+	soql, err := NewSoqlBuilder(common.ReadParams{
 		ObjectName:        "opportunity",
 		Fields:            datautils.NewSet("Name", "Amount"),
 		AssociatedObjects: []string{"accounts"},
-	}, defaultTimestampColumn)
+	}, DefaultTimestampColumn)
 	assert.NilError(t, err)
 
-	output := soql.String()
+	output := soql.Build().Query
 	// AccountId should be included in the SELECT clause
 	// Note: field order may vary, so we just check for presence
 	assert.Assert(t, containsFieldInSOQL(output, "AccountId"),
@@ -76,14 +76,14 @@ func TestSoqlBuilderWithJunctionAssociation(t *testing.T) {
 
 	// Test that OpportunityContactRoles subquery is added to SOQL when contacts is requested
 	// as association for Opportunity
-	soql, err := makeSOQL(common.ReadParams{
+	soql, err := NewSoqlBuilder(common.ReadParams{
 		ObjectName:        "opportunity",
 		Fields:            datautils.NewSet("Name", "Amount"),
 		AssociatedObjects: []string{"contacts"},
-	}, defaultTimestampColumn)
+	}, DefaultTimestampColumn)
 	assert.NilError(t, err)
 
-	output := soql.String()
+	output := soql.Build().Query
 	// OpportunityContactRoles subquery should be included in the SELECT clause
 	assert.Assert(t, strings.Contains(output, "(SELECT FIELDS(STANDARD) FROM OpportunityContactRoles)"),
 		"OpportunityContactRoles subquery should be in SOQL query when contacts is requested as association for Opportunity")
@@ -92,34 +92,34 @@ func TestSoqlBuilderWithJunctionAssociation(t *testing.T) {
 	assert.Assert(t, strings.Contains(output, "FROM opportunity"), "FROM clause should be present")
 }
 
-func TestMakeSOQLDefaultTimestampColumn(t *testing.T) {
+func TestSoqlBuilderDefaultTimestampColumn(t *testing.T) {
 	t.Parallel()
 
 	since := time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC)
 	until := time.Date(2024, 6, 15, 0, 0, 0, 0, time.UTC)
 
-	soql, err := makeSOQL(common.ReadParams{
+	soql, err := NewSoqlBuilder(common.ReadParams{
 		ObjectName: "Account",
 		Fields:     datautils.NewSet("Name"),
 		Since:      since,
 		Until:      until,
-	}, defaultTimestampColumn)
+	}, DefaultTimestampColumn)
 	assert.NilError(t, err)
 
-	output := soql.String()
+	output := soql.Build().Query
 	assert.Assert(t, strings.Contains(output, "SystemModstamp > 2024-01-15T00:00:00Z"),
 		"default field should use SystemModstamp for Since, got: %s", output)
 	assert.Assert(t, strings.Contains(output, "SystemModstamp <= 2024-06-15T00:00:00Z"),
 		"default field should use SystemModstamp for Until, got: %s", output)
 }
 
-func TestMakeSOQLCustomTimestampColumn(t *testing.T) {
+func TestSoqlBuilderCustomTimestampColumn(t *testing.T) {
 	t.Parallel()
 
 	since := time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC)
 	until := time.Date(2024, 6, 15, 0, 0, 0, 0, time.UTC)
 
-	soql, err := makeSOQL(common.ReadParams{
+	soql, err := NewSoqlBuilder(common.ReadParams{
 		ObjectName: "Account",
 		Fields:     datautils.NewSet("Name"),
 		Since:      since,
@@ -127,7 +127,7 @@ func TestMakeSOQLCustomTimestampColumn(t *testing.T) {
 	}, "LastModifiedDate")
 	assert.NilError(t, err)
 
-	output := soql.String()
+	output := soql.Build().Query
 	assert.Assert(t, strings.Contains(output, "LastModifiedDate > 2024-01-15T00:00:00Z"),
 		"custom field should use LastModifiedDate for Since, got: %s", output)
 	assert.Assert(t, strings.Contains(output, "LastModifiedDate <= 2024-06-15T00:00:00Z"),
@@ -136,16 +136,16 @@ func TestMakeSOQLCustomTimestampColumn(t *testing.T) {
 		"custom field should not contain SystemModstamp, got: %s", output)
 }
 
-func TestMakeSOQLNoSinceUntilOmitsTimestampColumn(t *testing.T) {
+func TestSoqlBuilderNoSinceUntilOmitsTimestampColumn(t *testing.T) {
 	t.Parallel()
 
-	soql, err := makeSOQL(common.ReadParams{
+	soql, err := NewSoqlBuilder(common.ReadParams{
 		ObjectName: "Account",
 		Fields:     datautils.NewSet("Name"),
 	}, "LastModifiedDate")
 	assert.NilError(t, err)
 
-	output := soql.String()
+	output := soql.Build().Query
 	assert.Assert(t, !strings.Contains(output, "LastModifiedDate"),
 		"should not include timestamp column when Since/Until are not set, got: %s", output)
 	assert.Assert(t, !strings.Contains(output, "WHERE"),

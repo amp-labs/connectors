@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/amp-labs/connectors/common"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/reader"
 )
 
 // BulkRead launches async Query job for bulk reading.
@@ -21,13 +22,13 @@ func (c *Connector) BulkRead(ctx context.Context, params common.ReadParams) (*Ge
 		return nil, err
 	}
 
-	soql, err := makeSOQL(params, c.GetTimestampColumn(common.ObjectName(params.ObjectName)))
+	soql, err := reader.NewSoqlBuilder(params, c.GetTimestampColumn(common.ObjectName(params.ObjectName)))
 	if err != nil {
 		return nil, err
 	}
 	// Note: if params.Deleted is set to true query will return only removed items.
 
-	query := soql.String()
+	query := soql.Build()
 
-	return c.BulkQuery(ctx, query, params.Deleted)
+	return c.BulkQuery(ctx, query.Query, params.Deleted)
 }

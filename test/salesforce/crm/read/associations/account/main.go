@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -11,6 +10,7 @@ import (
 	"github.com/amp-labs/connectors"
 	connTest "github.com/amp-labs/connectors/test/salesforce"
 	"github.com/amp-labs/connectors/test/utils"
+	"github.com/amp-labs/connectors/test/utils/testscenario"
 )
 
 const TimeoutSeconds = 30
@@ -28,26 +28,19 @@ func main() {
 	ctx, done = context.WithTimeout(ctx, TimeoutSeconds*time.Second)
 	defer done()
 
-	res, err := conn.Read(ctx, connectors.ReadParams{
+	// Test Account associations
+	fmt.Println("Testing Account associations (Account -> Contacts, Opportunities)...")
+
+	testscenario.ReadThroughPages(ctx, conn, connectors.ReadParams{
 		ObjectName: "Account",
 		Fields:     connectors.Fields("Id", "Name", "BillingCity", "IsDeleted", "SystemModstamp"),
-		//Fields:     connectors.Fields("AMPERSAND-all"),
-		Since: timestamp("2024-08-28T13:47:37"),
-		Until: timestamp("2025-01-01T00:00:00"),
-	})
-	if err != nil {
-		utils.Fail("error reading", "error", err)
-	}
+		Since:      timestamp("2024-08-28T13:47:37"),
 
-	fmt.Println("Reading..")
-	utils.DumpJSON(res, os.Stdout)
+		// Names must be plural, i.e. "Contacts", "Opportunities", etc.
+		AssociatedObjects: []string{"Contacts", "Opportunities"},
+	})
 }
 
-func timestamp(timeText string) time.Time {
-	result, err := time.Parse("2006-01-02T15:04:05", timeText)
-	if err != nil {
-		utils.Fail("bad timestamp", "error", err)
-	}
-
-	return result
+func timestamp(text string) time.Time {
+	return utils.TimestampFormat("2006-01-02T15:04:05", text)
 }

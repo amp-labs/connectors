@@ -12,6 +12,7 @@ import (
 	"github.com/amp-labs/connectors/providers"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
 	crmcore "github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/reader"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/pardot"
 )
 
@@ -184,7 +185,7 @@ func (c *Connector) SetBaseURL(newURL string) {
 // GetTimestampColumn returns the field name used in incremental-read WHERE
 // clauses (Since/Until) for the given object. The configured alternate column
 // applies only to objects that opted in via WithTimestampColumn's second
-// argument; all other objects fall back to defaultTimestampColumn. Object
+// argument; all other objects fall back to reader.DefaultTimestampColumn. Object
 // names are matched case-insensitively.
 func (c *Connector) GetTimestampColumn(objectName common.ObjectName) string {
 	if c.timestampColumn != "" {
@@ -193,7 +194,7 @@ func (c *Connector) GetTimestampColumn(objectName common.ObjectName) string {
 		}
 	}
 
-	return defaultTimestampColumn
+	return reader.DefaultTimestampColumn
 }
 
 // AlternateTimestampUsingObjects returns a copy of the set of objects that
@@ -232,8 +233,6 @@ func (c *Connector) getModuleURL() string {
 func (c *Connector) getURIPartSobjectsDescribe(objectName string) (*urlbuilder.URL, error) {
 	return urlbuilder.New(crmcore.URISobjects, objectName, "describe")
 }
-
-const defaultTimestampColumn = "SystemModstamp"
 
 func (c *Connector) isPardotModule() bool {
 	return c.pardotAdapter != nil

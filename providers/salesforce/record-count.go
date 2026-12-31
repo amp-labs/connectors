@@ -45,7 +45,7 @@ func (c *Connector) GetRecordCount(
 		return nil, fmt.Errorf("failed to build query URL: %w", err)
 	}
 
-	url.WithQueryParam("q", soql.String())
+	url.WithQueryParam("q", soql.Build().Query)
 
 	// Execute the query
 	response, err := c.Client.Get(ctx, url.String())
