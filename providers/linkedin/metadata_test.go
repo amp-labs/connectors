@@ -27,7 +27,7 @@ func TestAdsListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 					If: mockcond.And{
 						mockcond.Path("/rest/adTargetingFacets"),
 						mockcond.Header(http.Header{
-							"LinkedIn-Version":          []string{"202504"},
+							"LinkedIn-Version":          []string{"202611"},
 							"X-Restli-Protocol-Version": []string{"2.0.0"},
 						}),
 					},
@@ -36,7 +36,7 @@ func TestAdsListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 					If: mockcond.And{
 						mockcond.Path("/rest/dmpEngagementSourceTypes"),
 						mockcond.Header(http.Header{
-							"LinkedIn-Version":          []string{"202504"},
+							"LinkedIn-Version":          []string{"202611"},
 							"X-Restli-Protocol-Version": []string{"2.0.0"},
 						}),
 					},

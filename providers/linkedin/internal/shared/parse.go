@@ -10,7 +10,7 @@ import (
 const (
 	PageSize        = 100
 	CountSize       = 100
-	LinkedInVersion = "202504"
+	LinkedInVersion = "202611"
 	ProtocolVersion = "2.0.0"
 )
 

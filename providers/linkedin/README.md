@@ -38,6 +38,8 @@ Note:
 Note: 
 - In this connector, lot of endpoints having same name but differ in the body parameter which are Events, posts, creatives. Go through the Advertising & Targeting section in the link https://learn.microsoft.com/ru-ru/linkedin/marketing/overview?view=li-lms-2025-04.
 - using openAPI to getting metadata for adAnalytics object and refer the link https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting?view=li-lms-2025-09&tabs=http#metrics-available to know the list of fields.
+- adAnalytics returns one record per campaign and day, and needs the `r_ads_reporting` permission. LinkedIn has no pagination for it, so a page is a range of up to 30 dates, newest first. A read without a start date goes back 10 years, which is as long as LinkedIn keeps this data.
+- Since API version 202605, creating events requires `endsAt`. Since 202611, creating adPublisherRestrictions requires `surface` (`LAN` or `CTV`). See https://learn.microsoft.com/en-us/linkedin/marketing/integrations/recent-changes?view=li-lms-2026-11.
 - We separate the linkedIn connector into two modules:
   - Platform (regular LinkedIn consumer API)
   - Ads API

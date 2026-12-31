@@ -36,7 +36,7 @@ func TestAdsDelete(t *testing.T) { // nolint:funlen,cyclop
 				If: mockcond.And{
 					mockcond.Path("/rest/adAccounts/514674276"),
 					mockcond.Header(http.Header{
-						"LinkedIn-Version":          []string{"202504"},
+						"LinkedIn-Version":          []string{"202611"},
 						"X-Restli-Protocol-Version": []string{"2.0.0"},
 					}),
 					mockcond.MethodDELETE(),
@@ -84,7 +84,7 @@ func TestPlatformDelete(t *testing.T) { // nolint:funlen,cyclop
 				If: mockcond.And{
 					mockcond.Path("/rest/posts/urn:li:share:7393604235420078080"),
 					mockcond.Header(http.Header{
-						"LinkedIn-Version":          []string{"202504"},
+						"LinkedIn-Version":          []string{"202611"},
 						"X-Restli-Protocol-Version": []string{"2.0.0"},
 					}),
 					mockcond.MethodDELETE(),

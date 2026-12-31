@@ -67,7 +67,7 @@ func getConfig(reader *credscanning.ProviderCredentials) *oauth2.Config {
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 		Scopes: []string{
-			"rw_ads", "r_ads",
+			"rw_ads", "r_ads", "r_ads_reporting",
 		},
 	}
 

@@ -31,7 +31,7 @@ func TestAdsWrite(t *testing.T) { // nolint:funlen,gocognit,cyclop,maintidx
 				If: mockcond.And{
 					mockcond.Path("/rest/adAccounts"),
 					mockcond.Header(http.Header{
-						"LinkedIn-Version":          []string{"202504"},
+						"LinkedIn-Version":          []string{"202611"},
 						"X-Restli-Protocol-Version": []string{"2.0.0"},
 					}),
 					mockcond.MethodPOST(),
@@ -59,7 +59,7 @@ func TestAdsWrite(t *testing.T) { // nolint:funlen,gocognit,cyclop,maintidx
 				If: mockcond.And{
 					mockcond.Path("/rest/adAccounts/514674276"),
 					mockcond.Header(http.Header{
-						"LinkedIn-Version":          []string{"202504"},
+						"LinkedIn-Version":          []string{"202611"},
 						"X-Restli-Protocol-Version": []string{"2.0.0"},
 						"X-Restli-Method":           []string{"PARTIAL_UPDATE"},
 					}),
@@ -102,7 +102,7 @@ func TestPlatformWrite(t *testing.T) { // nolint:funlen,gocognit,cyclop,maintidx
 				If: mockcond.And{
 					mockcond.Path("/rest/posts"),
 					mockcond.Header(http.Header{
-						"LinkedIn-Version":          []string{"202504"},
+						"LinkedIn-Version":          []string{"202611"},
 						"X-Restli-Protocol-Version": []string{"2.0.0"},
 					}),
 					mockcond.MethodPOST(),
@@ -130,7 +130,7 @@ func TestPlatformWrite(t *testing.T) { // nolint:funlen,gocognit,cyclop,maintidx
 				If: mockcond.And{
 					mockcond.Path("/rest/posts/urn:li:share:7393604235420078080"),
 					mockcond.Header(http.Header{
-						"LinkedIn-Version":          []string{"202504"},
+						"LinkedIn-Version":          []string{"202611"},
 						"X-Restli-Protocol-Version": []string{"2.0.0"},
 						"X-Restli-Method":           []string{"PARTIAL_UPDATE"},
 					}),
