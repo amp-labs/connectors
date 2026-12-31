@@ -24,7 +24,8 @@ func main() {
 
 	testscenario.SearchThroughPages(ctx, conn, connectors.SearchParams{
 		ObjectName: "Account",
-		Fields:     connectors.Fields("Id", "Name", "BillingCity", "IsDeleted", "SystemModstamp"),
+		//Fields:     connectors.Fields("AMPERSAND-all"),
+		Fields: connectors.Fields("Id", "Name", "BillingCity", "IsDeleted", "SystemModstamp"),
 		Filter: connectors.SearchFilter{
 			FieldFilters: []common.FieldFilter{
 				{
@@ -34,5 +35,6 @@ func main() {
 				},
 			},
 		},
+		Limit: 11,
 	})
 }

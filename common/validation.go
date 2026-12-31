@@ -33,9 +33,6 @@ var (
 
 	// ErrSearchFiltersCombined is returned when a Search sets both field filters and a raw filter.
 	ErrSearchFiltersCombined = errors.New("search cannot use both Filter and RawFilter")
-
-	// ErrPaginationControl is returned when controlling page size is not supported by connector..
-	ErrPaginationControl = errors.New("pagination cannot be controlled by page size")
 )
 
 func (p ReadParams) ValidateParams(withRequiredFields bool) error {

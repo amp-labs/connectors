@@ -33,8 +33,8 @@ func main() {
 
 	testscenario.ReadThroughPages(ctx, conn, connectors.ReadParams{
 		ObjectName: "Opportunity",
-		Fields:     connectors.Fields("AMPERSAND-all"),
-		//Fields: connectors.Fields("Id", "Name", "Amount", "StageName", "CloseDate"),
+		//Fields:     connectors.Fields("AMPERSAND-all"),
+		Fields: connectors.Fields("Id", "Name", "Amount", "StageName", "CloseDate"),
 
 		// Test both parent relationship (accounts) and junction relationship (contacts)
 		AssociatedObjects: []string{"accounts", "contacts"},

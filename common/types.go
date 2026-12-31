@@ -1198,4 +1198,18 @@ type SearchParams struct {
 	AssociatedObjects []string `json:"associatedObjects,omitempty"`
 }
 
+// ToReadParams returns the read parameters corresponding to the search parameters.
+// It maps the fields shared between SearchParams and ReadParams, converting Limit
+// to PageSize.
+func (p SearchParams) ToReadParams() ReadParams {
+	return ReadParams{
+		ObjectName:        p.ObjectName,
+		Fields:            p.Fields,
+		NextPage:          p.NextPage,
+		RawFilter:         p.RawFilter,
+		AssociatedObjects: p.AssociatedObjects,
+		PageSize:          int(p.Limit),
+	}
+}
+
 type SearchResult = ReadResult

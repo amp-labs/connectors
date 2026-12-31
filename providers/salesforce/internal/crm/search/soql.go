@@ -4,11 +4,12 @@ import (
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/associations"
 	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/reader"
 )
 
 // makeSOQL returns the SOQL query for the desired search operation.
 // It fails if the params carry a raw filter that isn't a valid Salesforce raw filter.
-func makeSOQL(params *common.SearchParams) (*core.SOQLBuilder, error) {
+func makeSOQL(params *common.SearchParams, token *reader.NextPageToken) (*core.SOQLBuilder, error) {
 	parentFields, subqueries := associations.SelectionSubqueries(params.ObjectName, params.AssociatedObjects)
 	soql := (&core.SOQLBuilder{}).
 		SelectFields(params.Fields).
@@ -20,6 +21,18 @@ func makeSOQL(params *common.SearchParams) (*core.SOQLBuilder, error) {
 
 	if err := addWhereClauses(soql, params); err != nil {
 		return nil, err
+	}
+
+	if token.AfterId != "" {
+		soql.Where("Id > '" + token.AfterId + "'")
+	}
+
+	if params.Limit > 0 || token.AfterId != "" {
+		soql.OrderBy("Id")
+	}
+
+	if params.Limit > 0 {
+		soql.Limit(params.Limit)
 	}
 
 	return soql, nil

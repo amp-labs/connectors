@@ -30,7 +30,16 @@ func (c *Connector) GetRecordsByIds( // nolint:revive
 		return nil, err
 	}
 
-	url, err := c.buildReadByIdentifierURL(config)
+	builder, err := reader.NewSoqlBuilder(config.ReadParams, c.GetTimestampColumn(common.ObjectName(config.ObjectName)))
+	if err != nil {
+		return nil, err
+	}
+
+	soql := builder.
+		WithIDs(config.RecordIdentifiers.List()).
+		Build()
+
+	url, err := c.buildReadByIdentifierURL(soql)
 	if err != nil {
 		return nil, err
 	}
@@ -40,11 +49,11 @@ func (c *Connector) GetRecordsByIds( // nolint:revive
 		return nil, err
 	}
 
-	readResult, err := common.ParseResult(
+	readResult, err := common.ParseResultFiltered(config.ReadParams,
 		rsp,
-		core.GetRecords,
-		core.GetNextRecordsURL,
-		core.GetDataMarshallerForRead(config.ReadParams),
+		reader.GetRecords,
+		reader.MakeFilterRecords(soql),
+		reader.MakeDataMarshaller(config.ReadParams),
 		config.Fields,
 	)
 	if err != nil {
@@ -63,7 +72,7 @@ type recordsByIDsParams struct {
 	RecordIdentifiers datautils.Set[string]
 }
 
-func (c *Connector) buildReadByIdentifierURL(config recordsByIDsParams) (*urlbuilder.URL, error) {
+func (c *Connector) buildReadByIdentifierURL(soql core.Soql) (*urlbuilder.URL, error) {
 	// Requesting record identifiers using SOQL query.
 	// https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_query.htm
 	url, err := c.getRestApiURL("query")
@@ -71,12 +80,7 @@ func (c *Connector) buildReadByIdentifierURL(config recordsByIDsParams) (*urlbui
 		return nil, err
 	}
 
-	soql, err := reader.NewSoqlBuilder(config.ReadParams, c.GetTimestampColumn(common.ObjectName(config.ObjectName)))
-	if err != nil {
-		return nil, err
-	}
-
-	url.WithQueryParam("q", soql.WithIDs(config.RecordIdentifiers.List()).Build().Query)
+	url.WithQueryParam("q", soql.Query)
 
 	return url, nil
 }

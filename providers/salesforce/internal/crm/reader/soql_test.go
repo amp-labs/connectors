@@ -7,7 +7,7 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/internal/datautils"
-	"github.com/amp-labs/connectors/providers/salesforce/internal/crm"
+	"github.com/amp-labs/connectors/providers/salesforce/internal/crm/core"
 	"gotest.tools/v3/assert"
 )
 
@@ -37,7 +37,7 @@ func TestSoqlBuilderWithIDs(t *testing.T) {
 			})
 
 		output := soql.Build().Query
-		crm.AssertSoqlQuery(t,
+		result := core.CompareSoqlQuery(
 			output,
 			"SELECT Id,shippingstreet FROM Account WHERE Id IN ("+
 				"'001ak00000OQ4RxAAL',"+
@@ -47,6 +47,7 @@ func TestSoqlBuilderWithIDs(t *testing.T) {
 				"'001ak00000OQ4VBAA1',"+
 				"'001ak00000OQ4VCAA1')",
 		)
+		result.Validate(t, "SOQL query")
 	}
 }
 
