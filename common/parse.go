@@ -196,6 +196,19 @@ func ExtractLowercaseFieldsFromRaw(fields []string, record map[string]any) map[s
 	return out
 }
 
+// ExtractAllLowercaseFieldsFromRaw acts similar to ExtractLowercaseFieldsFromRaw but includes every field.
+func ExtractAllLowercaseFieldsFromRaw(record map[string]any) map[string]any {
+	out := make(map[string]any, len(record))
+
+	for field, value := range record {
+		// Lowercase the field name to make lookup case-insensitive.
+		lowercaseField := strings.ToLower(field)
+		out[lowercaseField] = value
+	}
+
+	return out
+}
+
 // GetMarshaledData converts records into ReadResultRow slices without populating the Id field.
 //
 // Deprecated:

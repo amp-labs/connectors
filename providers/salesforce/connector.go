@@ -15,6 +15,12 @@ import (
 	"github.com/amp-labs/connectors/providers/salesforce/internal/pardot"
 )
 
+// FieldNameIncludeAllFields is a special marker field returned by ListObjectMetadata
+// for all objects. When supplied in a read request, it triggers a special read that
+// includes all available fields in the response, ignoring any other requested fields.
+// Therefore, this field should be supplied on its own.
+const FieldNameIncludeAllFields = crm.SoqlSelectAllFields
+
 // Connector provides integration with Salesforce provider.
 //
 // This implementation currently supports two functional modules:

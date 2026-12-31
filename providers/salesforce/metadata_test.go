@@ -129,6 +129,12 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 								IsRequired:   new(false),
 								Values:       nil,
 							},
+							"AMPERSAND-all": {
+								DisplayName:  "All fields",
+								ValueType:    "other",
+								ProviderType: "none",
+								ReadOnly:     new(true),
+							},
 						},
 						FieldsMap: map[string]string{
 							"defaultaccountaccess":                "Default Account Access",
@@ -197,6 +203,12 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 								IsCustom:     new(true),
 								IsRequired:   new(false),
 							},
+							"AMPERSAND-all": {
+								DisplayName:  "All fields",
+								ValueType:    "other",
+								ProviderType: "none",
+								ReadOnly:     new(true),
+							},
 						},
 					},
 				},
@@ -254,6 +266,12 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop
 								ReadOnly:     new(true),
 								IsCustom:     new(false),
 								IsRequired:   new(false),
+							},
+							"AMPERSAND-all": {
+								DisplayName:  "All fields",
+								ValueType:    "other",
+								ProviderType: "none",
+								ReadOnly:     new(true),
 							},
 						},
 					},

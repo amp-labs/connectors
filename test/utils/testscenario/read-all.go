@@ -40,6 +40,7 @@ func readThroughPages(ctx context.Context, connector connectors.ReadConnector, p
 	)
 
 	numPages := 0
+	totalNumRecords := int64(0)
 
 	for !read.Done {
 		// Advance pagination.
@@ -53,11 +54,15 @@ func readThroughPages(ctx context.Context, connector connectors.ReadConnector, p
 		// Log and dump results for inspection.
 		slog.Info("Reading...", "page", params.NextPage)
 		printer(read)
+		totalNumRecords += read.Rows
 
 		numPages += 1
 	}
 
-	slog.Info("Number of pages read", "numPages", numPages)
+	slog.Info("Paginated read is completed",
+		"numPages", numPages,
+		"totalNumRecords", totalNumRecords,
+	)
 }
 
 // SearchThroughPages searches records from a connector page by page.

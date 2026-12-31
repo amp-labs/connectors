@@ -22,17 +22,21 @@ func GetNextRecordsURL(node *ajson.Node) (string, error) {
 	return jsonquery.New(node).StrWithDefault("nextRecordsUrl", "")
 }
 
-// GetDataMarshallerForSearch returns a marshaller that fills Associations in ReadResultRow for Salesforce.
+// GetDataMarshallerForSearch returns a marshaller that fills Associations in ReadResultRow for connector.
 func GetDataMarshallerForSearch(params *common.SearchParams) common.MarshalFunc {
-	return getDataMarshaller(params.ObjectName, params.AssociatedObjects)
+	selectAllFields := params.Fields.Has(SoqlSelectAllFields)
+
+	return getDataMarshaller(params.ObjectName, params.AssociatedObjects, selectAllFields)
 }
 
-// GetDataMarshallerForRead returns a marshaller that fills Associations in ReadResultRow for Salesforce.
+// GetDataMarshallerForRead returns a marshaller that fills Associations in ReadResultRow for connector.
 func GetDataMarshallerForRead(params common.ReadParams) common.MarshalFunc {
-	return getDataMarshaller(params.ObjectName, params.AssociatedObjects)
+	selectAllFields := params.Fields.Has(SoqlSelectAllFields)
+
+	return getDataMarshaller(params.ObjectName, params.AssociatedObjects, selectAllFields)
 }
 
-func getDataMarshaller(objectName string, associatedObjects []string) common.MarshalFunc {
+func getDataMarshaller(objectName string, associatedObjects []string, selectAll bool) common.MarshalFunc {
 	return func(records []map[string]any, fields []string) ([]common.ReadResultRow, error) {
 		data := make([]common.ReadResultRow, len(records))
 
@@ -45,8 +49,19 @@ func getDataMarshaller(objectName string, associatedObjects []string) common.Mar
 			id, _ := recordMap.GetCaseInsensitive("Id")
 			idStr, _ := id.(string)
 
+			var readFields map[string]any
+			if selectAll {
+				readFields = common.ExtractAllLowercaseFieldsFromRaw(record)
+				// Attributes is a metadata which cannot be requested using SOQL.
+				// However, it is returned in the raw response.
+				// It would be wrong to return this data as part of fields.
+				delete(readFields, "attributes")
+			} else {
+				readFields = common.ExtractLowercaseFieldsFromRaw(fields, record)
+			}
+
 			data[idx] = common.ReadResultRow{
-				Fields: common.ExtractLowercaseFieldsFromRaw(fields, record),
+				Fields: readFields,
 				Raw:    record,
 				Id:     idStr,
 			}

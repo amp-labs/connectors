@@ -19,6 +19,8 @@ import (
 	"github.com/amp-labs/connectors/test/utils/mockutils/mockcond"
 )
 
+const SoqlSelectAllFields = core.SoqlSelectAllFields
+
 // CheckSoqlQueryRequest returns a custom mock condition for matching a SOQL query.
 // The expected SELECT fields can be provided directly in the query or supplied
 // separately as variadic arguments when the query template contains a %v placeholder.

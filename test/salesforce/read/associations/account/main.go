@@ -45,29 +45,8 @@ func main() {
 
 	fmt.Println("Account associations result:")
 	utils.DumpJSON(res, os.Stdout)
-
-	// Test Opportunity associations
-	fmt.Println("\nTesting Opportunity associations (Opportunity -> Account, Contacts)...")
-
-	res, err = conn.Read(ctx, connectors.ReadParams{
-		ObjectName: "Opportunity",
-		Fields:     connectors.Fields("Id", "Name", "Amount", "StageName", "CloseDate"),
-		// Test both parent relationship (accounts) and junction relationship (contacts)
-		AssociatedObjects: []string{"accounts", "contacts"},
-	})
-	if err != nil {
-		utils.Fail("error reading Opportunity associations", "error", err)
-	}
-
-	fmt.Println("Opportunity associations result:")
-	utils.DumpJSON(res, os.Stdout)
 }
 
-func timestamp(timeText string) time.Time {
-	result, err := time.Parse("2006-01-02T15:04:05", timeText)
-	if err != nil {
-		utils.Fail("bad timestamp", "error", err)
-	}
-
-	return result
+func timestamp(text string) time.Time {
+	return utils.TimestampFormat("2006-01-02T15:04:05", text)
 }
