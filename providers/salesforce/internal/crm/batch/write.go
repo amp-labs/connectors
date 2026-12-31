@@ -25,7 +25,7 @@ import (
 // enclosing object, while Update responses return a list at the root level.
 // Each item also varies subtly in shape, represented by distinct Go structs,
 // though their nested error formats are identical.
-func (a *Adapter) BatchWrite(ctx context.Context, params *common.BatchWriteParam) (*common.BatchWriteResult, error) {
+func (a *Strategy) BatchWrite(ctx context.Context, params *common.BatchWriteParam) (*common.BatchWriteResult, error) {
 	if err := params.ValidateParams(); err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func resultBuilder(_ PayloadItem, respItem *Item) (*common.WriteResult, error) {
 	return respItem.ToWriteResult()
 }
 
-func (a *Adapter) handleEmptyResponse(
+func (a *Strategy) handleEmptyResponse(
 	rsp *common.JSONHTTPResponse, totalNumRecords int,
 ) (*common.BatchWriteResult, error) {
 	if rsp.Code == http.StatusBadRequest {
@@ -120,7 +120,7 @@ func (a *Adapter) handleEmptyResponse(
 	return common.NewBatchWriteResult(nil, totalNumRecords, totalNumRecords, nil)
 }
 
-func (a *Adapter) buildBatchWriteURL(params *common.BatchWriteParam) (*urlbuilder.URL, error) {
+func (a *Strategy) buildBatchWriteURL(params *common.BatchWriteParam) (*urlbuilder.URL, error) {
 	if params.IsCreate() {
 		return a.getCreateURL()
 	}

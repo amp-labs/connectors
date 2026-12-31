@@ -20,7 +20,7 @@ var (
 // Use this helper when working with structured metadata payloads (e.g., custom fields or permission definitions).
 // It automatically handles SOAP envelope wrapping, session headers,
 // and unmarshalling the response into the expected [R] type.
-func performMetadataAPICall[R any](ctx context.Context, adapter *Adapter, payload any) (*R, error) {
+func performMetadataAPICall[R any](ctx context.Context, adapter *Strategy, payload any) (*R, error) {
 	template := `
 <?xml version="1.0" encoding="UTF-8"?>
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
@@ -40,7 +40,7 @@ func performMetadataAPICall[R any](ctx context.Context, adapter *Adapter, payloa
 	return performSOAPCall[R](ctx, adapter, template, payload, getSOAPHeaders())
 }
 
-func performDeploySOAPRequest[R any](ctx context.Context, adapter *Adapter, payload string) (*R, error) {
+func performDeploySOAPRequest[R any](ctx context.Context, adapter *Strategy, payload string) (*R, error) {
 	template := `<?xml version="1.0" encoding="UTF-8"?>
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
                   xmlns:md="http://soap.sforce.com/2006/04/metadata">
@@ -55,7 +55,7 @@ func performDeploySOAPRequest[R any](ctx context.Context, adapter *Adapter, payl
 	return performRawSOAPCall[R](ctx, adapter, template, []byte(payload), getDeploySOAPHeaders())
 }
 
-func performSOAPCall[R any](ctx context.Context, adapter *Adapter,
+func performSOAPCall[R any](ctx context.Context, adapter *Strategy,
 	template string, payload any, headers []common.Header,
 ) (*R, error) {
 	data, err := xml.MarshalIndent(payload, "", "  ")
@@ -68,7 +68,7 @@ func performSOAPCall[R any](ctx context.Context, adapter *Adapter,
 
 // performRawSOAPCall is like performSOAPCall but accepts pre-built XML bytes,
 // skipping xml.MarshalIndent. Use this when the payload is already raw XML (e.g., deploy requests).
-func performRawSOAPCall[R any](ctx context.Context, adapter *Adapter,
+func performRawSOAPCall[R any](ctx context.Context, adapter *Strategy,
 	template string, data []byte, headers []common.Header,
 ) (*R, error) {
 	accessToken, present := common.GetAuthToken(ctx)
@@ -102,7 +102,7 @@ type Envelope[B any] struct {
 // See: https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/sforce_api_header_sessionheader.htm
 //
 // Returns the raw SOAP response body.
-func (a *Adapter) performSOAPRequest(
+func (a *Strategy) performSOAPRequest(
 	ctx context.Context, template string, xmlPayload []byte, accessToken string, headers []common.Header,
 ) ([]byte, error) {
 	body, err := xquery.NewXML(xmlPayload)

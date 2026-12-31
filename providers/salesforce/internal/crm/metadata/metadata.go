@@ -32,7 +32,7 @@ var ErrPermissionSetUpsert = errors.New("metadata: upsert PermissionSet failed")
 //
 // Optional fields in Salesforce are *not visible to any profile or user by default*.
 // This function guarantees those fields are accessible after creation.
-func (a *Adapter) UpsertMetadata(
+func (a *Strategy) UpsertMetadata(
 	ctx context.Context, params *common.UpsertMetadataParams,
 ) (*common.UpsertMetadataResult, error) {
 	if err := params.ValidateParams(); err != nil {
@@ -100,7 +100,7 @@ func (a *Adapter) UpsertMetadata(
 // Reference:
 //
 //	https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deleteMetadata.htm
-func (a *Adapter) DeleteMetadata(
+func (a *Strategy) DeleteMetadata(
 	ctx context.Context, params *common.DeleteMetadataParams,
 ) (*common.DeleteMetadataResult, error) {
 	if err := params.ValidateParams(); err != nil {
@@ -142,7 +142,7 @@ func (a *Adapter) DeleteMetadata(
 	}, nil
 }
 
-func (a *Adapter) upsertCustomFields(
+func (a *Strategy) upsertCustomFields(
 	ctx context.Context, params *common.UpsertMetadataParams,
 ) (*common.UpsertMetadataResult, FieldPermissions, error) {
 	payload, err := NewCustomFieldsPayload(params)
@@ -163,7 +163,7 @@ func (a *Adapter) upsertCustomFields(
 	return result, payload.getOptionalFields(), nil
 }
 
-func (a *Adapter) fetchFieldPermissions(ctx context.Context) (FieldPermissions, error) {
+func (a *Strategy) fetchFieldPermissions(ctx context.Context) (FieldPermissions, error) {
 	payload := NewReadPermissionSetPayload()
 
 	permissionSetBody, err := performMetadataAPICall[PermissionSetResponse](ctx, a, payload)
@@ -174,7 +174,7 @@ func (a *Adapter) fetchFieldPermissions(ctx context.Context) (FieldPermissions, 
 	return permissionSetBody.GetFieldPermissions(), nil
 }
 
-func (a *Adapter) upsertPermissionSet(ctx context.Context, permissions FieldPermissions) error {
+func (a *Strategy) upsertPermissionSet(ctx context.Context, permissions FieldPermissions) error {
 	payload := NewPermissionSetPayload(permissions)
 
 	response, err := performMetadataAPICall[UpsertMetadataResponse](ctx, a, payload)
