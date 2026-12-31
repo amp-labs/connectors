@@ -41,7 +41,26 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 				Result: map[string]common.ObjectMetadata{
 					"pins": {
 						DisplayName: "Pins",
-						Fields:      nil,
+						Fields: map[string]common.FieldMetadata{
+							"id":                {DisplayName: "id"},
+							"created_at":        {DisplayName: "created_at"},
+							"link":              {DisplayName: "link"},
+							"title":             {DisplayName: "title"},
+							"description":       {DisplayName: "description"},
+							"dominant_color":    {DisplayName: "dominant_color"},
+							"alt_text":          {DisplayName: "alt_text"},
+							"creative_type":     {DisplayName: "creative_type"},
+							"board_id":          {DisplayName: "board_id"},
+							"board_section_id":  {DisplayName: "board_section_id"},
+							"board_owner":       {DisplayName: "board_owner"},
+							"is_owner":          {DisplayName: "is_owner"},
+							"media":             {DisplayName: "media"},
+							"parent_pin_id":     {DisplayName: "parent_pin_id"},
+							"is_standard":       {DisplayName: "is_standard"},
+							"has_been_promoted": {DisplayName: "has_been_promoted"},
+							"note":              {DisplayName: "note"},
+							"pin_metrics":       {DisplayName: "pin_metrics"},
+						},
 						FieldsMap: map[string]string{
 							"id":                "id",
 							"created_at":        "created_at",
@@ -65,7 +84,19 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 					},
 					"boards": {
 						DisplayName: "Boards",
-						Fields:      nil,
+						Fields: map[string]common.FieldMetadata{
+							"id":                     {DisplayName: "id"},
+							"created_at":             {DisplayName: "created_at"},
+							"board_pins_modified_at": {DisplayName: "board_pins_modified_at"},
+							"name":                   {DisplayName: "name"},
+							"description":            {DisplayName: "description"},
+							"collaborator_count":     {DisplayName: "collaborator_count"},
+							"pin_count":              {DisplayName: "pin_count"},
+							"follower_count":         {DisplayName: "follower_count"},
+							"media":                  {DisplayName: "media"},
+							"owner":                  {DisplayName: "owner"},
+							"privacy":                {DisplayName: "privacy"},
+						},
 						FieldsMap: map[string]string{
 							"id":                     "id",
 							"created_at":             "created_at",
@@ -82,7 +113,11 @@ func TestListObjectMetadata(t *testing.T) { // nolint:funlen,gocognit,cyclop,mai
 					},
 					"media": {
 						DisplayName: "Media",
-						Fields:      nil,
+						Fields: map[string]common.FieldMetadata{
+							"media_id":   {DisplayName: "media_id"},
+							"media_type": {DisplayName: "media_type"},
+							"status":     {DisplayName: "status"},
+						},
 						FieldsMap: map[string]string{
 							"media_id":   "media_id",
 							"media_type": "media_type",

@@ -1,0 +1,3 @@
+{
+  "query": "{\n\t\t__type(name: \"User\") {\n\t\t\tname\n\t\t\tfields {\n\t\t\t\tname\n\t\t\t\ttype {\n\t\t\t\t\tname\n\t\t\t\t\tkind\n\t\t\t\t\tofType {\n\t\t\t\t\t\tname\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}"
+}

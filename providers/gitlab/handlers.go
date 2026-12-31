@@ -50,10 +50,10 @@ func (c *Connector) parseSingleHandlerResponse(
 ) (*common.ObjectMetadata, error) {
 	var firstRecord map[string]any
 
-	objectMetadata := common.ObjectMetadata{
-		FieldsMap:   make(map[string]string),
-		DisplayName: naming.CapitalizeFirstLetterEveryWord(objectName),
-	}
+	objectMetadata := common.NewObjectMetadata(
+		naming.CapitalizeFirstLetterEveryWord(naming.SeparateUnderscoreWords(objectName)),
+		make(common.FieldsMetadata),
+	)
 
 	switch objectResponders.Has(objectName) {
 	case true:
@@ -83,11 +83,12 @@ func (c *Connector) parseSingleHandlerResponse(
 	}
 
 	for fld := range firstRecord {
-		// TODO fix deprecated
-		objectMetadata.FieldsMap[fld] = fld // nolint:staticcheck
+		objectMetadata.AddFieldMetadata(fld, common.FieldMetadata{
+			DisplayName: fld,
+		})
 	}
 
-	return &objectMetadata, nil
+	return objectMetadata, nil
 }
 
 func (c *Connector) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
