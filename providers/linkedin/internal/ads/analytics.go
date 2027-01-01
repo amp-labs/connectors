@@ -219,6 +219,10 @@ type analyticsWindow struct {
 }
 
 // newAnalyticsWindow finds the dates to read. LinkedIn dates are whole UTC days, both ends included.
+//
+// LinkedIn has no page token for adAnalytics, so we make our own in nextPage. It passes two values
+// from one page to the next: "<newest date still to read>/<days per page>".
+// For example, "2026-01-16/30" means the next page ends on 2026-01-16 and covers up to 30 days.
 func newAnalyticsWindow(params common.ReadParams) (analyticsWindow, error) {
 	since, until := readhelper.PairedDateWindow(params.Since, params.Until)
 
@@ -239,7 +243,7 @@ func newAnalyticsWindow(params common.ReadParams) (analyticsWindow, error) {
 		return window, nil
 	}
 
-	// The token is made by nextPage.
+	// Split our token, for example "2026-01-16/30", into the end date and the days per page.
 	end, days, _ := strings.Cut(params.NextPage.String(), "/")
 
 	var err error
