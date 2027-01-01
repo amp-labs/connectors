@@ -1,0 +1,10 @@
+[
+  {
+    "id": "dpacc_cl2b3c4d5e6f7g8h9i0j1k2l",
+    "status": "ACTIVE",
+    "current_balance": {"amount": 125000, "currency": "USD"},
+    "available_balance": {"amount": 875000, "currency": "USD"},
+    "account_limit": {"amount": 1000000, "currency": "USD"},
+    "current_statement_period": {"start_date": "2026-11-01", "end_date": "2026-12-01"}
+  }
+]
