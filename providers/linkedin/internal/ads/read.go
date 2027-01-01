@@ -8,7 +8,9 @@ import (
 	"github.com/amp-labs/connectors/providers/linkedin/internal/shared"
 )
 
-// Read uses the generic reader for every object except adAnalytics, which needs its own paging.
+// Read uses the generic reader for every object except adAnalytics.
+// The generic reader sends one request per page, but LinkedIn allows only 20 metrics per adAnalytics
+// request, so a page with more metrics takes several requests that are joined into one result.
 func (c *Adapter) Read(ctx context.Context, params common.ReadParams) (*common.ReadResult, error) {
 	if params.ObjectName == objectAdAnalytics {
 		return c.readAnalytics(ctx, params)
