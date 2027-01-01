@@ -175,12 +175,12 @@ func dropIncompleteAnalytics(
 		return nil, "", err
 	}
 
-	dates := int(window.end.Sub(window.start())/oneDay) + 1
-	if dates == 1 {
+	days := int(window.end.Sub(window.start())/oneDay) + 1
+	if days == 1 {
 		return nil, "", fmt.Errorf("%w: %s", errTooManyAnalyticsRows, window.end.Format(time.DateOnly))
 	}
 
-	return nil, analyticsPageToken(window.end, dates/2), nil //nolint:mnd
+	return nil, analyticsPageToken(window.end, days/2), nil //nolint:mnd
 }
 
 // analyticsMetrics returns the selected metrics, sorted and spelled the way LinkedIn expects them.
