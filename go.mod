@@ -52,7 +52,7 @@ require (
 	github.com/leodido/go-urn v1.4.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/neilotoole/slogt v1.1.0 // indirect
-	github.com/oapi-codegen/runtime v1.10.0 // indirect
+	github.com/oapi-codegen/runtime v1.10.1 // indirect
 	github.com/pb33f/ordered-map/v2 v2.3.1 // indirect
 	github.com/pierrec/lz4/v4 v4.2.0 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
@@ -93,7 +93,7 @@ require (
 require (
 	cloud.google.com/go/bigquery v1.87.0
 	github.com/PuerkitoBio/goquery v1.14.0
-	github.com/amp-labs/amp-common v0.0.0-20261231221031-498d11961dec
+	github.com/amp-labs/amp-common v0.0.0-20270101091520-ec0d275296c8
 	github.com/antchfx/xmlquery v1.6.0
 	github.com/apache/arrow/go/v15 v15.0.2
 	github.com/aws/aws-sdk-go-v2 v1.51.1
