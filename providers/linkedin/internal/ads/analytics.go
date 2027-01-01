@@ -229,6 +229,7 @@ func newAnalyticsWindow(params common.ReadParams) (analyticsWindow, error) {
 	}
 
 	// LinkedIn rejects dates older than the data it keeps.
+	// The extra day keeps the start inside that limit, because the docs don't say if the exact day is allowed.
 	limit := utcDay(time.Now()).AddDate(-analyticsRetentionYears, 0, 1)
 	if window.oldest.Before(limit) {
 		window.oldest = limit
