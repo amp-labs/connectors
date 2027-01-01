@@ -42,21 +42,13 @@ const (
 
 var errTooManyAnalyticsRows = errors.New("linkedin: adAnalytics has too many rows for a single day")
 
-// Read shadows the generic reader, because adAnalytics can't be paginated: a page is a range of dates.
-func (c *Adapter) Read(ctx context.Context, params common.ReadParams) (*common.ReadResult, error) {
-	if params.ObjectName != objectAdAnalytics {
-		return c.Reader.Read(ctx, params)
-	}
-
+// readAnalytics returns one row per campaign and day. The newest dates come first.
+// LinkedIn has no pagination for adAnalytics, so a page is a range of dates.
+func (c *Adapter) readAnalytics(ctx context.Context, params common.ReadParams) (*common.ReadResult, error) {
 	if err := params.ValidateParams(true); err != nil {
 		return nil, err
 	}
 
-	return c.readAnalytics(ctx, params)
-}
-
-// readAnalytics returns one row per campaign and day. The newest dates come first.
-func (c *Adapter) readAnalytics(ctx context.Context, params common.ReadParams) (*common.ReadResult, error) {
 	window, err := newAnalyticsWindow(params)
 	if err != nil {
 		return nil, err

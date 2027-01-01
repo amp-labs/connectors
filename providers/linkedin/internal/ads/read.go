@@ -8,6 +8,15 @@ import (
 	"github.com/amp-labs/connectors/providers/linkedin/internal/shared"
 )
 
+// Read uses the generic reader for every object except adAnalytics, which needs its own paging.
+func (c *Adapter) Read(ctx context.Context, params common.ReadParams) (*common.ReadResult, error) {
+	if params.ObjectName == objectAdAnalytics {
+		return c.readAnalytics(ctx, params)
+	}
+
+	return c.Reader.Read(ctx, params)
+}
+
 func (c *Adapter) buildReadRequest(ctx context.Context, params common.ReadParams) (*http.Request, error) {
 	url, err := c.buildReadURL(params)
 	if err != nil {
