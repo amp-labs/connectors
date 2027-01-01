@@ -110,23 +110,42 @@ func TestAdAnalyticsRead(t *testing.T) { // nolint:funlen
 			Expected:   &common.ReadResult{Rows: 0, NextPage: "2026-01-16/30"},
 		},
 		{
-			Name: "Response at the row limit is read again with fewer dates",
+			Name: "Response at the row limit is dropped and the next page has fewer dates",
 			Input: common.ReadParams{
 				ObjectName: "adAnalytics", Fields: spend,
 				Since: day(2026, time.January, 1), Until: day(2026, time.January, 30),
 			},
-			Server: mockserver.Switch{
-				Setup: mockserver.ContentJSON(),
-				Cases: []mockserver.Case{{
-					If:   analyticsDates("2026-01-01", "2026-01-30"),
-					Then: mockserver.ResponseString(http.StatusOK, analyticsRows(15000)),
-				}, {
-					If:   analyticsDates("2026-01-16", "2026-01-30"),
-					Then: mockserver.ResponseString(http.StatusOK, analyticsRows(7000)),
-				}},
-			}.Server(),
+			Server:     analyticsServer(analyticsDates("2026-01-01", "2026-01-30"), 15000),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 0, NextPage: "2026-01-30/15"},
+		},
+		{
+			Name: "Fewer dates per page are kept for the following pages",
+			Input: common.ReadParams{
+				ObjectName: "adAnalytics", Fields: spend, NextPage: "2026-01-30/15",
+				Since: day(2026, time.January, 1), Until: day(2026, time.January, 30),
+			},
+			Server:     analyticsServer(analyticsDates("2026-01-16", "2026-01-30"), 7000),
 			Comparator: testconn.ComparatorPagination,
 			Expected:   &common.ReadResult{Rows: 7000, NextPage: "2026-01-15/15"},
+		},
+		{
+			Name: "Row limit reached only by the remaining metrics also drops the page",
+			Input: common.ReadParams{
+				ObjectName: "adAnalytics", Fields: connectors.Fields(manyAnalyticsMetrics()...),
+				Since: day(2026, time.January, 1), Until: day(2026, time.January, 30),
+			},
+			Server: mockserver.NewServer(func(w http.ResponseWriter, r *http.Request) {
+				rows := 1
+				if strings.Contains(r.URL.Query().Get("fields"), "videoViews") {
+					rows = 15000
+				}
+
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, analyticsRows(rows))
+			}),
+			Comparator: testconn.ComparatorPagination,
+			Expected:   &common.ReadResult{Rows: 0, NextPage: "2026-01-30/15"},
 		},
 		{
 			Name: "One day over the row limit fails instead of losing rows",
@@ -188,12 +207,7 @@ func TestAdAnalyticsRead(t *testing.T) { // nolint:funlen
 func TestAdAnalyticsReadManyMetrics(t *testing.T) {
 	t.Parallel()
 
-	metrics := []string{
-		"actionClicks", "adUnitClicks", "cardClicks", "cardImpressions", "clicks", "commentLikes", "comments",
-		"companyPageClicks", "costInLocalCurrency", "costInUsd", "follows", "fullScreenPlays", "headlineClicks",
-		"impressions", "landingPageClicks", "likes", "oneClickLeads", "opens", "reactions", "sends", "shares",
-		"totalEngagements", "videoViews",
-	}
+	metrics := manyAnalyticsMetrics()
 
 	server := mockserver.NewServer(func(w http.ResponseWriter, r *http.Request) {
 		requested := strings.Split(r.URL.Query().Get("fields"), ",")
@@ -241,6 +255,16 @@ func TestAdAnalyticsReadManyMetrics(t *testing.T) {
 		if len(row.Fields) != len(metrics) {
 			t.Errorf("expected all %d metrics on the row, got %v", len(metrics), row.Fields)
 		}
+	}
+}
+
+// manyAnalyticsMetrics are more metrics than LinkedIn allows in one request.
+func manyAnalyticsMetrics() []string {
+	return []string{
+		"actionClicks", "adUnitClicks", "cardClicks", "cardImpressions", "clicks", "commentLikes", "comments",
+		"companyPageClicks", "costInLocalCurrency", "costInUsd", "follows", "fullScreenPlays", "headlineClicks",
+		"impressions", "landingPageClicks", "likes", "oneClickLeads", "opens", "reactions", "sends", "shares",
+		"totalEngagements", "videoViews",
 	}
 }
 

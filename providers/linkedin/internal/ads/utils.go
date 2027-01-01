@@ -38,14 +38,19 @@ var normalPaginationObject = datautils.NewSet( //nolint:gochecknoglobals
 )
 
 // For dmpSegment follow offset like pagination remaining object follows cursor pagination.
-func makeNextRecord(objName string) common.NextPageFunc {
+// LinkedIn has no pagination for adAnalytics, so its pages are ranges of dates.
+func makeNextRecord(params common.ReadParams) common.NextPageFunc {
 	return func(node *ajson.Node) (string, error) {
-		if cursorPaginationObject.Has(objName) {
+		if cursorPaginationObject.Has(params.ObjectName) {
 			return shared.HandleCursorPagination(node)
 		}
 
-		if normalPaginationObject.Has(objName) {
+		if normalPaginationObject.Has(params.ObjectName) {
 			return shared.HandleOffsetPagination(node)
+		}
+
+		if params.ObjectName == objectAdAnalytics {
+			return nextAnalyticsPage(params)
 		}
 
 		return "", nil
@@ -54,6 +59,16 @@ func makeNextRecord(objName string) common.NextPageFunc {
 
 //nolint:cyclop,funlen
 func (c *Adapter) buildReadURL(params common.ReadParams) (string, error) {
+	if params.ObjectName == objectAdAnalytics {
+		urls, err := c.buildAnalyticsURLs(params)
+		if err != nil {
+			return "", err
+		}
+
+		// The other URLs have the metrics that don't fit in this one. See analyticsRecords.
+		return urls[0], nil
+	}
+
 	url, err := c.constructURL(params.ObjectName)
 	if err != nil {
 		return "", err

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
@@ -14,8 +13,11 @@ import (
 
 	"github.com/amp-labs/connectors/common"
 	"github.com/amp-labs/connectors/common/readhelper"
+	"github.com/amp-labs/connectors/internal/datautils"
+	"github.com/amp-labs/connectors/internal/jsonquery"
 	"github.com/amp-labs/connectors/providers"
 	"github.com/amp-labs/connectors/providers/linkedin/internal/shared"
+	"github.com/spyzhov/ajson"
 )
 
 // Limits of the adAnalytics endpoint.
@@ -42,138 +44,143 @@ const (
 
 var errTooManyAnalyticsRows = errors.New("linkedin: adAnalytics has too many rows for a single day")
 
-// readAnalytics returns one row per campaign and day. The newest dates come first.
-// LinkedIn has no pagination for adAnalytics, so a page is a range of dates.
-func (c *Adapter) readAnalytics(ctx context.Context, params common.ReadParams) (*common.ReadResult, error) {
-	if err := params.ValidateParams(true); err != nil {
-		return nil, err
-	}
-
+// buildAnalyticsURLs returns the requests for one page. There is one URL, unless more metrics are selected
+// than LinkedIn allows per request.
+func (c *Adapter) buildAnalyticsURLs(params common.ReadParams) ([]string, error) {
 	window, err := newAnalyticsWindow(params)
 	if err != nil {
 		return nil, err
 	}
 
-	records, complete, err := c.fetchAnalytics(ctx, window, params)
-	for err == nil && !complete {
-		if window.start().Equal(window.end) {
-			return nil, fmt.Errorf("%w: %s", errTooManyAnalyticsRows, window.end.Format(time.DateOnly))
-		}
-
-		window = window.halve()
-		records, complete, err = c.fetchAnalytics(ctx, window, params)
-	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	rows, err := common.GetMarshaledData(records, params.Fields.List())
-	if err != nil {
-		return nil, err
-	}
-
-	// A window may have no rows while older ones do, so only the dates decide when the read is done.
-	nextPage := window.nextPage()
-
-	return &common.ReadResult{
-		Rows:     int64(len(rows)),
-		Data:     rows,
-		NextPage: nextPage,
-		Done:     nextPage == "",
-	}, nil
-}
-
-// fetchAnalytics requests all selected metrics for the window and joins them by campaign and day.
-// It reports false when LinkedIn reached its row limit, meaning that some rows are missing.
-func (c *Adapter) fetchAnalytics(
-	ctx context.Context, window analyticsWindow, params common.ReadParams,
-) ([]map[string]any, bool, error) {
-	var requests []common.BatchRequest
+	var urls []string
 
 	for metrics := range slices.Chunk(analyticsMetrics(params), analyticsMaxMetrics) {
-		request, err := c.buildAnalyticsRequest(window, metrics)
+		url, err := c.constructURL(objectAdAnalytics)
 		if err != nil {
-			return nil, false, err
+			return nil, err
 		}
 
-		requests = append(requests, *request)
+		url.WithQueryParam("q", "analytics")
+		url.WithQueryParam("pivot", "CAMPAIGN")
+		url.WithQueryParam("timeGranularity", "DAILY")
+
+		// LinkedIn needs the parentheses and commas of these params unencoded.
+		url.WithUnencodedQueryParam("accounts", "List(urn%3Ali%3AsponsoredAccount%3A"+c.AdAccountId+")")
+		url.WithUnencodedQueryParam("dateRange",
+			"(start:"+restliDate(window.start())+",end:"+restliDate(window.end)+")")
+		url.WithUnencodedQueryParam("fields", "dateRange,pivotValues,"+strings.Join(metrics, ","))
+
+		urls = append(urls, url.String())
 	}
 
-	responses, err := c.JSONHTTPClient().DoBatch(ctx, requests)
+	return urls, nil
+}
+
+// analyticsRecords returns one row per campaign and day.
+func (c *Adapter) analyticsRecords(ctx context.Context, params common.ReadParams) common.NodeRecordsFunc {
+	return func(body *ajson.Node) ([]*ajson.Node, error) {
+		urls, err := c.buildAnalyticsURLs(params)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(urls) == 1 {
+			return common.MakeRecordsFunc("elements")(body)
+		}
+
+		// The body has the metrics of the first URL.
+		return c.joinAnalyticsMetrics(ctx, body, urls[1:])
+	}
+}
+
+// joinAnalyticsMetrics requests the remaining metrics and adds them to the rows with the same campaign and day.
+func (c *Adapter) joinAnalyticsMetrics(ctx context.Context, body *ajson.Node, urls []string) ([]*ajson.Node, error) {
+	extract := common.ExtractRecordsFromPath("elements")
+
+	rows, err := extract(body)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 
-	var (
-		records []map[string]any
-		index   = make(map[string]map[string]any)
-	)
+	rowKey := func(row map[string]any) string {
+		return fmt.Sprint(row["pivotValues"], row["dateRange"])
+	}
 
-	for _, response := range responses {
-		elements, err := analyticsElements(response)
+	index := make(map[string]map[string]any, len(rows))
+	for _, row := range rows {
+		index[rowKey(row)] = row
+	}
+
+	for _, url := range urls {
+		response, err := c.JSONHTTPClient().Get(ctx, url,
+			common.Header{Key: "LinkedIn-Version", Value: shared.LinkedInVersion},
+			common.Header{Key: "X-Restli-Protocol-Version", Value: shared.ProtocolVersion},
+		)
 		if err != nil {
-			return nil, false, err
+			return nil, err
 		}
 
-		if len(elements) >= analyticsMaxRows {
-			return nil, false, nil
+		body, ok := response.Body()
+		if !ok {
+			return nil, common.ErrEmptyJSONHTTPResponse
 		}
 
-		for _, element := range elements {
-			key := fmt.Sprint(element["pivotValues"], element["dateRange"])
+		moreRows, err := extract(body)
+		if err != nil {
+			return nil, err
+		}
 
-			if record, found := index[key]; found {
-				maps.Copy(record, element)
+		for _, row := range moreRows {
+			if known, found := index[rowKey(row)]; found {
+				maps.Copy(known, row)
 
 				continue
 			}
 
-			index[key] = element
-			records = append(records, element)
+			index[rowKey(row)] = row
+			rows = append(rows, row)
 		}
 	}
 
-	return records, true, nil
+	return datautils.ForEachWithErr(rows, jsonquery.Convertor.NodeFromMap)
 }
 
-func analyticsElements(response common.BatchResponse) ([]map[string]any, error) {
-	if response.Err != nil {
-		return nil, response.Err
-	}
-
-	body, ok := response.Response.Body()
-	if !ok {
-		return nil, common.ErrEmptyJSONHTTPResponse
-	}
-
-	return common.ExtractRecordsFromPath("elements")(body)
-}
-
-func (c *Adapter) buildAnalyticsRequest(window analyticsWindow, metrics []string) (*common.BatchRequest, error) {
-	url, err := c.constructURL(objectAdAnalytics)
+// nextAnalyticsPage returns the token for the dates before this page.
+func nextAnalyticsPage(params common.ReadParams) (string, error) {
+	window, err := newAnalyticsWindow(params)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
-	url.WithQueryParam("q", "analytics")
-	url.WithQueryParam("pivot", "CAMPAIGN")
-	url.WithQueryParam("timeGranularity", "DAILY")
+	if !window.start().After(window.oldest) {
+		return "", nil
+	}
 
-	// LinkedIn needs the parentheses and commas of these params unencoded.
-	url.WithUnencodedQueryParam("accounts", "List(urn%3Ali%3AsponsoredAccount%3A"+c.AdAccountId+")")
-	url.WithUnencodedQueryParam("dateRange",
-		"(start:"+restliDate(window.start())+",end:"+restliDate(window.end)+")")
-	url.WithUnencodedQueryParam("fields", "dateRange,pivotValues,"+strings.Join(metrics, ","))
+	return analyticsPageToken(window.start().AddDate(0, 0, -1), window.days), nil
+}
 
-	return &common.BatchRequest{
-		Method: http.MethodGet,
-		URL:    url.String(),
-		Headers: []common.Header{
-			{Key: "LinkedIn-Version", Value: shared.LinkedInVersion},
-			{Key: "X-Restli-Protocol-Version", Value: shared.ProtocolVersion},
-		},
-	}, nil
+// dropIncompleteAnalytics handles a page that reached LinkedIn's row limit, meaning that some rows are missing.
+// It drops the page, and the next page reads the newest half of the same dates.
+func dropIncompleteAnalytics(
+	params common.ReadParams, body *ajson.Node, records []*ajson.Node,
+) ([]*ajson.Node, string, error) {
+	if len(records) < analyticsMaxRows {
+		nextPage, err := makeNextRecord(params)(body)
+
+		return records, nextPage, err
+	}
+
+	window, err := newAnalyticsWindow(params)
+	if err != nil {
+		return nil, "", err
+	}
+
+	dates := int(window.end.Sub(window.start())/oneDay) + 1
+	if dates == 1 {
+		return nil, "", fmt.Errorf("%w: %s", errTooManyAnalyticsRows, window.end.Format(time.DateOnly))
+	}
+
+	return nil, analyticsPageToken(window.end, dates/2), nil //nolint:mnd
 }
 
 // analyticsMetrics returns the selected metrics, sorted and spelled the way LinkedIn expects them.
@@ -220,8 +227,8 @@ type analyticsWindow struct {
 
 // newAnalyticsWindow finds the dates to read. LinkedIn dates are whole UTC days, both ends included.
 //
-// LinkedIn has no page token for adAnalytics, so we make our own in nextPage. It passes two values
-// from one page to the next: "<newest date still to read>/<days per page>".
+// LinkedIn has no page token for adAnalytics, so we make our own in analyticsPageToken. It passes two
+// values from one page to the next: "<newest date still to read>/<days per page>".
 // For example, "2026-01-16/30" means the next page ends on 2026-01-16 and covers up to 30 days.
 func newAnalyticsWindow(params common.ReadParams) (analyticsWindow, error) {
 	since, until := readhelper.PairedDateWindow(params.Since, params.Until)
@@ -268,21 +275,9 @@ func (w analyticsWindow) start() time.Time {
 	return start
 }
 
-// halve keeps the newest half of the dates.
-func (w analyticsWindow) halve() analyticsWindow {
-	dates := int(w.end.Sub(w.start())/oneDay) + 1
-	w.days = dates / 2 //nolint:mnd
-
-	return w
-}
-
-// nextPage is the newest date still to read and the days per page, for example "2026-01-16/30".
-func (w analyticsWindow) nextPage() common.NextPageToken {
-	if !w.start().After(w.oldest) {
-		return ""
-	}
-
-	return common.NextPageToken(w.start().AddDate(0, 0, -1).Format(time.DateOnly) + "/" + strconv.Itoa(w.days))
+// analyticsPageToken is read by newAnalyticsWindow.
+func analyticsPageToken(end time.Time, days int) string {
+	return end.Format(time.DateOnly) + "/" + strconv.Itoa(days)
 }
 
 func utcDay(t time.Time) time.Time {
