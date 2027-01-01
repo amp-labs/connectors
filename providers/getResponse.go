@@ -37,6 +37,12 @@ func init() {
 			Read:      true,
 			Subscribe: false,
 			Write:     true,
+			// Contacts: contactId (or id), email, campaignId (list).
+			Search: SearchSupport{
+				Operators: SearchOperators{
+					Equals: true,
+				},
+			},
 		},
 	})
 }
