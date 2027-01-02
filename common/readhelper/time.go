@@ -123,6 +123,21 @@ func (b TimeBoundary) After(params common.ReadParams, timestamp time.Time) bool 
 	return timestamp.After(params.Until)
 }
 
+// PairedDateWindow returns Since and Until with the missing ones filled in, for APIs that need both dates:
+//   - Until defaults to now.
+//   - Since defaults to the Unix epoch, which covers all history.
+func PairedDateWindow(since, until time.Time) (time.Time, time.Time) {
+	if until.IsZero() {
+		until = time.Now().UTC()
+	}
+
+	if since.IsZero() {
+		since = time.Unix(0, 0).UTC()
+	}
+
+	return since, until
+}
+
 // TimeFormat formats input according to the given timestamp format kind.
 // Supported kinds:
 //   - TimestampFormatUnixSec
