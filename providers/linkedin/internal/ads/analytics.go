@@ -29,6 +29,23 @@ const (
 	// pivotValues count towards that, so leave room for them.
 	analyticsMaxMetrics = 18
 
+	// metricImpressions is added to every adAnalytics request, even when nobody selected it.
+	// It looks unused, but don't remove it: without it, metrics that are 0 can go missing.
+	//
+	// When all the metrics in a request are 0, LinkedIn can return no rows at all instead of rows with zeros.
+	// We saw this on a real ad account with the viral metrics. It matters because a big selection is split
+	// over several requests and joined back into one row per campaign and day. If one of those requests
+	// returns no rows, its metrics are missing from the joined row, and nobody can tell 0 from "not read".
+	//
+	// For example, for a campaign with 1202 impressions and no viral likes or shares on a day:
+	//
+	//	fields=viralLikes,viralShares              returns no rows, so both metrics are missing
+	//	fields=viralLikes,viralShares,impressions  returns viralLikes 0, viralShares 0, impressions 1202
+	//
+	// We use impressions because an ad that ran on a day normally has some, so LinkedIn has a row to return.
+	// When it isn't selected, it only shows up in the raw record, not in the selected fields.
+	metricImpressions = "impressions"
+
 	// LinkedIn returns at most 15,000 rows and has no pagination for this endpoint.
 	analyticsMaxRows = 15000
 
@@ -54,7 +71,12 @@ func (c *Adapter) buildAnalyticsURLs(params common.ReadParams) ([]string, error)
 
 	var urls []string
 
-	for metrics := range slices.Chunk(analyticsMetrics(params), analyticsMaxMetrics) {
+	// One place per request is kept free for impressions.
+	for metrics := range slices.Chunk(analyticsMetrics(params), analyticsMaxMetrics-1) {
+		if !slices.Contains(metrics, metricImpressions) {
+			metrics = append(metrics, metricImpressions)
+		}
+
 		url, err := c.constructURL(objectAdAnalytics)
 		if err != nil {
 			return nil, err
@@ -208,7 +230,7 @@ func analyticsMetrics(params common.ReadParams) []string {
 	}
 
 	if len(metrics) == 0 {
-		return []string{"impressions"}
+		return []string{metricImpressions}
 	}
 
 	return slices.Sorted(maps.Keys(metrics))

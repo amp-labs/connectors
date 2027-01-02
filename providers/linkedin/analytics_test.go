@@ -80,6 +80,32 @@ func TestAdAnalyticsRead(t *testing.T) { // nolint:funlen
 			},
 		},
 		{
+			Name: "Impressions are requested even when not selected, but not returned as a selected field",
+			Input: common.ReadParams{
+				ObjectName: "adAnalytics", Fields: connectors.Fields("viralLikes"),
+				Since: day(2026, time.January, 1), Until: day(2026, time.January, 2),
+			},
+			Server: mockserver.Conditional{
+				Setup: mockserver.ContentJSON(),
+				If:    mockcond.QueryParam("fields", "dateRange,pivotValues,viralLikes,impressions"),
+				Then: mockserver.ResponseString(http.StatusOK,
+					`{"elements":[{`+analyticsRowDay1+`,"viralLikes":0,"impressions":165}]}`),
+			}.Server(),
+			Expected: &common.ReadResult{
+				Rows: 1,
+				Data: []common.ReadResultRow{{
+					Fields: map[string]any{"virallikes": float64(0)},
+					Raw: map[string]any{
+						"pivotValues": []any{"urn:li:sponsoredCampaign:11"},
+						"dateRange":   analyticsDay(1),
+						"viralLikes":  float64(0),
+						"impressions": float64(165),
+					},
+				}},
+				Done: true,
+			},
+		},
+		{
 			Name: "Long date range is split, newest dates first",
 			Input: common.ReadParams{
 				ObjectName: "adAnalytics", Fields: spend,
@@ -203,7 +229,7 @@ func TestAdAnalyticsRead(t *testing.T) { // nolint:funlen
 }
 
 // LinkedIn returns at most 20 metrics per request, so a bigger selection takes several requests
-// whose rows are joined back by campaign and day.
+// whose rows are joined back by campaign and day. Metrics that are 0 must be on the joined rows too.
 func TestAdAnalyticsReadManyMetrics(t *testing.T) {
 	t.Parallel()
 
@@ -217,15 +243,26 @@ func TestAdAnalyticsReadManyMetrics(t *testing.T) {
 			return
 		}
 
+		w.Header().Set("Content-Type", "application/json")
+
+		// Only impressions has a value here. LinkedIn can return no rows when all requested metrics are 0.
+		if !slices.Contains(requested, "impressions") {
+			fmt.Fprint(w, `{"elements":[]}`)
+
+			return
+		}
+
 		var values strings.Builder
 
 		for _, field := range requested {
-			if slices.Contains(metrics, field) {
-				fmt.Fprintf(&values, `,%q:1`, field)
+			switch {
+			case field == "impressions":
+				values.WriteString(`,"impressions":165`)
+			case slices.Contains(metrics, field):
+				fmt.Fprintf(&values, `,%q:0`, field)
 			}
 		}
 
-		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprintf(w, `{"elements":[{%s%s},{%s%s}]}`,
 			analyticsRowDay1, values.String(), analyticsRowDay2, values.String())
 	})
