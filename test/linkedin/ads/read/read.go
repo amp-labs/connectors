@@ -37,7 +37,20 @@ func MainFn() int {
 		return 1
 	}
 
-	err = testRead(context.Background(), conn, "adAnalytics", []string{""}, time.Date(2025, 1, 1, 0, 0, 0, 0, time.Local), time.Time{})
+	err = testRead(context.Background(), conn, "adCampaigns", []string{"id", "name"}, time.Time{}, time.Time{})
+	if err != nil {
+		return 1
+	}
+
+	analyticsFields := []string{"dateRange", "pivotValues", "costInLocalCurrency", "costInUsd", "impressions", "clicks"}
+
+	// Scheduled read, then full-history read.
+	err = testRead(context.Background(), conn, "adAnalytics", analyticsFields, time.Now().AddDate(0, 0, -7), time.Time{})
+	if err != nil {
+		return 1
+	}
+
+	err = testRead(context.Background(), conn, "adAnalytics", analyticsFields, time.Time{}, time.Time{})
 	if err != nil {
 		return 1
 	}

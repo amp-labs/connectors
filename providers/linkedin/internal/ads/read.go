@@ -31,10 +31,22 @@ func (c *Adapter) parseReadResponse(
 	request *http.Request,
 	response *common.JSONHTTPResponse,
 ) (*common.ReadResult, error) {
+	if params.ObjectName == objectAdAnalytics {
+		// ParseResult would end the read at a page without rows, but older dates may still have some.
+		return common.ParseResultFiltered(
+			params,
+			response,
+			c.analyticsRecords(ctx, params),
+			dropIncompleteAnalytics,
+			common.MakeMarshaledDataFunc(nil),
+			params.Fields,
+		)
+	}
+
 	return common.ParseResult(
 		response,
 		common.ExtractRecordsFromPath("elements"),
-		makeNextRecord(params.ObjectName),
+		makeNextRecord(params),
 		common.GetMarshaledData,
 		params.Fields,
 	)
